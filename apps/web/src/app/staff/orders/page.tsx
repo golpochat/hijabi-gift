@@ -5,8 +5,8 @@ import { useConsoleQuery } from '@/lib/console-query';
 import { ConsoleSection, PageHeader } from '@/components/page-header';
 import { DataTable, IconButton, JobCard, Td } from '@/components/dashboard-ui';
 import { StaffOrderActions } from '@/components/staff-order-actions';
-import { ORDER_STATUS_LABEL } from '@motive-fashion/config';
-import { formatEur } from '@motive-fashion/utils';
+import { ORDER_STATUS_LABEL } from '@hijabigift/config';
+import { formatEur } from '@hijabigift/utils';
 import { seesAllStaffSales } from '@/lib/rbac';
 import { useSession } from '@/components/session-provider';
 

@@ -2,7 +2,7 @@ import { Body, Controller, Get, Inject, Param, Post, Query, UseGuards } from '@n
 import { CurrentUser, OptionalJwtGuard, ShopperGuard } from '../../common/auth';
 import { OrdersService } from './orders.service';
 import { CommerceService } from '../commerce/commerce.service';
-import { checkoutQuoteSchema, checkoutSchema, orderLookupSchema, returnRequestSchema } from '@motive-fashion/validation';
+import { checkoutQuoteSchema, checkoutSchema, orderLookupSchema, returnRequestSchema } from '@hijabigift/validation';
 import { SalesChannel } from '@prisma/client';
 
 @Controller()

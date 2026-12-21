@@ -56,12 +56,12 @@ describe('supplier board helpers', () => {
 
 describe('receive shipment body', () => {
   it('allows omitting lines to receive remaining units', async () => {
-    const { receiveShipmentSchema } = await import('@motive-fashion/validation');
+    const { receiveShipmentSchema } = await import('@hijabigift/validation');
     expect(receiveShipmentSchema.parse({})).toEqual({});
   });
 
   it('rejects an empty lines array', async () => {
-    const { receiveShipmentSchema } = await import('@motive-fashion/validation');
+    const { receiveShipmentSchema } = await import('@hijabigift/validation');
     expect(() => receiveShipmentSchema.parse({ lines: [] })).toThrow();
   });
 });

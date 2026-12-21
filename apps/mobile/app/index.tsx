@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Link } from 'expo-router';
-import { shopPriceBlurb } from '@motive-fashion/config';
+import { shopPriceBlurb } from '@hijabigift/config';
 import { api, catalogItems } from '../src/api';
 import { ProductRow, type ProductCard } from '../src/product-row';
+import { theme } from '../src/theme';
 
 type Collection = { slug: string; name: string; description?: string | null; inNav?: boolean };
 
@@ -26,8 +27,8 @@ export default function Home() {
       <Text style={{ fontSize: 32, fontFamily: 'Georgia' }}>Quiet luxury, Dublin.</Text>
       <Text>{shopPriceBlurb()}</Text>
       <Link href="/shop" asChild>
-        <Pressable style={{ backgroundColor: '#1c1917', padding: 14, borderRadius: 999 }}>
-          <Text style={{ color: '#f5f0e8', textAlign: 'center' }}>Shop</Text>
+        <Pressable style={{ backgroundColor: theme.primary, padding: 14, borderRadius: 999 }}>
+          <Text style={{ color: theme.cream, textAlign: 'center' }}>Shop</Text>
         </Pressable>
       </Link>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>

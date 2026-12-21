@@ -12,10 +12,10 @@ import Stripe from 'stripe';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StockService } from '../inventory/stock.service';
 import { MailService } from '../../common/mail.service';
-import { splitVatInclusive } from '@motive-fashion/utils';
-import type { CheckoutInput } from '@motive-fashion/validation';
+import { splitVatInclusive } from '@hijabigift/utils';
+import type { CheckoutInput } from '@hijabigift/validation';
 import { configuredStripeSecret, isProduction, mockPaymentsAllowed } from '../../common/security-config';
-import { addressLabelCode, canTransitionOrder, isValidEircode, normalizeEircode } from '@motive-fashion/config';
+import { addressLabelCode, canTransitionOrder, isValidEircode, normalizeEircode } from '@hijabigift/config';
 import { CommerceService } from '../commerce/commerce.service';
 import {
   isCashPayment,
@@ -54,6 +54,9 @@ export class OrdersService {
       include: { items: { include: { variant: { include: { product: true } } } } },
     });
     if (!cart || cart.items.length === 0) throw new BadRequestException('Cart is empty');
+    if (cart.items.some((item) => !item.variant.active || !item.variant.product.published || item.variant.product.comingSoon)) {
+      throw new BadRequestException('A piece in your cart is no longer available to buy.');
+    }
     if (channel === SalesChannel.WEB) {
       const ownerOk = Boolean(userId && cart.userId === userId);
       const sessionOk = Boolean(input.sessionKey && cart.sessionKey && input.sessionKey === cart.sessionKey);

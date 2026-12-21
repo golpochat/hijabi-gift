@@ -4,7 +4,7 @@ import {
   defaultProductDescription,
   styleDefaultsForCategory,
   variantSku,
-} from '@motive-fashion/utils';
+} from '@hijabigift/utils';
 
 describe('variantSku', () => {
   it('matches the warehouse seed pattern', () => {

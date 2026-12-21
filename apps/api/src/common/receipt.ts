@@ -1,5 +1,5 @@
-import { countyLabel, formatIrelandAddress } from '@motive-fashion/config';
-import { formatEur } from '@motive-fashion/utils';
+import { countyLabel, formatIrelandAddress } from '@hijabigift/config';
+import { formatEur } from '@hijabigift/utils';
 
 export type ReceiptItem = {
   title: string;
@@ -67,7 +67,7 @@ export function trackUrl(order: ReceiptOrder) {
 }
 
 export function receiptFilename(order: ReceiptOrder) {
-  return `motive-fashion-receipt-${order.id.slice(0, 8)}.pdf`;
+  return `hijabi-gift-receipt-${order.id.slice(0, 8)}.pdf`;
 }
 
 export function toReceiptOrder(

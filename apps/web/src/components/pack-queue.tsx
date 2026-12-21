@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { useConsoleQuery } from '@/lib/console-query';
 import { ConsoleSection, PageHeader } from '@/components/page-header';
 import { DataTable, IconButton, JobCard, RowActions, Td } from '@/components/dashboard-ui';
-import { CHANNEL_LABEL, ORDER_STATUS_LABEL, type SalesChannel } from '@motive-fashion/config';
+import { CHANNEL_LABEL, ORDER_STATUS_LABEL, type SalesChannel } from '@hijabigift/config';
 
 type PackOrder = {
   id: string;

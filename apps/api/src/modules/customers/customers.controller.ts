@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { CurrentUser, JwtAuthGuard, PermissionsGuard, RequireWorkspace } from '../../common/auth';
 import { CustomersService } from './customers.service';
-import { accountPatchSchema, addressCreateSchema, addressPatchSchema, pushTokenSchema, reviewCreateSchema } from '@motive-fashion/validation';
+import { accountPatchSchema, addressCreateSchema, addressPatchSchema, pushTokenSchema, reviewCreateSchema } from '@hijabigift/validation';
 
 @Controller('account')
 @UseGuards(JwtAuthGuard, PermissionsGuard)

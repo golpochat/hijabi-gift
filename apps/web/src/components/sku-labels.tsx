@@ -1,6 +1,6 @@
 'use client';
 
-import { BRAND } from '@motive-fashion/config';
+import { BRAND } from '@hijabigift/config';
 import { Code128Mark, QrMark } from '@/components/barcode-marks';
 
 export type LabelSku = {

@@ -1,7 +1,7 @@
 'use client';
 
 import { type FocusEvent } from 'react';
-import { ADDRESS_LABELS, addressLabelCode, isValidEircode, normalizeEircode } from '@motive-fashion/config';
+import { ADDRESS_LABELS, addressLabelCode, isValidEircode, normalizeEircode } from '@hijabigift/config';
 import { fieldClass, Select } from '@/components/dashboard-ui';
 
 export type IrelandAddressValue = {

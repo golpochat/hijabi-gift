@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { catalogSizeLabel, formatEur } from '@motive-fashion/utils';
+import { catalogSizeLabel, formatEur } from '@hijabigift/utils';
 import {
   CHANNEL_LABEL,
   countyLabel,
@@ -15,7 +15,7 @@ import {
   pricesIncludeVatCopy,
   totalIncLabel,
   type SalesChannel,
-} from '@motive-fashion/config';
+} from '@hijabigift/config';
 import { API } from '@/lib/api';
 import { releasePaidCart } from '@/lib/cart-store';
 import { useSession } from '@/components/session-provider';

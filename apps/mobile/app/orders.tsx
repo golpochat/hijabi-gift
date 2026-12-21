@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Link } from 'expo-router';
-import { ORDER_STATUS_LABEL } from '@motive-fashion/config';
+import { ORDER_STATUS_LABEL } from '@hijabigift/config';
 import { api, formatEur } from '../src/api';
 
 type OrderRow = {

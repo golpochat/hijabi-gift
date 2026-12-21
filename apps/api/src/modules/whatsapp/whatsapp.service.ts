@@ -14,9 +14,9 @@ import {
   encodeWhatsappPicks,
   encodeWhatsappVariants,
   whatsappIntent,
-} from '@motive-fashion/utils';
-import { IE_COUNTIES, isValidEircode, normalizeEircode } from '@motive-fashion/config';
-import { ORDER_STATUS_LABEL } from '@motive-fashion/config';
+} from '@hijabigift/utils';
+import { IE_COUNTIES, isValidEircode, normalizeEircode } from '@hijabigift/config';
+import { ORDER_STATUS_LABEL } from '@hijabigift/config';
 
 interface WaMessage {
   from: string;
@@ -166,7 +166,7 @@ export class WhatsappService {
 
   private async listCategory(sessionId: string, to: string, slug: string) {
     const products = await this.prisma.product.findMany({
-      where: { published: true, category: { slug } },
+      where: { published: true, comingSoon: false, category: { slug } },
       take: 8,
       orderBy: { title: 'asc' },
     });
@@ -186,6 +186,7 @@ export class WhatsappService {
     const products = await this.prisma.product.findMany({
       where: {
         published: true,
+        comingSoon: false,
         OR: [
           { title: { contains: q, mode: 'insensitive' } },
           { slug: { contains: q.replace(/\s+/g, '-'), mode: 'insensitive' } },
@@ -214,10 +215,23 @@ export class WhatsappService {
     const product = await this.prisma.product.findFirst({
       where: {
         published: true,
+        comingSoon: false,
         OR: [{ slug }, { slug: slug.replace(/\s+/g, '-') }, { title: { equals: slug, mode: 'insensitive' } }],
       },
       include: { variants: { include: { inventory: true } } },
     });
+    if (!product) {
+      const soon = await this.prisma.product.findFirst({
+        where: {
+          published: true,
+          comingSoon: true,
+          OR: [{ slug }, { slug: slug.replace(/\s+/g, '-') }, { title: { equals: slug, mode: 'insensitive' } }],
+        },
+      });
+      if (soon) {
+        return this.reply(sessionId, from, `${soon.title} is coming soon. We cannot take an order for it yet.`);
+      }
+    }
     const inStock = (product?.variants ?? []).filter((variant) =>
       variant.active && variant.inventory.some((row) => availableStock(row.onHand, row.reserved) > 0),
     );
@@ -264,7 +278,7 @@ export class WhatsappService {
 
   private async addVariant(sessionId: string, cartId: string | null | undefined, from: string, variantId: string) {
     const variant = await this.prisma.productVariant.findFirst({
-      where: { id: variantId, active: true, product: { published: true } },
+      where: { id: variantId, active: true, product: { published: true, comingSoon: false } },
       include: { inventory: true, product: true },
     });
     if (!variant || !variant.inventory.some((row) => availableStock(row.onHand, row.reserved) > 0)) {
@@ -361,7 +375,7 @@ export class WhatsappService {
         {
           cartId: cart.id,
           fulfillment,
-          email: user?.email ?? `${from}@whatsapp.motivefashion.ie`,
+          email: user?.email ?? `${from}@whatsapp.hijabigift.com`,
           name: user?.name ?? 'WhatsApp customer',
           phone: from,
           ...(address
@@ -452,7 +466,7 @@ export class WhatsappService {
 
   private welcome() {
     return [
-      'Welcome to Motive Fashion, Dublin.',
+      'Welcome to Hijabi Gift, Dublin.',
       'Tell me what you want — “black hijab”, “jilbabs”, or “abaya”.',
       'Reply a number for the piece, then a size and colour. CART, CHECKOUT, TRACK, REMOVE, or QTY 2.',
     ].join('\n');

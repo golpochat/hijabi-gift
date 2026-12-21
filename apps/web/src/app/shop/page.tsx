@@ -1,10 +1,10 @@
-import { shopPriceBlurb } from '@motive-fashion/config';
+import { shopPriceBlurb } from '@hijabigift/config';
 import { pageMeta } from '@/lib/page-meta';
 import { ShopView } from './shop-view';
 
 export const metadata = pageMeta(
   'Shop',
-  `Shop hijabs, abayas, jilbabs, and prayer sets from Motive Fashion, Dublin. ${shopPriceBlurb()}`,
+  `Shop hijabs, abayas, jilbabs, and prayer sets from Hijabi Gift, Dublin. ${shopPriceBlurb()}`,
 );
 
 export default async function ShopPage({

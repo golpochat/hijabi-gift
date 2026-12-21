@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
-import { BRAND } from '@motive-fashion/config';
+import { BRAND } from '@hijabigift/config';
 import { Icon, type IconName } from '@/components/icons';
 
 export { Select, type SelectOption } from '@/components/select';

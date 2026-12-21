@@ -1,5 +1,5 @@
 {
-  "name": "@motive-fashion/web",
+  "name": "@hijabigift/web",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -10,10 +10,10 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@motive-fashion/config": "workspace:*",
-    "@motive-fashion/types": "workspace:*",
-    "@motive-fashion/ui": "workspace:*",
-    "@motive-fashion/utils": "workspace:*",
+    "@hijabigift/config": "workspace:*",
+    "@hijabigift/types": "workspace:*",
+    "@hijabigift/ui": "workspace:*",
+    "@hijabigift/utils": "workspace:*",
     "next": "^15.1.6",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

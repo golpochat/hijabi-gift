@@ -8,7 +8,7 @@ import { ConsoleSection, PageHeader, StatCard } from '@/components/page-header';
 import { DataTable, FilterTabs, Td } from '@/components/dashboard-ui';
 import { formatUnits, PACE_LABEL, PO_STATUS_LABEL } from '@/lib/supply';
 import { SupplierRange, type SupplierLink } from '@/components/supplier-range';
-import { supplierCountryLabel } from '@motive-fashion/config';
+import { supplierCountryLabel } from '@hijabigift/config';
 
 type Board = {
   supplier: {

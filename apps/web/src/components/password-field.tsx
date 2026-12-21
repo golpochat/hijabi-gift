@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { PASSWORD_MIN_LENGTH } from '@motive-fashion/config';
+import { PASSWORD_MIN_LENGTH } from '@hijabigift/config';
 import { fieldClass } from '@/components/dashboard-ui';
 import { Icon } from '@/components/icons';
 

@@ -1,6 +1,6 @@
 import { Body, Controller, Inject, Post, UseGuards } from '@nestjs/common';
-import { COOKIE_POLICY_VERSION } from '@motive-fashion/config';
-import { cookieConsentSchema } from '@motive-fashion/validation';
+import { COOKIE_POLICY_VERSION } from '@hijabigift/config';
+import { cookieConsentSchema } from '@hijabigift/validation';
 import { CurrentUser, OptionalJwtGuard } from './common/auth';
 import { PrismaService } from './prisma/prisma.service';
 

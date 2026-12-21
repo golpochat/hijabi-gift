@@ -1,4 +1,4 @@
-import { availableStock } from '@motive-fashion/utils';
+import { availableStock } from '@hijabigift/utils';
 
 export type MutableLevel = { onHand: number; reserved: number };
 

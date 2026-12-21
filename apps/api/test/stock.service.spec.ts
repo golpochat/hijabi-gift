@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { availableStock, promoDiscountCents, splitVatInclusive } from '@motive-fashion/utils';
+import { availableStock, promoDiscountCents, splitVatInclusive } from '@hijabigift/utils';
 import { StockService } from '../src/modules/inventory/stock.service';
 
 describe('availableStock', () => {

@@ -79,8 +79,8 @@ export function verifyTotp(secretB32: string, code: string, atMs = Date.now(), w
 }
 
 export function otpauthUri(email: string, secret: string) {
-  const label = encodeURIComponent(`Motive Fashion:${email}`);
-  const issuer = encodeURIComponent('Motive Fashion');
+  const label = encodeURIComponent(`Hijabi Gift:${email}`);
+  const issuer = encodeURIComponent('Hijabi Gift');
   return `otpauth://totp/${label}?secret=${secret}&issuer=${issuer}&algorithm=SHA1&digits=6&period=30`;
 }
 

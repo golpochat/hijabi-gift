@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isValidEircode, normalizeEircode, PASSWORD_MIN_LENGTH, supplierCountryCode } from '@motive-fashion/config';
+import { isValidEircode, normalizeEircode, PASSWORD_MIN_LENGTH, supplierCountryCode } from '@hijabigift/config';
 
 const ieEircode = z
   .string({ required_error: 'Enter an Eircode.' })
@@ -227,6 +227,8 @@ export const productCreateSchema = z
     hijabStyle: z.string().optional(),
     prayerReady: z.boolean().optional(),
     published: z.boolean().optional(),
+    comingSoon: z.boolean().optional(),
+    releaseAt: z.string().nullable().optional(),
     variants: z.array(variantCreateSchema).max(48).optional(),
   })
   .superRefine((dto, ctx) => {
@@ -245,10 +247,16 @@ export const productPatchSchema = z
     hijabStyle: z.string().nullable().optional(),
     prayerReady: z.boolean().optional(),
     published: z.boolean().optional(),
+    comingSoon: z.boolean().optional(),
+    releaseAt: z.string().nullable().optional(),
     care: z.string().nullable().optional(),
     originCountry: z.string().nullable().optional(),
   })
   .strict();
+
+export const productNotifySchema = z.object({
+  email: z.string().email('Enter a valid email.'),
+});
 
 export const returnRequestSchema = z.object({
   orderId: z.string().uuid(),

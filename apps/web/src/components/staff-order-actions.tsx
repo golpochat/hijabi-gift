@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { API, apiErrorMessage } from '@/lib/api';
 import { Field, Modal, PrimaryButton, SecondaryButton, fieldClass, IconButton, RowActions } from '@/components/dashboard-ui';
-import { formatEur } from '@motive-fashion/utils';
+import { formatEur } from '@hijabigift/utils';
 
 export function StaffOrderActions({
   orderId,

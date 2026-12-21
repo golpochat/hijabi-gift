@@ -12,7 +12,7 @@ import { ConsoleSearch } from '@/components/console-search';
 import { Icon } from '@/components/icons';
 import { SkipLink } from '@/components/skip-link';
 import { BrandMark } from '@/components/brand-logo';
-import { BRAND } from '@motive-fashion/config';
+import { BRAND } from '@hijabigift/config';
 
 const COLLAPSE_KEY = 'mf_sidebar_collapsed';
 
@@ -103,7 +103,7 @@ export function DashboardShell({
             aria-label={`${BRAND.name} storefront`}
             title={`${BRAND.name} storefront`}
           >
-            <BrandMark className="h-8 w-8 shrink-0" />
+            <BrandMark tone="light" className="h-8 w-8 shrink-0" />
             {narrow ? (
               <span className="sr-only">
                 {BRAND.name} storefront
@@ -111,7 +111,7 @@ export function DashboardShell({
             ) : (
               <span className="min-w-0">
                 <span className="block truncate text-sm font-medium tracking-[0.02em]">{BRAND.name}</span>
-                <span className="mt-0.5 block truncate text-[11px] font-medium text-accent">{ws.label}</span>
+                <span className="mt-0.5 block truncate text-[11px] font-medium text-sidebar-fg/70">{ws.label}</span>
               </span>
             )}
           </Link>

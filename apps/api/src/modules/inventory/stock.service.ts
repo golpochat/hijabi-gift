@@ -1,7 +1,7 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { Prisma, SalesChannel, StockMovementType } from '../../../generated/prisma';
 import { PrismaService } from '../../prisma/prisma.service';
-import { availableStock, normalizeBinCode } from '@motive-fashion/utils';
+import { availableStock, normalizeBinCode } from '@hijabigift/utils';
 import { writeAudit } from '../../common/audit';
 
 const DEFAULT_LOCATION = 'warehouse';

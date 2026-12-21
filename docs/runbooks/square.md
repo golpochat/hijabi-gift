@@ -1,6 +1,6 @@
 # Runbook — Square POS
 
-Motive DB is the system of record. Square is a terminal.
+Hijabi Gift DB is the system of record. Square is a terminal.
 
 1. Create a `PosDevice` bound to `dublin_shop` (seed: Till 1).
 2. Set `SQUARE_WEBHOOK_SIGNATURE_KEY` and `SQUARE_WEBHOOK_NOTIFICATION_URL` to the public `POST /api/v1/webhooks/square` URL.

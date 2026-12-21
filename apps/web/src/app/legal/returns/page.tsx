@@ -1,9 +1,9 @@
-import { BRAND, RETURN_POSTAGE_NOTICE, legalDisplayName } from '@motive-fashion/config';
+import { BRAND, RETURN_POSTAGE_NOTICE, legalDisplayName } from '@hijabigift/config';
 import { pageMeta } from '@/lib/page-meta';
 
 export const metadata = pageMeta(
   'Returns',
-  `${BRAND.returnDays}-day returns for Motive Fashion orders. Change of mind after dispatch: you pay return postage.`,
+  `${BRAND.returnDays}-day returns for Hijabi Gift orders. Change of mind after dispatch: you pay return postage.`,
 );
 
 export default function ReturnsPage() {

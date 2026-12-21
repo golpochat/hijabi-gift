@@ -1,4 +1,4 @@
-import { formatEur, unwrapCatalogList, type CatalogList } from '@motive-fashion/utils';
+import { formatEur, unwrapCatalogList, type CatalogList } from '@hijabigift/utils';
 import { api, type ProductCard } from '@/lib/api';
 
 export type CatalogOk<T> = { ok: true; data: T };

@@ -1,9 +1,9 @@
 export const openapiSpec = {
   openapi: '3.1.0',
   info: {
-    title: 'Motive Fashion API',
+    title: 'Hijabi Gift API',
     version: '0.1.0',
-    description: 'REST `/api/v1` for the Motive Fashion storefront, admin, POS, and mobile app. Postgres is the inventory source of truth.',
+    description: 'REST `/api/v1` for the Hijabi Gift storefront, admin, POS, and mobile app. Postgres is the inventory source of truth.',
   },
   servers: [{ url: '/api/v1', description: 'Same-origin BFF or Nest global prefix' }],
   tags: [
@@ -131,6 +131,14 @@ export const openapiSpec = {
       get: {
         tags: ['Catalog'],
         summary: 'Product by slug',
+        parameters: [{ name: 'slug', in: 'path', required: true, schema: { type: 'string' } }],
+        responses: { '200': { description: 'OK' }, '404': { description: 'Not found' } },
+      },
+    },
+    '/catalog/products/{slug}/notify': {
+      post: {
+        tags: ['Catalog'],
+        summary: 'Notify when a coming-soon product is ready',
         parameters: [{ name: 'slug', in: 'path', required: true, schema: { type: 'string' } }],
         responses: { '200': { description: 'OK' }, '404': { description: 'Not found' } },
       },

@@ -1,4 +1,4 @@
-import { ACCESS_CONTROL_KEYS, hasAllKeys, principalWorkspace } from '@motive-fashion/utils';
+import { ACCESS_CONTROL_KEYS, hasAllKeys, principalWorkspace } from '@hijabigift/utils';
 
 export const PERMISSION_CATALOG = [
   { key: '*', name: 'Access-control wildcard', group: 'System' },

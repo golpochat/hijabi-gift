@@ -13,7 +13,7 @@ import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
-import type { LoginInput, RegisterInput } from '@motive-fashion/validation';
+import type { LoginInput, RegisterInput } from '@hijabigift/validation';
 import { authCookieOptions } from '../../common/http';
 import { MailService } from '../../common/mail.service';
 import { clearFailedLogins, isLoginLocked, recordFailedLogin } from './login-lockout';

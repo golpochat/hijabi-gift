@@ -19,7 +19,7 @@ import {
   Toggle,
   fieldClass,
 } from '@/components/dashboard-ui';
-import { PROMO_STATUS_LABEL, promoOfferLabel, promoStatus, type PromoStatus } from '@motive-fashion/utils';
+import { PROMO_STATUS_LABEL, promoOfferLabel, promoStatus, type PromoStatus } from '@hijabigift/utils';
 
 type Promo = {
   id: string;

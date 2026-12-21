@@ -95,7 +95,7 @@ export function ShareButton({ title, path, text, image, className = '' }: Props)
     try {
       await navigator.share({
         title: next.title,
-        text: `${next.title} from Motive Fashion`,
+        text: `${next.title} from Hijabi Gift`,
         url: next.url,
       });
       setOpen(false);

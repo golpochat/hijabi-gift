@@ -3,7 +3,7 @@ import { UserRole } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { writeAudit, listAuditLogs, exportAuditCsv } from '../../common/audit';
 import { CATALOG_KEYS, hasAll, HIDDEN_ROLE_SLUG, isCommerceAdminKeys, isLockedPermission, lastCommerceAdminBlocked, LOCKED_PERMISSION_KEYS, PERMISSION_CATALOG, ROLE_PERMISSIONS, slugifyRole, SYSTEM_ROLE_SLUGS, systemRoleRequiredKeys } from './permissions';
-import { mixedConsoleMessage } from '@motive-fashion/utils';
+import { mixedConsoleMessage } from '@hijabigift/utils';
 
 const SYSTEM_ROLE_NAMES: Record<(typeof SYSTEM_ROLE_SLUGS)[number], string> = {
   'super-admin': 'Super admin',

@@ -1,4 +1,4 @@
-import { BRAND } from '@motive-fashion/config';
+import { BRAND } from '@hijabigift/config';
 import { pageMeta } from '@/lib/page-meta';
 import { ContactForm } from './contact-form';
 

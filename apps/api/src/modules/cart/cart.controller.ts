@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Inject, Param, Post, Query, UseGuards } 
 import { SalesChannel } from '@prisma/client';
 import { CurrentUser, OptionalJwtGuard, ShopperGuard } from '../../common/auth';
 import { CartService } from './cart.service';
-import { cartAddSchema, cartQtySchema } from '@motive-fashion/validation';
+import { cartAddSchema, cartQtySchema } from '@hijabigift/validation';
 
 @Controller('cart')
 @UseGuards(OptionalJwtGuard, ShopperGuard)

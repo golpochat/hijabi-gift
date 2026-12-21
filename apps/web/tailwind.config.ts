@@ -5,9 +5,9 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ink: 'rgb(var(--mf-ink, 28 25 23) / <alpha-value>)',
-        cream: 'rgb(var(--mf-cream, 245 240 232) / <alpha-value>)',
-        clay: '#b08968',
+        ink: 'rgb(var(--mf-ink, 46 24 74) / <alpha-value>)',
+        cream: 'rgb(var(--mf-cream, 246 238 251) / <alpha-value>)',
+        clay: '#5e2c8f',
         moss: '#3f4a3c',
         primary: 'rgb(var(--mf-primary) / <alpha-value>)',
         secondary: 'rgb(var(--mf-secondary) / <alpha-value>)',

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { COOKIE_POLICY_VERSION } from '@motive-fashion/config';
+import { COOKIE_POLICY_VERSION } from '@hijabigift/config';
 import { API } from '@/lib/api';
 import { cartSessionKey } from '@/lib/api';
 

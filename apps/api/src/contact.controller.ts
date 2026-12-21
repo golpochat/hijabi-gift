@@ -1,5 +1,5 @@
 import { Body, Controller, Inject, Post } from '@nestjs/common';
-import { contactSchema } from '@motive-fashion/validation';
+import { contactSchema } from '@hijabigift/validation';
 import { MailService } from './common/mail.service';
 
 @Controller('contact')

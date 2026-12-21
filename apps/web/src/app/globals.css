@@ -3,61 +3,20 @@
 @tailwind utilities;
 
 :root,
-[data-theme='storefront'] {
-  color-scheme: light;
-  --mf-primary: 28 25 23;
-  --mf-secondary: 176 137 104;
-  --mf-accent: 176 137 104;
-  --mf-surface: 245 240 232;
-  --mf-ink: 28 25 23;
-  --mf-cream: 245 240 232;
-  --mf-sidebar: 28 25 23;
-  --mf-sidebar-fg: 245 240 232;
-}
-
+[data-theme='storefront'],
+[data-theme='customer'],
+[data-theme='admin'],
+[data-theme='staff'],
 [data-theme='super-admin'] {
   color-scheme: light;
-  --mf-primary: 30 27 75;
-  --mf-secondary: 79 70 229;
-  --mf-accent: 99 102 241;
-  --mf-surface: 238 242 255;
-  --mf-ink: 30 27 75;
-  --mf-cream: 238 242 255;
-  --mf-sidebar: 15 23 42;
-  --mf-sidebar-fg: 226 232 240;
-}
-
-[data-theme='admin'] {
-  color-scheme: light;
-  --mf-primary: 15 23 42;
-  --mf-secondary: 14 116 144;
-  --mf-accent: 8 145 178;
-  --mf-surface: 241 245 249;
-  --mf-ink: 15 23 42;
-  --mf-cream: 248 250 252;
-  --mf-sidebar: 15 23 42;
-  --mf-sidebar-fg: 241 245 249;
-}
-
-[data-theme='staff'] {
-  color-scheme: light;
-  --mf-primary: 20 83 45;
-  --mf-secondary: 22 101 52;
-  --mf-accent: 34 120 58;
-  --mf-surface: 240 253 244;
-  --mf-ink: 20 46 30;
-  --mf-cream: 240 253 244;
-  --mf-sidebar: 20 46 30;
-  --mf-sidebar-fg: 236 253 243;
-}
-
-[data-theme='customer'] {
-  --mf-primary: 61 53 48;
-  --mf-secondary: 173 126 110;
-  --mf-accent: 173 126 110;
-  --mf-surface: 248 244 239;
-  --mf-sidebar: 61 53 48;
-  --mf-sidebar-fg: 248 244 239;
+  --mf-primary: 94 44 143;
+  --mf-secondary: 94 44 143;
+  --mf-accent: 94 44 143;
+  --mf-surface: 246 238 251;
+  --mf-ink: 46 24 74;
+  --mf-cream: 246 238 251;
+  --mf-sidebar: 46 24 74;
+  --mf-sidebar-fg: 246 238 251;
 }
 
 html {

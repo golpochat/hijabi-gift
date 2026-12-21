@@ -4,9 +4,9 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json ./
 COPY packages ./packages
 COPY apps/api ./apps/api
-RUN pnpm install --frozen-lockfile --filter @motive-fashion/api...
-RUN pnpm --filter @motive-fashion/api exec prisma generate
-RUN pnpm --filter "./packages/*" build && pnpm --filter @motive-fashion/api build
+RUN pnpm install --frozen-lockfile --filter @hijabigift/api...
+RUN pnpm --filter @hijabigift/api exec prisma generate
+RUN pnpm --filter "./packages/*" build && pnpm --filter @hijabigift/api build
 WORKDIR /app/apps/api
 ENV NODE_ENV=production
 EXPOSE 4000

@@ -13,7 +13,7 @@ import {
   SUPPLIER_COUNTRIES,
   supplierCountryCode,
   supplierCountryLabel,
-} from '@motive-fashion/config';
+} from '@hijabigift/config';
 
 type Supplier = {
   id: string;

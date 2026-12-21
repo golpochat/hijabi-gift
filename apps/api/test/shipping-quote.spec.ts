@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { quoteShippingCents } from '@motive-fashion/utils';
+import { quoteShippingCents } from '@hijabigift/utils';
 
 describe('quoteShippingCents', () => {
   it('uses collection fee and ignores county / free-over', () => {

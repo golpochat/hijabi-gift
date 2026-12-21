@@ -12,8 +12,8 @@ import {
   Td,
   fieldClass,
 } from '@/components/dashboard-ui';
-import { ORDER_STATUS_LABEL, SHIP_CARRIERS, carrierBookUrl, nextOrderStatus } from '@motive-fashion/config';
-import { applyPackScan, packScanComplete, type PackScanLine } from '@motive-fashion/utils';
+import { ORDER_STATUS_LABEL, SHIP_CARRIERS, carrierBookUrl, nextOrderStatus } from '@hijabigift/config';
+import { applyPackScan, packScanComplete, type PackScanLine } from '@hijabigift/utils';
 import { Code128Mark } from '@/components/barcode-marks';
 
 export type PackLine = {

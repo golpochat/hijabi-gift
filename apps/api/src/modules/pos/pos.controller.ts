@@ -2,7 +2,7 @@ import { Body, Controller, Get, Headers, Inject, Param, Post, Req, UnauthorizedE
 import { Request } from 'express';
 import { CurrentUser, JwtAuthGuard, PermissionsGuard, RequirePermissions } from '../../common/auth';
 import { SquarePosAdapter } from './square.adapter';
-import { posEmailSchema, posPrintSchema, posQuoteSchema, posSaleSchema, refundSchema } from '@motive-fashion/validation';
+import { posEmailSchema, posPrintSchema, posQuoteSchema, posSaleSchema, refundSchema } from '@hijabigift/validation';
 import { PrismaService } from '../../prisma/prisma.service';
 import { isProduction } from '../../common/security-config';
 import { requestRawBody, squareSignatureValid } from '../../common/webhook-signature';

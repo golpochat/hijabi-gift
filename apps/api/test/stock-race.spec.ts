@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { availableStock } from '@motive-fashion/utils';
+import { availableStock } from '@hijabigift/utils';
 import { compareAndReserve, withLock, type MutableLevel } from '../src/modules/inventory/stock-atomic';
 
 async function naiveReserve(level: MutableLevel, quantity: number) {

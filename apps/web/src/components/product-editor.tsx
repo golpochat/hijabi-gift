@@ -10,10 +10,9 @@ import {
   slugify,
   styleComboKey,
   styleDefaultsForCategory,
-  uniqueColors,
   uniqueSizes,
   variantSku,
-} from '@motive-fashion/utils';
+} from '@hijabigift/utils';
 import {
   ChoiceChip,
   Field,
@@ -42,6 +41,8 @@ export type AdminProduct = {
   slug: string;
   description: string;
   published: boolean;
+  comingSoon?: boolean;
+  releaseAt?: string | null;
   categoryId: string;
   occasion?: string | null;
   category?: { name: string; slug?: string };
@@ -71,6 +72,8 @@ export type StyleSaveInput = {
   description: string;
   categoryId: string;
   occasion: string | null;
+  comingSoon: boolean;
+  releaseAt: string | null;
   variants: { id: string; sku: string; costCents: number; priceCents: number; active: boolean }[];
 };
 
@@ -148,6 +151,8 @@ export function ProductEditor({
   const [occasion, setOccasion] = useState(
     editing?.occasion ?? addingTo?.occasion ?? initialDefaults.occasion,
   );
+  const [comingSoon, setComingSoon] = useState(Boolean(editing?.comingSoon));
+  const [releaseAt, setReleaseAt] = useState(editing?.releaseAt ? editing.releaseAt.slice(0, 10) : '');
   const [sizes, setSizes] = useState<string[]>(() => {
     if (mode === 'create') return [];
     const current = uniqueSizes((editing ?? addingTo)?.variants ?? []);
@@ -282,6 +287,8 @@ export function ProductEditor({
       description: description.trim(),
       categoryId,
       occasion,
+      comingSoon,
+      releaseAt: releaseAt || null,
       variants: variantDrafts.map((row) => ({
         id: row.id,
         sku: row.sku.trim(),
@@ -328,6 +335,23 @@ export function ProductEditor({
                 />
               </Field>
             </div>
+            {mode === 'edit' ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Toggle
+                  checked={comingSoon}
+                  onChange={setComingSoon}
+                  label="Coming soon"
+                />
+                <Field label="Expected release" hint="Optional. Shown on the product page.">
+                  <input
+                    type="date"
+                    value={releaseAt}
+                    onChange={(e) => setReleaseAt(e.target.value)}
+                    className={fieldClass}
+                  />
+                </Field>
+              </div>
+            ) : null}
             <Field label="Description" hint="Filled from the title. Edit if you want a different line.">
               <textarea
                 value={description}

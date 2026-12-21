@@ -1,7 +1,8 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, ReviewStatus } from '../../../generated/prisma';
 import { PrismaService } from '../../prisma/prisma.service';
-import { availableStock } from '@motive-fashion/utils';
+import { availableStock } from '@hijabigift/utils';
+import { MailService } from '../../common/mail.service';
 
 const DEFAULT_LIMIT = 24;
 const MAX_LIMIT = 48;
@@ -23,7 +24,10 @@ function decodeCursor(raw?: string) {
 
 @Injectable()
 export class CatalogService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(MailService) private readonly mail: MailService,
+  ) {}
 
   categories() {
     return this.prisma.category.findMany({ orderBy: { sortOrder: 'asc' } });
@@ -53,6 +57,7 @@ export class CatalogService {
     size?: string;
     color?: string;
     inStock?: boolean;
+    forSale?: boolean;
     cursor?: string;
     limit?: number;
   }) {
@@ -84,6 +89,7 @@ export class CatalogService {
         : {};
     const where: Prisma.ProductWhereInput = {
       published: true,
+      ...(filters.forSale || filters.inStock ? { comingSoon: false } : {}),
       ...(filters.category ? { category: { slug: filters.category } } : {}),
       ...(filters.occasion ? { occasion: filters.occasion } : {}),
       ...(filters.q
@@ -125,8 +131,8 @@ export class CatalogService {
   }
 
   async bySlug(slug: string) {
-    const product = await this.prisma.product.findUnique({
-      where: { slug },
+    const product = await this.prisma.product.findFirst({
+      where: { slug, published: true },
       include: {
         images: { orderBy: { sortOrder: 'asc' } },
         category: true,
@@ -143,6 +149,43 @@ export class CatalogService {
     return this.toDto(product);
   }
 
+  async notify(slug: string, email: string) {
+    const product = await this.prisma.product.findFirst({
+      where: { slug, published: true, comingSoon: true },
+      select: { id: true, title: true, slug: true },
+    });
+    if (!product) throw new NotFoundException();
+    const normalised = email.trim().toLowerCase();
+    await this.prisma.productNotify.upsert({
+      where: { productId_email: { productId: product.id, email: normalised } },
+      create: { productId: product.id, email: normalised },
+      update: {},
+    });
+    await this.mail.sendComingSoonWatch(normalised, product.title, product.slug);
+    return { ok: true };
+  }
+
+  async announceRelease(productId: string) {
+    const product = await this.prisma.product.findUnique({
+      where: { id: productId },
+      select: { id: true, title: true, slug: true, published: true, comingSoon: true },
+    });
+    if (!product || !product.published || product.comingSoon) return;
+    const rows = await this.prisma.productNotify.findMany({ where: { productId } });
+    for (const row of rows) {
+      await this.mail.sendComingSoonReady(row.email, product.title, product.slug);
+    }
+    await this.prisma.productNotify.deleteMany({ where: { productId } });
+  }
+
+  parseReleaseAt(value: string | null | undefined) {
+    if (value === undefined) return undefined;
+    if (value === null || value === '') return null;
+    const date = new Date(value.length === 10 ? `${value}T00:00:00.000Z` : value);
+    if (Number.isNaN(date.getTime())) throw new BadRequestException('Enter a valid release date.');
+    return date;
+  }
+
   private toDto(product: {
     id: string;
     slug: string;
@@ -153,6 +196,8 @@ export class CatalogService {
     opacity: string | null;
     hijabStyle: string | null;
     prayerReady: boolean;
+    comingSoon: boolean;
+    releaseAt: Date | null;
     care: string | null;
     originCountry: string | null;
     category: { slug: string; name: string };
@@ -190,6 +235,8 @@ export class CatalogService {
       opacity: product.opacity,
       hijabStyle: product.hijabStyle,
       prayerReady: product.prayerReady,
+      comingSoon: product.comingSoon,
+      releaseAt: product.releaseAt,
       care: product.care,
       originCountry: product.originCountry,
       categorySlug: product.category.slug,

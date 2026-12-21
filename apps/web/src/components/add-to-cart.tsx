@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { addCartItem } from '@/lib/cart-store';
 import { canShop } from '@/lib/rbac';
 import { useSession } from '@/components/session-provider';
-import { BRAND, priceTaxSuffix } from '@motive-fashion/config';
-import { catalogSizeLabel, formatEur, sizeHintForCategory, uniqueColors, uniqueSizes } from '@motive-fashion/utils';
+import { BRAND, priceTaxSuffix } from '@hijabigift/config';
+import { catalogSizeLabel, formatEur, sizeHintForCategory, uniqueColors, uniqueSizes } from '@hijabigift/utils';
 import { variantPriceRange } from '@/lib/catalog';
 import { ChoiceChip } from '@/components/dashboard-ui';
 

@@ -104,7 +104,7 @@ describe('commerce HTTP smoke', { timeout: 120_000 }, () => {
     expect(metrics.res.ok).toBe(true);
     expect((metrics.body as Json).uptimeSec).toBeGreaterThanOrEqual(0);
 
-    const email = `smoke.${Date.now()}.${randomUUID().slice(0, 8)}@motivefashion.test`;
+    const email = `smoke.${Date.now()}.${randomUUID().slice(0, 8)}@hijabigift.test`;
     const password = 'SmokeTest!2026';
     const registered = await json(base, '/api/v1/auth/register', {
       method: 'POST',
@@ -201,7 +201,7 @@ describe('commerce HTTP smoke', { timeout: 120_000 }, () => {
 
     const adminLogin = await json(base, '/api/v1/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email: 'admin@motivefashion.com', password: 'MotiveAdmin!2026' }),
+      body: JSON.stringify({ email: 'admin@hijabigift.com', password: 'MotiveAdmin!2026' }),
     });
     expect(adminLogin.res.ok).toBe(true);
     const adminToken = (adminLogin.body as Json).accessToken as string;

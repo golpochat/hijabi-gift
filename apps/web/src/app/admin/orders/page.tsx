@@ -25,8 +25,8 @@ import {
   carrierBookUrl,
   nextOrderStatus,
   type SalesChannel,
-} from '@motive-fashion/config';
-import { formatEur } from '@motive-fashion/utils';
+} from '@hijabigift/config';
+import { formatEur } from '@hijabigift/utils';
 import { hasPerm } from '@/lib/rbac';
 import { useSession } from '@/components/session-provider';
 

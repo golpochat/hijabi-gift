@@ -1,9 +1,12 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { api, type ProductCard } from '@/lib/api';
-import { BRAND } from '@motive-fashion/config';
+import { BRAND, priceTaxSuffix } from '@hijabigift/config';
+import { formatEur } from '@hijabigift/utils';
 import { variantPriceRange } from '@/lib/catalog';
+import { ProductStatusChip } from '@/components/product-status-badge';
 import { AddToCart } from '@/components/add-to-cart';
+import { ComingSoonNotify } from '@/components/coming-soon-notify';
 import { ProductGallery } from '@/components/product-gallery';
 import { WishlistButton } from '@/components/wishlist-button';
 import { ShareButton } from '@/components/share-button';
@@ -64,9 +67,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     notFound();
   }
   const range = variantPriceRange(product.variants);
-  const availability = product.variants.some((v) => v.available > 0)
-    ? 'https://schema.org/InStock'
-    : 'https://schema.org/OutOfStock';
+  const availability = product.comingSoon
+    ? 'https://schema.org/PreOrder'
+    : product.variants.some((v) => v.available > 0)
+      ? 'https://schema.org/InStock'
+      : 'https://schema.org/OutOfStock';
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -90,6 +95,12 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         },
   };
   const categoryLabel = product.categoryName ?? product.categorySlug.replace(/-/g, ' ');
+  const comingSoon = Boolean(product.comingSoon);
+  const soldOut = !comingSoon && !product.variants.some((v) => v.available > 0);
+  const status = comingSoon ? 'coming-soon' : soldOut ? 'sold-out' : null;
+  const releaseLabel = product.releaseAt
+    ? `Expected ${new Date(product.releaseAt).toLocaleDateString('en-IE', { day: 'numeric', month: 'long', year: 'numeric' })}`
+    : null;
   const ratingCount = product.ratingCount ?? 0;
   const ratingAvg = product.ratingAvg ?? null;
   if (ratingCount && ratingAvg != null) {
@@ -106,7 +117,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   return (
     <div className="grid gap-10 lg:grid-cols-2">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <ProductGallery images={product.images} />
+      <ProductGallery images={product.images} status={status} />
       <div>
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -116,6 +127,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               </Link>
             </p>
             <h1 className="mt-2 font-serif text-4xl">{product.title}</h1>
+            {status ? <ProductStatusChip status={status} detail={comingSoon ? releaseLabel : null} /> : null}
             {ratingCount && ratingAvg != null ? (
               <a href="#reviews" className="mt-3 inline-flex items-center gap-2 text-sm text-ink/70 no-underline">
                 <RatingStars value={ratingAvg} />
@@ -135,9 +147,22 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             <WishlistButton productId={product.id} />
           </div>
         </div>
-        <AddToCart variants={product.variants} categorySlug={product.categorySlug}>
-          <p className="mt-4 text-ink/70">{product.description}</p>
-        </AddToCart>
+        {comingSoon ? (
+          <>
+            <p className="mt-4 text-xl">
+              {formatEur(range.min)}
+              {range.mixed ? ` – ${formatEur(range.max)}` : ''}
+              {priceTaxSuffix()}
+            </p>
+            {range.mixed ? <p className="mt-1 text-sm text-ink/55">Price depends on size.</p> : null}
+            <p className="mt-4 text-ink/70">{product.description}</p>
+            <ComingSoonNotify slug={product.slug} />
+          </>
+        ) : (
+          <AddToCart variants={product.variants} categorySlug={product.categorySlug}>
+            <p className="mt-4 text-ink/70">{product.description}</p>
+          </AddToCart>
+        )}
         <dl className="mt-8 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-xs uppercase tracking-wider text-ink/55">Coverage</dt>

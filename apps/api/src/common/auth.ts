@@ -14,7 +14,7 @@ import { UserRole } from '@prisma/client';
 import { RbacService } from '../modules/rbac/rbac.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { isStaffWorkspace, staffMfaRequired } from './security-config';
-import { isCustomerPrincipal, principalWorkspace, SHOPPER_ONLY_MESSAGE, type PrincipalWorkspace } from '@motive-fashion/utils';
+import { isCustomerPrincipal, principalWorkspace, SHOPPER_ONLY_MESSAGE, type PrincipalWorkspace } from '@hijabigift/utils';
 
 export const ROLES_KEY = 'roles';
 export const PERMS_KEY = 'permissions';

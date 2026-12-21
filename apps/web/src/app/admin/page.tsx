@@ -5,8 +5,8 @@ import { API } from '@/lib/api';
 import { useConsoleQuery } from '@/lib/console-query';
 import { ConsoleSection, PageHeader, StatCard } from '@/components/page-header';
 import { Field, DataTable, IconButton, JobCard, RowActions, SecondaryButton, Td, fieldClass } from '@/components/dashboard-ui';
-import { formatEur } from '@motive-fashion/utils';
-import { CHANNEL_LABEL, type SalesChannel } from '@motive-fashion/config';
+import { formatEur } from '@hijabigift/utils';
+import { CHANNEL_LABEL, type SalesChannel } from '@hijabigift/config';
 
 type Analytics = {
   revenueCents: number;

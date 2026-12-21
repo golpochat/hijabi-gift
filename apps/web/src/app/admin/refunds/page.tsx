@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { useConsoleQuery } from '@/lib/console-query';
 import { ConsoleSection, PageHeader } from '@/components/page-header';
 import { DataTable, FilterTabs, JobCard, Td } from '@/components/dashboard-ui';
-import { formatEur } from '@motive-fashion/utils';
-import { CHANNEL_LABEL } from '@motive-fashion/config';
+import { formatEur } from '@hijabigift/utils';
+import { CHANNEL_LABEL } from '@hijabigift/config';
 import { useState } from 'react';
 
 type RefundRow = {
@@ -48,7 +48,7 @@ export default function AdminRefunds() {
     <div>
       <PageHeader
         title="Refunds"
-        description="Cash refunds stay in Motive (hand the notes back). Card refunds also appear in Stripe as POST /v1/refunds."
+        description="Cash refunds stay in Hijabi Gift (hand the notes back). Card refunds also appear in Stripe as POST /v1/refunds."
       />
       <div className="mb-4">
         <FilterTabs

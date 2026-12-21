@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useState } from 'react';
-import { addressLabelName, formatIrelandAddress, normalizeEircode } from '@motive-fashion/config';
+import { addressLabelName, formatIrelandAddress, normalizeEircode } from '@hijabigift/config';
 import { API, apiErrorMessage } from '@/lib/api';
 import { ConsoleSection, PageHeader } from '@/components/page-header';
 import {

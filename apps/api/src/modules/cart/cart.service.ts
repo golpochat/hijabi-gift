@@ -1,9 +1,9 @@
-import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { SalesChannel } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StockService } from '../inventory/stock.service';
-import { BRAND } from '@motive-fashion/config';
-import { availableStock } from '@motive-fashion/utils';
+import { BRAND } from '@hijabigift/config';
+import { availableStock } from '@hijabigift/utils';
 
 type CartAccess = { userId?: string; sessionKey?: string; internal?: boolean; channel?: SalesChannel };
 
@@ -74,6 +74,7 @@ export class CartService {
     const cart = await this.prisma.cart.findUnique({ where: { id: cartId } });
     if (!cart) throw new NotFoundException('Cart not found');
     this.assertAccess(cart, { ...access, channel });
+    await this.assertSellable(variantId);
     const existing = await this.prisma.cartItem.findFirst({ where: { cartId, variantId } });
     const nextQty = (existing?.quantity ?? 0) + quantity;
     await this.stock.reserve({
@@ -113,6 +114,7 @@ export class CartService {
     if (!item) throw new NotFoundException();
     if (quantity < 1) return this.remove(cartId, itemId, channel, access);
     const delta = quantity - item.quantity;
+    if (delta > 0 || !item.reserved) await this.assertSellable(item.variantId);
     if (!item.reserved) {
       await this.stock.reserve({ variantId: item.variantId, quantity, channel, refId: cartId });
     } else if (delta > 0) {
@@ -232,5 +234,18 @@ export class CartService {
       items,
       subtotalCents: items.reduce((s, i) => s + i.unitPriceCents * i.quantity, 0),
     };
+  }
+
+  private async assertSellable(variantId: string) {
+    const variant = await this.prisma.productVariant.findUnique({
+      where: { id: variantId },
+      include: { product: true },
+    });
+    if (!variant?.active || !variant.product.published) {
+      throw new BadRequestException('That piece is not available.');
+    }
+    if (variant.product.comingSoon) {
+      throw new BadRequestException('That piece is coming soon. Leave your email on the product page.');
+    }
   }
 }

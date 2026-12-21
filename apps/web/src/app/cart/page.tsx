@@ -2,8 +2,8 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
-import { formatEur } from '@motive-fashion/utils';
-import { BRAND, priceTaxSuffix } from '@motive-fashion/config';
+import { formatEur } from '@hijabigift/utils';
+import { BRAND, priceTaxSuffix } from '@hijabigift/config';
 import { BagDeliveryNote } from '@/components/bag-delivery';
 import { CartLineRow } from '@/components/cart-line';
 import { useSession } from '@/components/session-provider';

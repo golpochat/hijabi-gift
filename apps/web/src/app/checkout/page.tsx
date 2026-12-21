@@ -2,8 +2,8 @@
 
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { addressLabelName, formatIrelandAddress, isValidEircode, normalizeEircode, BRAND, legalDisplayName, pricesIncludeVatCopy, traderIdentityLines, totalIncLabel } from '@motive-fashion/config';
-import { formatEur } from '@motive-fashion/utils';
+import { addressLabelName, formatIrelandAddress, isValidEircode, normalizeEircode, BRAND, legalDisplayName, pricesIncludeVatCopy, traderIdentityLines, totalIncLabel } from '@hijabigift/config';
+import { formatEur } from '@hijabigift/utils';
 import { API, apiErrorMessage, cartSessionKey } from '@/lib/api';
 import { useCart } from '@/lib/cart-store';
 import { useSession } from '@/components/session-provider';

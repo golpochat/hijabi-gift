@@ -17,5 +17,5 @@ async function run() {
 run().catch((err) => {
   const detail = err instanceof Error ? err.message : String(err);
   emitLog('error', 'worker failed to start', { detail });
-  void fireAlert('Motive Fashion worker failed to start', detail).finally(() => process.exit(1));
+  void fireAlert('Hijabi Gift worker failed to start', detail).finally(() => process.exit(1));
 });

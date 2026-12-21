@@ -2,12 +2,12 @@ import Link from 'next/link';
 import { CatalogEmpty, CatalogError } from '@/components/catalog-state';
 import { HERO_IMAGE_SIZES, StorefrontImage } from '@/components/storefront-image';
 import { collectionHero, loadCatalog, type Collection } from '@/lib/catalog';
-import { shopPriceBlurb } from '@motive-fashion/config';
+import { shopPriceBlurb } from '@hijabigift/config';
 import { pageMeta } from '@/lib/page-meta';
 
 export const metadata = pageMeta(
   'Collections',
-  `Browse Motive Fashion collections — seasonal edits from Dublin. ${shopPriceBlurb()}`,
+  `Browse Hijabi Gift collections — seasonal edits from Dublin. ${shopPriceBlurb()}`,
 );
 
 export default async function CollectionsIndexPage() {

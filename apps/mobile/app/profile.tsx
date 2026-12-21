@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { Link } from 'expo-router';
 import { api } from '../src/api';
+import { theme } from '../src/theme';
 
 type Me = {
   name: string;
@@ -77,9 +78,9 @@ export default function Profile() {
             setMsg('Could not save profile.');
           }
         }}
-        style={{ backgroundColor: '#1c1917', padding: 14, borderRadius: 999 }}
+        style={{ backgroundColor: theme.primary, padding: 14, borderRadius: 999 }}
       >
-        <Text style={{ color: '#f5f0e8', textAlign: 'center' }}>Save</Text>
+        <Text style={{ color: theme.cream, textAlign: 'center' }}>Save</Text>
       </Pressable>
       {msg ? <Text>{msg}</Text> : null}
       <Link href="/legal">

@@ -6,7 +6,7 @@ import { ConsoleSection, EmptyState, PageHeader } from '@/components/page-header
 import { DataTable, Field, FilterTabs, IconButton, JobCard, Modal, PrimaryButton, RowActions, SecondaryButton, Td, fieldClass, Select } from '@/components/dashboard-ui';
 import { useSession } from '@/components/session-provider';
 import { hasPerm } from '@/lib/rbac';
-import { scanMatchesVariant } from '@motive-fashion/utils';
+import { scanMatchesVariant } from '@hijabigift/utils';
 
 type Level = {
   id: string;

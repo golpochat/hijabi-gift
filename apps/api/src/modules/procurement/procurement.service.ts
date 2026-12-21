@@ -2,7 +2,7 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from '@nes
 import { InboundShipmentStatus, OrderStatus, PurchaseOrderStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StockService } from '../inventory/stock.service';
-import { purchaseOrderCreateSchema, purchaseOrderPatchSchema, receiveShipmentSchema, supplierCreateSchema, supplierPatchSchema, supplierProductLinkSchema, supplierProductPatchSchema } from '@motive-fashion/validation';
+import { purchaseOrderCreateSchema, purchaseOrderPatchSchema, receiveShipmentSchema, supplierCreateSchema, supplierPatchSchema, supplierProductLinkSchema, supplierProductPatchSchema } from '@hijabigift/validation';
 import { addPoLineUnits, mergePoLines, monthBucketNow, sellPace, suggestedBuyQty } from './procurement-board';
 
 @Injectable()

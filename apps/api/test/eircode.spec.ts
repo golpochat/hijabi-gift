@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addressLabelCode, addressLabelName, isValidEircode, normalizeEircode } from '@motive-fashion/config';
-import { addressCreateSchema } from '@motive-fashion/validation';
+import { addressLabelCode, addressLabelName, isValidEircode, normalizeEircode } from '@hijabigift/config';
+import { addressCreateSchema } from '@hijabigift/validation';
 import { zodClientMessage } from '../src/common/zod-message';
 
 describe('Ireland Eircode', () => {

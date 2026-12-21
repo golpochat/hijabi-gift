@@ -28,7 +28,7 @@ const productionEnv = {
   STRIPE_SECRET_KEY: 'sk_test_liveenough',
   STRIPE_WEBHOOK_SECRET: 'whsec_liveenough',
   RESEND_API_KEY: 're_liveenough',
-  WEB_ORIGIN: 'https://motivefashion.com',
+  WEB_ORIGIN: 'https://hijabigift.com',
 } as NodeJS.ProcessEnv;
 
 describe('production boot gate', () => {

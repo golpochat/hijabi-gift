@@ -4,8 +4,8 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json ./
 COPY packages ./packages
 COPY apps/web ./apps/web
-RUN pnpm install --frozen-lockfile --filter @motive-fashion/web...
-RUN pnpm --filter "./packages/*" build && pnpm --filter @motive-fashion/web build
+RUN pnpm install --frozen-lockfile --filter @hijabigift/web...
+RUN pnpm --filter "./packages/*" build && pnpm --filter @hijabigift/web build
 WORKDIR /app/apps/web
 ENV NODE_ENV=production
 EXPOSE 3000

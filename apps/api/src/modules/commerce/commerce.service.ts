@@ -5,9 +5,9 @@ import {
   DEFAULT_FREE_SHIP_OVER_CENTS,
   IE_COUNTIES,
   RETURN_POSTAGE_NOTICE,
-} from '@motive-fashion/config';
-import { promoDiscountCents, promoRejectReason, quoteShippingCents, splitVatInclusive } from '@motive-fashion/utils';
-import type { CheckoutQuoteInput } from '@motive-fashion/validation';
+} from '@hijabigift/config';
+import { promoDiscountCents, promoRejectReason, quoteShippingCents, splitVatInclusive } from '@hijabigift/utils';
+import type { CheckoutQuoteInput } from '@hijabigift/validation';
 import { PrismaService } from '../../prisma/prisma.service';
 
 export type PricedCart = {

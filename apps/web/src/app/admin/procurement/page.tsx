@@ -19,7 +19,7 @@ import {
   fieldClass,
 } from '@/components/dashboard-ui';
 import { formatUnits } from '@/lib/supply';
-import { supplierCountryLabel } from '@motive-fashion/config';
+import { supplierCountryLabel } from '@hijabigift/config';
 
 type Shipment = { id: string; status: string; tracking: string | null };
 type PO = {
@@ -44,8 +44,8 @@ type CalendarRow = { monthBucket: string; status: string; _count: number };
 function millMailto(po: PO) {
   if (!po.supplier.email) return null;
   const lines = po.lines.map((line) => `${line.variant.sku} × ${line.quantity}`).join('\n');
-  const body = `Hello,\n\nPlease confirm the following order for Motive Fashion, Dublin:\n\n${lines}\n\nThank you.`;
-  return `mailto:${po.supplier.email}?subject=${encodeURIComponent(`Purchase order ${po.monthBucket} — Motive Fashion`)}&body=${encodeURIComponent(body)}`;
+  const body = `Hello,\n\nPlease confirm the following order for Hijabi Gift, Dublin:\n\n${lines}\n\nThank you.`;
+  return `mailto:${po.supplier.email}?subject=${encodeURIComponent(`Purchase order ${po.monthBucket} — Hijabi Gift`)}&body=${encodeURIComponent(body)}`;
 }
 
 function inboundOf(po: PO) {

@@ -3,6 +3,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { api } from '../src/api';
 import { setAccessToken } from '../src/session';
 import { registerPushToken } from '../src/push';
+import { theme } from '../src/theme';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -31,9 +32,9 @@ export default function Login() {
             setMsg('Check details');
           }
         }}
-        style={{ backgroundColor: '#1c1917', padding: 14, borderRadius: 999 }}
+        style={{ backgroundColor: theme.primary, padding: 14, borderRadius: 999 }}
       >
-        <Text style={{ color: '#f5f0e8', textAlign: 'center' }}>Continue</Text>
+        <Text style={{ color: theme.cream, textAlign: 'center' }}>Continue</Text>
       </Pressable>
       <Text>{msg}</Text>
     </View>

@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { API } from '@/lib/api';
 import { authHref, homePath, loginContext, safeNext, type Me } from '@/lib/rbac';
 import { canAccessWorkspace } from '@/lib/workspaces';
-import { isMfaSetupPath, mfaSetupPath } from '@motive-fashion/utils';
-import { PASSWORD_MIN_LENGTH } from '@motive-fashion/config';
+import { isMfaSetupPath, mfaSetupPath } from '@hijabigift/utils';
+import { PASSWORD_MIN_LENGTH } from '@hijabigift/config';
 import { fieldClass } from '@/components/dashboard-ui';
 import { PasswordField } from '@/components/password-field';
 import { useSession } from '@/components/session-provider';
@@ -568,7 +568,7 @@ export function AuthForm({ page }: { page: AuthPage }) {
           </p>
         ) : (
           <p className="text-sm text-ink/50">
-            Staff and admin accounts are issued by Motive Fashion. They are not created here.
+            Staff and admin accounts are issued by Hijabi Gift. They are not created here.
           </p>
         )
       ) : mode === 'mfa' || mode === 'check-email' ? (

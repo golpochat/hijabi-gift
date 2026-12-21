@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import * as Linking from 'expo-linking';
-import { isValidEircode, normalizeEircode, priceTaxSuffix, BRAND, legalDisplayName } from '@motive-fashion/config';
+import { isValidEircode, normalizeEircode, priceTaxSuffix, BRAND, legalDisplayName } from '@hijabigift/config';
 import { api, formatEur } from '../src/api';
 import { ensureCart } from '../src/cart';
 import { getSessionKey } from '../src/session';
+import { theme } from '../src/theme';
 
 type Fulfilment = { code: 'DELIVERY' | 'COLLECTION'; name: string };
 type County = { code: string; name: string; rateCents: number };
@@ -83,7 +84,7 @@ export default function Checkout() {
               padding: 12,
               borderRadius: 12,
               borderWidth: 1,
-              borderColor: fulfillment === row.code ? '#b45309' : '#d6d3d1',
+              borderColor: fulfillment === row.code ? theme.primary : theme.line,
             }}
           >
             <Text style={{ textAlign: 'center' }}>{row.name}</Text>
@@ -111,7 +112,7 @@ export default function Checkout() {
                   paddingVertical: 8,
                   borderRadius: 999,
                   borderWidth: 1,
-                  borderColor: county === row.code ? '#b45309' : '#d6d3d1',
+                  borderColor: county === row.code ? theme.primary : theme.line,
                 }}
               >
                 <Text>{row.name}</Text>
@@ -174,9 +175,9 @@ export default function Checkout() {
             setMsg(err instanceof Error ? err.message : 'Checkout failed');
           }
         }}
-        style={{ backgroundColor: '#1c1917', padding: 14, borderRadius: 999 }}
+        style={{ backgroundColor: theme.primary, padding: 14, borderRadius: 999 }}
       >
-        <Text style={{ color: '#f5f0e8', textAlign: 'center' }}>Pay</Text>
+        <Text style={{ color: theme.cream, textAlign: 'center' }}>Pay</Text>
       </Pressable>
       {msg ? <Text>{msg}</Text> : null}
     </ScrollView>

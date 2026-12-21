@@ -1,4 +1,4 @@
-import { BRAND, isVatRegistered } from '@motive-fashion/config';
+import { BRAND, isVatRegistered } from '@hijabigift/config';
 import { pageMeta } from '@/lib/page-meta';
 
 export const metadata = pageMeta(
@@ -11,7 +11,7 @@ export default function TermsPage() {
     <article className="max-w-2xl space-y-4">
       <h1 className="font-serif text-4xl">Terms</h1>
       <p className="text-ink/70">
-        These terms apply to purchases from Motive Fashion, Dublin, Ireland, on the website, app, WhatsApp, and in-shop
+        These terms apply to purchases from Hijabi Gift, Dublin, Ireland, on the website, app, WhatsApp, and in-shop
         till. Distance contracts follow Irish and EU consumer law. Prices are in euro
         {isVatRegistered() ? ' and include VAT.' : '.'}
       </p>

@@ -6,7 +6,7 @@ import { API, apiErrorMessage } from '@/lib/api';
 import { useConsoleQuery } from '@/lib/console-query';
 import { ConsoleSection, PageHeader } from '@/components/page-header';
 import { DataTable, FilterTabs, IconButton, JobCard, RowActions, Td } from '@/components/dashboard-ui';
-import { formatEur } from '@motive-fashion/utils';
+import { formatEur } from '@hijabigift/utils';
 import { hasPerm } from '@/lib/rbac';
 import { useSession } from '@/components/session-provider';
 
@@ -68,7 +68,7 @@ export default function AdminReturns() {
 
   return (
     <div>
-      <PageHeader title="Returns" description="Approve, receive, and restock. Mark refunded also pays the customer — cash is recorded in Motive, cards go through Stripe." />
+      <PageHeader title="Returns" description="Approve, receive, and restock. Mark refunded also pays the customer — cash is recorded in Hijabi Gift, cards go through Stripe." />
       {error ? (
         <p className="mb-4 text-sm text-red-700" role="alert">
           {error}

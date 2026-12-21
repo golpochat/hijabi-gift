@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { principalWorkspace } from '@motive-fashion/utils';
+import { principalWorkspace } from '@hijabigift/utils';
 import { API, apiErrorMessage } from '@/lib/api';
 import { useConsoleQuery } from '@/lib/console-query';
 import { ConsoleSection, PageHeader, StatCard } from '@/components/page-header';

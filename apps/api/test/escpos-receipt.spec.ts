@@ -30,10 +30,10 @@ describe('ESC/POS till ticket', () => {
     const { payload, preview } = buildEscPosReceipt(base);
     expect(preview).toContain('[logo]');
     expect(preview).toContain('MOTIVE FASHION');
-    expect(preview).toContain('Motive Fashion');
+    expect(preview).toContain('Hijabi Gift');
     expect(preview).not.toContain('Limited');
     expect(preview).toContain('Dublin, Ireland');
-    expect(preview).toContain('hello@motivefashion.com');
+    expect(preview).toContain('hello@hijabigift.com');
     expect(preview).toContain('Ticket');
     expect(preview).toContain(tillTicketNo(base.id));
     expect(preview).toContain('Collect in Dublin');

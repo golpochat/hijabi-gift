@@ -56,10 +56,10 @@ export class JobsService implements OnModuleDestroy {
     this.worker.on('failed', (job, err) => {
       const name = job?.name ?? 'unknown';
       this.log.error(`Job ${name} failed: ${err.message}`);
-      void fireAlert(`Motive Fashion job failed: ${name}`, err.message);
+      void fireAlert(`Hijabi Gift job failed: ${name}`, err.message);
     });
     await this.scheduleRepeating();
-    this.log.log('Motive Fashion worker running');
+    this.log.log('Hijabi Gift worker running');
     return this.worker;
   }
 

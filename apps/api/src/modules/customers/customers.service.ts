@@ -3,10 +3,10 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { gdprUserSelect } from '../../common/user-select';
 import { RbacService } from '../rbac/rbac.service';
 import { CommerceService } from '../commerce/commerce.service';
-import { addressLabelCode, isValidEircode, normalizeEircode } from '@motive-fashion/config';
+import { addressLabelCode, isValidEircode, normalizeEircode } from '@hijabigift/config';
 import { OrderStatus, PaymentStatus, ReturnStatus, ReviewStatus } from '../../../generated/prisma';
 import { isStaffWorkspace, staffMfaRequired } from '../../common/security-config';
-import type { AccountPatchInput, AddressCreateInput, AddressPatchInput } from '@motive-fashion/validation';
+import type { AccountPatchInput, AddressCreateInput, AddressPatchInput } from '@hijabigift/validation';
 import { buildReviewEligibility, hasKeptPurchase } from './review-eligibility';
 
 @Injectable()
@@ -192,7 +192,9 @@ export class CustomersService {
     });
   }
 
-  addWish(userId: string, productId: string) {
+  async addWish(userId: string, productId: string) {
+    const product = await this.prisma.product.findFirst({ where: { id: productId, published: true } });
+    if (!product) throw new NotFoundException();
     return this.prisma.wishlistItem.upsert({
       where: { userId_productId: { userId, productId } },
       create: { userId, productId },
@@ -275,7 +277,7 @@ export class CustomersService {
       where: { id: userId },
       data: {
         deletedAt: new Date(),
-        email: `deleted+${userId}@motivefashion.invalid`,
+        email: `deleted+${userId}@hijabigift.invalid`,
         phone: null,
         name: 'Deleted customer',
         passwordHash: null,

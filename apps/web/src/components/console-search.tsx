@@ -4,8 +4,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { API } from '@/lib/api';
 import { Icon } from '@/components/icons';
-import { formatEur } from '@motive-fashion/utils';
-import { ORDER_STATUS_LABEL } from '@motive-fashion/config';
+import { formatEur } from '@hijabigift/utils';
+import { ORDER_STATUS_LABEL } from '@hijabigift/config';
 
 type SearchHit = {
   products: { id: string; title: string; slug: string; published: boolean }[];

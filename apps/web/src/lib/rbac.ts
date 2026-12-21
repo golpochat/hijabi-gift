@@ -1,4 +1,4 @@
-import { hasKey, principalWorkspace, workspaceHome } from '@motive-fashion/utils';
+import { hasKey, principalWorkspace, workspaceHome } from '@hijabigift/utils';
 
 export type Me = {
   id: string;
@@ -103,14 +103,14 @@ export function loginContext(next: string | null) {
   if (path.startsWith('/super-admin')) {
     return {
       title: 'Sign in to Super admin',
-      copy: 'Use your Motive Fashion work email and password.',
+      copy: 'Use your Hijabi Gift work email and password.',
       allowRegister: false,
     };
   }
   if (path.startsWith('/admin')) {
     return {
       title: 'Sign in to Admin',
-      copy: 'Use your Motive Fashion work email and password.',
+      copy: 'Use your Hijabi Gift work email and password.',
       allowRegister: false,
     };
   }
@@ -130,7 +130,7 @@ export function loginContext(next: string | null) {
   }
   return {
     title: 'Sign in',
-    copy: 'Use the email and password for this Motive Fashion account.',
+    copy: 'Use the email and password for this Hijabi Gift account.',
     allowRegister: true,
   };
 }

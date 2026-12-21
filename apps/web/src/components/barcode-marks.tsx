@@ -1,6 +1,6 @@
 'use client';
 
-import { encodeCode128Modules, qrModules } from '@motive-fashion/utils';
+import { encodeCode128Modules, qrModules } from '@hijabigift/utils';
 
 export function Code128Mark({ value, label }: { value: string; label?: string }) {
   const modules = encodeCode128Modules(value);

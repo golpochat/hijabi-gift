@@ -93,7 +93,7 @@ export class PaymentsService {
       mode: 'payment',
       success_url: success,
       cancel_url: cancel,
-      customer_email: order.email && order.email !== 'pos@motivefashion.ie' ? order.email : undefined,
+      customer_email: order.email && order.email !== 'pos@hijabigift.com' ? order.email : undefined,
       metadata: { orderId: order.id },
       line_items: lineItems,
     };

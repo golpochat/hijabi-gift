@@ -18,15 +18,15 @@ From the repo root:
 ```bash
 pnpm install --frozen-lockfile
 pnpm --filter "./packages/*" build
-pnpm --filter @motive-fashion/api exec prisma generate
-pnpm --filter @motive-fashion/api build
-pnpm --filter @motive-fashion/web build
+pnpm --filter @hijabigift/api exec prisma generate
+pnpm --filter @hijabigift/api build
+pnpm --filter @hijabigift/web build
 ```
 
 Docker (API):
 
 ```bash
-docker build -f infra/docker/Dockerfile.api -t motive-fashion-api .
+docker build -f infra/docker/Dockerfile.api -t hijabi-gift-api .
 ```
 
 ## Production env (minimum)

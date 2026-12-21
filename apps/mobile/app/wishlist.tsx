@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { Link } from 'expo-router';
-import { availableStock } from '@motive-fashion/utils';
+import { availableStock } from '@hijabigift/utils';
 import { api, mediaUrl } from '../src/api';
 import { addToBag } from '../src/cart';
 
@@ -11,6 +11,7 @@ type Wish = {
     title: string;
     slug: string;
     images: { url: string; alt: string }[];
+    comingSoon?: boolean;
     variants: { id: string; inventory: { onHand: number; reserved: number }[] }[];
   };
 };
@@ -29,9 +30,12 @@ export default function Wishlist() {
       <Text style={{ fontSize: 24 }}>Wishlist</Text>
       {rows.map((row) => {
         const image = row.product.images[0];
-        const variant = row.product.variants.find((item) =>
-          item.inventory.some((level) => availableStock(level.onHand, level.reserved) > 0),
-        );
+        const comingSoon = Boolean(row.product.comingSoon);
+        const variant = comingSoon
+          ? undefined
+          : row.product.variants.find((item) =>
+              item.inventory.some((level) => availableStock(level.onHand, level.reserved) > 0),
+            );
         return (
           <View key={row.productId} style={{ gap: 8 }}>
             <Link href={`/product/${row.product.slug}`}>
@@ -54,7 +58,7 @@ export default function Wishlist() {
                 }
               }}
             >
-              <Text>{variant ? 'Add to bag' : 'Sold out'}</Text>
+              <Text>{comingSoon ? 'Coming soon' : variant ? 'Add to bag' : 'Sold out'}</Text>
             </Pressable>
           </View>
         );

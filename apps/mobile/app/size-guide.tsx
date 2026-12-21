@@ -1,5 +1,5 @@
 import { ScrollView, Text, View } from 'react-native';
-import { BRAND } from '@motive-fashion/config';
+import { BRAND } from '@hijabigift/config';
 import {
   ABAYA_JILBAB_CHART,
   DRESS_CHART,
@@ -9,13 +9,14 @@ import {
   SIZE_GUIDE_MEASURE_STEPS,
   cm,
   sizeGuideReturnsCopy,
-} from '@motive-fashion/utils';
+} from '@hijabigift/utils';
+import { theme } from '../src/theme';
 
 const heading = { fontSize: 18, marginTop: 8 };
-const muted = { color: '#57534e', fontSize: 13 };
+const muted = { color: theme.muted, fontSize: 13 };
 const row = { flexDirection: 'row' as const, gap: 8, paddingVertical: 6 };
 const cell = { flex: 1, fontSize: 13 };
-const headCell = { flex: 1, fontSize: 12, color: '#78716c' };
+const headCell = { flex: 1, fontSize: 12, color: theme.muted };
 
 export default function SizeGuide() {
   return (

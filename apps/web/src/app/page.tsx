@@ -1,8 +1,8 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { CatalogEmpty, CatalogError, ProductGrid } from '@/components/catalog-state';
-import { HERO_IMAGE_SIZES, StorefrontImage } from '@/components/storefront-image';
 import { featuredCollection, featuredProducts, loadCatalog, loadCatalogPage, type Collection } from '@/lib/catalog';
-import { BRAND, isVatRegistered, shopPriceBlurb } from '@motive-fashion/config';
+import { BRAND, isVatRegistered, shopPriceBlurb } from '@hijabigift/config';
 
 export const metadata = {
   title: { absolute: `${BRAND.name} — modest wear, Dublin` },
@@ -30,38 +30,36 @@ export default async function HomePage() {
 
   return (
     <div>
-      <section className="relative overflow-hidden rounded-3xl">
-        <div className="relative h-[28rem] w-full md:h-[34rem]">
-          <StorefrontImage
-            src="/brand/hero-home.jpg"
-            alt="Quiet luxury modest wear in a Dublin atelier"
-            sizes={HERO_IMAGE_SIZES}
-            priority
-          />
-        </div>
-        <div className="absolute inset-0 bg-gradient-to-t from-primary/80 via-primary/25 to-transparent" />
-        <div className="absolute inset-0 flex flex-col justify-end p-6 md:p-12">
-          <p className="text-sm uppercase tracking-[0.2em] text-accent">Dublin · modest wear</p>
-          <h1 className="mt-3 max-w-xl font-serif text-4xl leading-tight text-cream md:text-6xl">
-            Quiet luxury, made to wear.
-          </h1>
-          <p className="mt-4 max-w-md text-cream/85">
-            Hijabs, abayas, jilbabs, and prayer sets. Photographed for drape, priced in euro
-            {isVatRegistered() ? ' with VAT included' : ''}.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/shop" className="rounded-full bg-primary px-6 py-3 text-cream no-underline">
-              Shop the edit
+      <section className="overflow-hidden rounded-3xl">
+        <Image
+          src="/brand/banner.jpg"
+          alt="Hijabi Gift — modest fashion and thoughtful gifts"
+          width={1024}
+          height={250}
+          priority
+          sizes="(min-width: 1152px) 1152px, 100vw"
+          className="h-auto w-full"
+        />
+      </section>
+      <section className="mt-8 max-w-2xl">
+        <p className="text-sm uppercase tracking-[0.2em] text-accent">Dublin · modest wear</p>
+        <h1 className="mt-3 font-serif text-4xl leading-tight md:text-5xl">Quiet luxury, made to wear.</h1>
+        <p className="mt-4 text-ink/75">
+          Hijabs, abayas, jilbabs, and prayer sets. Photographed for drape, priced in euro
+          {isVatRegistered() ? ' with VAT included' : ''}.
+        </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link href="/shop" className="rounded-full bg-primary px-6 py-3 text-cream no-underline">
+            Shop the edit
+          </Link>
+          {seasonal ? (
+            <Link
+              href={`/collections/${seasonal.slug}`}
+              className="rounded-full border border-ink/20 px-6 py-3 no-underline"
+            >
+              {seasonal.name} collection
             </Link>
-            {seasonal ? (
-              <Link
-                href={`/collections/${seasonal.slug}`}
-                className="rounded-full border border-cream/40 px-6 py-3 text-cream no-underline"
-              >
-                {seasonal.name} collection
-              </Link>
-            ) : null}
-          </div>
+          ) : null}
         </div>
       </section>
       {collections.length ? (

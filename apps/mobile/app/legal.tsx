@@ -1,5 +1,5 @@
 import { ScrollView, Text } from 'react-native';
-import { BRAND, legalDisplayName, traderIdentityLines, isVatRegistered, vatNumberDisplay } from '@motive-fashion/config';
+import { BRAND, legalDisplayName, traderIdentityLines, isVatRegistered, vatNumberDisplay } from '@hijabigift/config';
 
 export default function Legal() {
   const vat = vatNumberDisplay();

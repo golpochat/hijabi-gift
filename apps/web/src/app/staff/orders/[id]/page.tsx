@@ -7,8 +7,8 @@ import { API } from '@/lib/api';
 import { ErrorState, LoadingState, PageHeader } from '@/components/page-header';
 import { DataTable, Panel, Td } from '@/components/dashboard-ui';
 import { StaffOrderActions } from '@/components/staff-order-actions';
-import { ORDER_STATUS_LABEL, isVatRegistered } from '@motive-fashion/config';
-import { formatEur } from '@motive-fashion/utils';
+import { ORDER_STATUS_LABEL, isVatRegistered } from '@hijabigift/config';
+import { formatEur } from '@hijabigift/utils';
 
 type StaffSaleDetail = {
   id: string;

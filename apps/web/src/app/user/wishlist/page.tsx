@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { availableStock } from '@motive-fashion/utils';
+import { availableStock } from '@hijabigift/utils';
 import { API, apiErrorMessage } from '@/lib/api';
 import { addCartItem } from '@/lib/cart-store';
 import { useConsoleQuery } from '@/lib/console-query';
@@ -15,6 +15,7 @@ type Wish = {
     title: string;
     slug: string;
     images: { url: string; alt: string }[];
+    comingSoon?: boolean;
     variants: { id: string; inventory: { onHand: number; reserved: number }[] }[];
   };
 };
@@ -42,6 +43,7 @@ export default function UserWishlist() {
   }
 
   async function addToBag(item: Wish) {
+    if (item.product.comingSoon) return;
     const variant = firstInStock(item);
     if (!variant) return;
     await addCartItem(variant.id, 1);
@@ -62,14 +64,16 @@ export default function UserWishlist() {
           headers={['Piece', 'Stock', 'Action']}
           cards={items.map((item) => {
             const image = item.product.images[0];
-            const inStock = Boolean(firstInStock(item));
+            const comingSoon = Boolean(item.product.comingSoon);
+            const inStock = !comingSoon && Boolean(firstInStock(item));
+            const stockLabel = comingSoon ? 'Coming soon' : inStock ? 'In Dublin' : 'Sold out';
             return (
               <JobCard
                 key={item.productId}
                 href={`/product/${item.product.slug}`}
                 title={item.product.title}
-                meta={inStock ? 'In Dublin' : 'Sold out'}
-                actions={<WishActions item={item} inStock={inStock} onAdd={addToBag} onRemove={remove} onFail={reload} />}
+                meta={stockLabel}
+                actions={<WishActions item={item} inStock={inStock} comingSoon={comingSoon} onAdd={addToBag} onRemove={remove} onFail={reload} />}
               >
                 {image ? (
                   <div className="relative mt-3 h-24 w-20 overflow-hidden rounded-lg bg-ink/5">
@@ -82,7 +86,9 @@ export default function UserWishlist() {
         >
           {items.map((item) => {
             const image = item.product.images[0];
-            const inStock = Boolean(firstInStock(item));
+            const comingSoon = Boolean(item.product.comingSoon);
+            const inStock = !comingSoon && Boolean(firstInStock(item));
+            const stockLabel = comingSoon ? 'Coming soon' : inStock ? 'In Dublin' : 'Sold out';
             return (
               <tr key={item.productId} className="hover:bg-ink/5">
                 <Td>
@@ -93,9 +99,9 @@ export default function UserWishlist() {
                     <span className="font-medium">{item.product.title}</span>
                   </Link>
                 </Td>
-                <Td muted>{inStock ? 'In Dublin' : 'Sold out'}</Td>
+                <Td muted>{stockLabel}</Td>
                 <Td nowrap>
-                  <WishActions item={item} inStock={inStock} onAdd={addToBag} onRemove={remove} onFail={reload} />
+                  <WishActions item={item} inStock={inStock} comingSoon={comingSoon} onAdd={addToBag} onRemove={remove} onFail={reload} />
                 </Td>
               </tr>
             );
@@ -109,12 +115,14 @@ export default function UserWishlist() {
 function WishActions({
   item,
   inStock,
+  comingSoon,
   onAdd,
   onRemove,
   onFail,
 }: {
   item: Wish;
   inStock: boolean;
+  comingSoon: boolean;
   onAdd: (item: Wish) => Promise<void>;
   onRemove: (productId: string) => Promise<void>;
   onFail: () => void;
@@ -122,7 +130,7 @@ function WishActions({
   return (
     <RowActions>
       <IconButton
-        label={inStock ? 'Add to bag' : 'Sold out'}
+        label={comingSoon ? 'Coming soon' : inStock ? 'Add to bag' : 'Sold out'}
         icon="cart"
         disabled={!inStock}
         onClick={() => void onAdd(item).catch(onFail)}

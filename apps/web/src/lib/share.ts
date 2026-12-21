@@ -1,4 +1,4 @@
-import { BRAND } from '@motive-fashion/config';
+import { BRAND } from '@hijabigift/config';
 
 export const SHARE_CHANNELS = [
   'whatsapp',

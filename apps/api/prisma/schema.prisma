@@ -296,6 +296,8 @@ model Product {
   hijabStyle   String?
   prayerReady  Boolean            @default(false)
   published    Boolean            @default(true)
+  comingSoon   Boolean            @default(false)
+  releaseAt    DateTime?
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
 
@@ -305,6 +307,18 @@ model Product {
   reviews      Review[]
   wishlist     WishlistItem[]
   supplierLinks SupplierProduct[]
+  notify       ProductNotify[]
+}
+
+model ProductNotify {
+  id        String   @id @default(uuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  email     String
+  createdAt DateTime @default(now())
+
+  @@unique([productId, email])
+  @@index([email])
 }
 
 model ProductCollection {

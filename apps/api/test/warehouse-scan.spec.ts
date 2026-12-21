@@ -8,7 +8,7 @@ import {
   qrModules,
   qrVersionFor,
   scanMatchesVariant,
-} from '@motive-fashion/utils';
+} from '@hijabigift/utils';
 
 describe('scan lookup', () => {
   const variant = { sku: 'MF-LUXURY-SILK-ABAYA-M-DEEP-EMERALD', barcode: '5391234567890' };
@@ -33,7 +33,7 @@ describe('Code 128 of SKU', () => {
 
 describe('product QR', () => {
   it('places finder patterns on a hang-tag sized matrix', () => {
-    const url = 'https://motivefashion.com/product/luxury-silk-abaya';
+    const url = 'https://hijabigift.com/product/luxury-silk-abaya';
     expect(qrVersionFor(url)).toBeGreaterThanOrEqual(1);
     const grid = qrModules(url);
     expect(grid.length).toBe(grid[0]?.length);

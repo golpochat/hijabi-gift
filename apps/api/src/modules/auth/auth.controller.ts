@@ -11,7 +11,7 @@ import {
   mfaCodeSchema,
   mfaVerifySchema,
   mfaDisableSchema,
-} from '@motive-fashion/validation';
+} from '@hijabigift/validation';
 import { CurrentUser, JwtAuthGuard } from '../../common/auth';
 
 function isSession(

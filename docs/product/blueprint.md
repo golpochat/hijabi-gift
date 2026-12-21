@@ -1,4 +1,4 @@
-# Product blueprint — Motive Fashion
+# Product blueprint — Hijabi Gift
 
 Dublin premium modest-wear retailer. Channels share one inventory ledger.
 

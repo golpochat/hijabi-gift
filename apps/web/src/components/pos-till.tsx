@@ -1,8 +1,8 @@
 'use client';
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { formatEur, scanMatchesVariant, unwrapCatalogList } from '@motive-fashion/utils';
-import { isValidEircode, normalizeEircode, totalIncLabel } from '@motive-fashion/config';
+import { formatEur, scanMatchesVariant, unwrapCatalogList } from '@hijabigift/utils';
+import { isValidEircode, normalizeEircode, totalIncLabel } from '@hijabigift/config';
 import { API, apiErrorMessage, type ProductCard } from '@/lib/api';
 import { catalogPriceLabel, groupVariantsBySize, variantPriceRange } from '@/lib/catalog';
 import { Field, FilterTabs, Modal, PrimaryButton, QtyStepper, SecondaryButton, Select, fieldClass } from '@/components/dashboard-ui';
@@ -134,6 +134,7 @@ export function PosTill() {
     if (trimmed) params.set('q', trimmed);
     else if (slug) params.set('category', slug);
     else return;
+    params.set('forSale', '1');
     const res = await fetch(`${API}/catalog/products?${params}`, { credentials: 'include' });
     const rows = unwrapCatalogList<ProductCard>(await res.json()).items;
     setProducts(rows);
@@ -252,7 +253,7 @@ export function PosTill() {
     e.preventDefault();
     const sku = query.trim();
     if (!sku) return;
-    const res = await fetch(`${API}/catalog/products?sku=${encodeURIComponent(sku)}`, { credentials: 'include' });
+    const res = await fetch(`${API}/catalog/products?sku=${encodeURIComponent(sku)}&forSale=1`, { credentials: 'include' });
     const rows = unwrapCatalogList<ProductCard>(await res.json()).items;
     const match = rows
       .flatMap((product) => product.variants.map((variant) => ({ product, variant })))

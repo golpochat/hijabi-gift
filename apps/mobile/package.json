@@ -1,5 +1,5 @@
 {
-  "name": "@motive-fashion/mobile",
+  "name": "@hijabigift/mobile",
   "version": "0.1.0",
   "private": true,
   "main": "expo-router/entry",
@@ -11,8 +11,8 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@motive-fashion/config": "workspace:*",
-    "@motive-fashion/utils": "workspace:*",
+    "@hijabigift/config": "workspace:*",
+    "@hijabigift/utils": "workspace:*",
     "expo": "~52.0.28",
     "expo-constants": "~17.0.5",
     "expo-linking": "~7.0.5",

@@ -48,16 +48,16 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
-      - run: pnpm --filter @motive-fashion/api exec prisma validate
+      - run: pnpm --filter @hijabigift/api exec prisma validate
         working-directory: .
       - run: pnpm --filter "./packages/*" typecheck
-      - run: pnpm --filter @motive-fashion/api typecheck
-      - run: pnpm --filter @motive-fashion/api exec prisma migrate deploy
-      - run: pnpm --filter @motive-fashion/api prisma:seed
-      - run: pnpm --filter @motive-fashion/api test
-      - run: pnpm --filter @motive-fashion/web typecheck
-      - run: pnpm --filter @motive-fashion/mobile typecheck
-      - run: pnpm --filter @motive-fashion/web build
+      - run: pnpm --filter @hijabigift/api typecheck
+      - run: pnpm --filter @hijabigift/api exec prisma migrate deploy
+      - run: pnpm --filter @hijabigift/api prisma:seed
+      - run: pnpm --filter @hijabigift/api test
+      - run: pnpm --filter @hijabigift/web typecheck
+      - run: pnpm --filter @hijabigift/mobile typecheck
+      - run: pnpm --filter @hijabigift/web build
         env:
           NEXT_PUBLIC_API_URL: /api/v1
           NEXT_PUBLIC_SITE_URL: http://localhost:3000

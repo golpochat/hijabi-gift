@@ -1,6 +1,6 @@
 # Runbook — Stripe Checkout
 
-Motive uses Stripe Checkout Sessions (not Payment Intents). Cards never touch our servers.
+Hijabi Gift uses Stripe Checkout Sessions (not Payment Intents). Cards never touch our servers.
 
 ## Local (mock)
 

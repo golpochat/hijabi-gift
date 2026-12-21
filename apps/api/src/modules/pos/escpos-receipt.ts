@@ -1,6 +1,6 @@
 /** ESC/POS ticket for Epson TM-T20III (80mm, Font A = 48 cols). */
 
-import { BRAND, countyLabel, isVatRegistered, legalDisplayName, totalIncLabel, vatNumberDisplay } from '@motive-fashion/config';
+import { BRAND, countyLabel, isVatRegistered, legalDisplayName, totalIncLabel, vatNumberDisplay } from '@hijabigift/config';
 import { brandMarkPng } from '../../common/brand-assets';
 import { pngToEscPosRaster, wordmarkToEscPosRaster } from './escpos-logo';
 
@@ -164,12 +164,12 @@ export function buildEscPosReceipt(order: EscPosOrder) {
   const shipping = order.shippingCents ?? 0;
   const legalName = legalDisplayName();
   const vatNumber = order.vatNumber?.trim() || vatNumberDisplay();
-  const site = process.env.WEB_ORIGIN ?? 'https://motivefashion.com';
+  const site = process.env.WEB_ORIGIN ?? 'https://hijabigift.com';
   const track = order.trackingToken
     ? `${site.replace(/\/$/, '')}/order/${order.id}?token=${order.trackingToken}`
     : null;
   const email =
-    order.email && !order.email.toLowerCase().includes('@pos.motivefashion.ie') ? order.email : null;
+    order.email && !order.email.toLowerCase().includes('@pos.hijabigift.com') ? order.email : null;
 
   const header = [
     '[logo]',
@@ -225,10 +225,10 @@ export function buildEscPosReceipt(order: EscPosOrder) {
       `${BRAND.returnDays}-day returns. Change of mind after dispatch: you pay postage. Faulty goods: we cover return.`,
       36,
     ),
-    ...padCenter('motivefashion.com/legal/returns'),
+    ...padCenter('hijabigift.com/legal/returns'),
     '',
     ...padCenter('Thank you for shopping with us'),
-    ...padCenter('motivefashion.com'),
+    ...padCenter('hijabigift.com'),
   ];
   if (track) footer.push(...padCenter('Scan to view this order'));
 
@@ -277,10 +277,10 @@ export function buildEscPosReceipt(order: EscPosOrder) {
   )) {
     chunks.push(textLine(line));
   }
-  chunks.push(textLine('motivefashion.com/legal/returns'));
+  chunks.push(textLine('hijabigift.com/legal/returns'));
   chunks.push(textLine(''));
   chunks.push(textLine('Thank you for shopping with us'));
-  chunks.push(textLine('motivefashion.com'));
+  chunks.push(textLine('hijabigift.com'));
   if (track) chunks.push(textLine('Scan to view this order'));
   chunks.push(code128(ref));
   if (track) chunks.push(qr(track));

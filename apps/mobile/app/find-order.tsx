@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { api } from '../src/api';
+import { theme } from '../src/theme';
 
 export default function FindOrder() {
   const router = useRouter();
@@ -46,9 +47,9 @@ export default function FindOrder() {
             setBusy(false);
           }
         }}
-        style={{ backgroundColor: '#1c1917', padding: 14, borderRadius: 999, opacity: busy ? 0.5 : 1 }}
+        style={{ backgroundColor: theme.primary, padding: 14, borderRadius: 999, opacity: busy ? 0.5 : 1 }}
       >
-        <Text style={{ color: '#f5f0e8', textAlign: 'center' }}>{busy ? 'Looking…' : 'Find order'}</Text>
+        <Text style={{ color: theme.cream, textAlign: 'center' }}>{busy ? 'Looking…' : 'Find order'}</Text>
       </Pressable>
       {msg ? <Text>{msg}</Text> : null}
     </View>

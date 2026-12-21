@@ -2,8 +2,15 @@
 
 import { useState } from 'react';
 import { PDP_IMAGE_SIZES, StorefrontImage } from '@/components/storefront-image';
+import { ProductStatusBadge, type ProductStatus } from '@/components/product-status-badge';
 
-export function ProductGallery({ images }: { images: { url: string; alt: string }[] }) {
+export function ProductGallery({
+  images,
+  status,
+}: {
+  images: { url: string; alt: string }[];
+  status?: ProductStatus | null;
+}) {
   const [index, setIndex] = useState(0);
   const current = images[index] ?? images[0];
 
@@ -13,6 +20,7 @@ export function ProductGallery({ images }: { images: { url: string; alt: string 
         {current ? (
           <StorefrontImage src={current.url} alt={current.alt} sizes={PDP_IMAGE_SIZES} priority />
         ) : null}
+        {status ? <ProductStatusBadge status={status} size="pdp" /> : null}
       </div>
       {images.length > 1 ? (
         <ul className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-5">

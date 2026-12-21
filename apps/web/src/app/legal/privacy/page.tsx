@@ -1,4 +1,4 @@
-import { BRAND, legalControllerLine } from '@motive-fashion/config';
+import { BRAND, legalControllerLine } from '@hijabigift/config';
 import { pageMeta } from '@/lib/page-meta';
 
 export const metadata = pageMeta(

@@ -10,7 +10,7 @@ export class HealthController {
 
   @Get()
   ok() {
-    return { ok: true, service: 'motive-fashion-api' };
+    return { ok: true, service: 'hijabi-gift-api' };
   }
 
   @Get('ready')
@@ -26,7 +26,7 @@ export class HealthController {
       emitLog('error', 'ready probe failed', { probe: 'redis' });
       throw new ServiceUnavailableException('redis unavailable');
     }
-    return { ok: true, service: 'motive-fashion-api', database: 'up', redis: 'up' };
+    return { ok: true, service: 'hijabi-gift-api', database: 'up', redis: 'up' };
   }
 
   @Get('metrics')
@@ -34,7 +34,7 @@ export class HealthController {
     const mem = process.memoryUsage();
     return {
       ok: true,
-      service: 'motive-fashion-api',
+      service: 'hijabi-gift-api',
       uptimeSec: Math.round(process.uptime()),
       rssBytes: mem.rss,
       heapUsedBytes: mem.heapUsed,

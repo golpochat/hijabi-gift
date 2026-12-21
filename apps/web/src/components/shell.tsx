@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { BrandLockup } from '@/components/brand-logo';
 import { ProfileMenu } from '@/components/profile-menu';
 import { Icon } from '@/components/icons';
-import { BRAND } from '@motive-fashion/config';
+import { BRAND } from '@hijabigift/config';
 import { HeaderCartButton } from '@/components/mini-cart';
 import { ShopSearch } from '@/components/shop-search';
 
@@ -136,8 +136,8 @@ export function Footer() {
     <footer className="mt-auto bg-primary text-cream">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <Link href="/" className="inline-flex text-accent no-underline">
-            <BrandLockup />
+          <Link href="/" className="inline-flex text-cream no-underline">
+            <BrandLockup tone="light" />
           </Link>
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-cream/70">
             Premium modest wear from {BRAND.city}. Hijabs, abayas, jilbabs, and prayer sets — collection and Ireland

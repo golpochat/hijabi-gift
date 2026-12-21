@@ -1,6 +1,6 @@
 'use client';
 
-import { formatEur } from '@motive-fashion/utils';
+import { formatEur } from '@hijabigift/utils';
 import { useDelivery } from '@/lib/delivery';
 
 export function BagDeliveryNote({

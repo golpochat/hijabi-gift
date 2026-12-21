@@ -9,7 +9,7 @@ import {
   DEFAULT_COUNTY_RATE_CENTS,
   DEFAULT_FREE_SHIP_OVER_CENTS,
   IE_COUNTIES,
-} from '@motive-fashion/config';
+} from '@hijabigift/config';
 
 const prisma = new PrismaClient();
 
@@ -34,6 +34,8 @@ type ProductSeed = {
   coverage?: string;
   origin?: string;
   prayerReady?: boolean;
+  comingSoon?: boolean;
+  releaseAt?: string;
   cost: number;
   price: number;
   sizes: string[];
@@ -183,6 +185,8 @@ const PRODUCTS: ProductSeed[] = [
     occasion: 'winter',
     coverage: 'full',
     origin: 'TR',
+    comingSoon: true,
+    releaseAt: '2027-01-15',
     cost: 2600,
     price: 9500,
     sizes: ['S', 'M', 'L'],
@@ -505,6 +509,7 @@ async function main() {
   await prisma.purchaseOrder.deleteMany();
   await prisma.supplierProduct.deleteMany();
   await prisma.supplier.deleteMany();
+  await prisma.productNotify.deleteMany();
   await prisma.wishlistItem.deleteMany();
   await prisma.review.deleteMany();
   await prisma.returnItem.deleteMany();
@@ -543,8 +548,8 @@ async function main() {
   ]);
   const superAdminUser = await prisma.user.create({
     data: {
-      email: 'superadmin@motivefashion.com',
-      name: 'Motive Super Admin',
+      email: 'superadmin@hijabigift.com',
+      name: 'Hijabi Gift Super Admin',
       role: 'ADMIN',
       passwordHash: superHash,
       emailVerified: true,
@@ -645,8 +650,8 @@ async function main() {
 
   const adminUser = await prisma.user.create({
     data: {
-      email: 'admin@motivefashion.com',
-      name: 'Motive Admin',
+      email: 'admin@hijabigift.com',
+      name: 'Hijabi Gift Admin',
       role: 'ADMIN',
       passwordHash: adminHash,
       emailVerified: true,
@@ -657,7 +662,7 @@ async function main() {
 
   const staffUser = await prisma.user.create({
     data: {
-      email: 'staff@motivefashion.com',
+      email: 'staff@hijabigift.com',
       name: 'Shop Floor',
       role: 'STAFF',
       passwordHash: staffHash,
@@ -669,7 +674,7 @@ async function main() {
 
   const customerUser = await prisma.user.create({
     data: {
-      email: 'guest@motivefashion.com',
+      email: 'guest@hijabigift.com',
       name: 'Guest Customer',
       role: 'CUSTOMER',
       passwordHash: guestHash,
@@ -822,6 +827,8 @@ async function main() {
         coverage: p.coverage,
         originCountry: p.origin,
         prayerReady: p.prayerReady ?? false,
+        comingSoon: p.comingSoon ?? false,
+        releaseAt: p.releaseAt ? new Date(`${p.releaseAt}T00:00:00.000Z`) : undefined,
         care: 'Gentle cold wash. Hang dry.',
         images: {
           create: {

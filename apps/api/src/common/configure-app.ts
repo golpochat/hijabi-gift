@@ -20,7 +20,12 @@ export function configureApp(app: INestApplication, options?: { jsonLogs?: boole
   app.use(requestIdMiddleware);
   app.use(securityHeaders);
   app.use((req: Request, res: Response, next: NextFunction) => {
-    if (req.path.startsWith('/api/v1/auth') || req.path === '/api/v1/contact' || /\/checkout\/[^/]+\/pay$/.test(req.path)) {
+    if (
+      req.path.startsWith('/api/v1/auth') ||
+      req.path === '/api/v1/contact' ||
+      /\/catalog\/products\/[^/]+\/notify$/.test(req.path) ||
+      /\/checkout\/[^/]+\/pay$/.test(req.path)
+    ) {
       rateLimit(30, 60_000)(req, res, next);
       return;
     }

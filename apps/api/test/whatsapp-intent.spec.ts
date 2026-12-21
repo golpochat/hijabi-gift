@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeWhatsappPicks, decodeWhatsappVariants, encodeWhatsappPicks, encodeWhatsappVariants, whatsappIntent } from '@motive-fashion/utils';
+import { decodeWhatsappPicks, decodeWhatsappVariants, encodeWhatsappPicks, encodeWhatsappVariants, whatsappIntent } from '@hijabigift/utils';
 
 describe('whatsappIntent', () => {
   it('treats greetings and help as the menu', () => {

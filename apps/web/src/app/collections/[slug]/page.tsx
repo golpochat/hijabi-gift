@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { CatalogEmpty, CatalogError, ProductGrid } from '@/components/catalog-state';
 import { HERO_IMAGE_SIZES, StorefrontImage } from '@/components/storefront-image';
 import { collectionHero, loadCatalog, loadCatalogPage, type Collection } from '@/lib/catalog';
-import { shopPriceBlurb } from '@motive-fashion/config';
+import { shopPriceBlurb } from '@hijabigift/config';
 import { pageMeta } from '@/lib/page-meta';
 import { ShareButton } from '@/components/share-button';
 
@@ -11,12 +11,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const result = await loadCatalog<Collection[]>('/catalog/collections');
   const collection = result.ok ? result.data.find((row) => row.slug === slug) : undefined;
   if (result.ok && !collection) {
-    return pageMeta('Collection not found', 'That collection is not in the Motive Fashion house.');
+    return pageMeta('Collection not found', 'That collection is not in the Hijabi Gift house.');
   }
   const name = collection?.name ?? slug.replace(/-/g, ' ');
   return pageMeta(
     name,
-    collection?.description || `The ${name} collection from Motive Fashion, Dublin. ${shopPriceBlurb()}`,
+    collection?.description || `The ${name} collection from Hijabi Gift, Dublin. ${shopPriceBlurb()}`,
     collectionHero(collection ?? { slug, name })?.src,
   );
 }
@@ -34,7 +34,7 @@ export default async function CollectionPage({ params }: { params: Promise<{ slu
 
   const collection = collectionsResult.ok ? collectionsResult.data.find((row) => row.slug === slug) : undefined;
   const title = collection?.name ?? slug.replace(/-/g, ' ');
-  const blurb = collection?.description || `The ${title} collection from Motive Fashion, Dublin.`;
+  const blurb = collection?.description || `The ${title} collection from Hijabi Gift, Dublin.`;
   const banner = collection ? collectionHero(collection) : null;
 
   return (

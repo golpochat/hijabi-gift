@@ -2,7 +2,7 @@
 
 Not legal advice. Confirm with an Irish solicitor and accountant before go-live.
 
-This shop is set up as a **sole trader** trading as Motive Fashion (not a CRO Ltd). Set `LEGAL_NAME` / `NEXT_PUBLIC_LEGAL_NAME` to the proprietor’s legal name when you have it. Receipts and `/legal` pages read that value.
+This shop is set up as a **sole trader** trading as Hijabi Gift (not a CRO Ltd). Set `LEGAL_NAME` / `NEXT_PUBLIC_LEGAL_NAME` to the proprietor’s legal name when you have it. Receipts and `/legal` pages read that value.
 
 - [ ] Revenue: register as a sole trader (income tax / self-assessment)
 - [ ] Business name: if the public name is not your own name, file a business name

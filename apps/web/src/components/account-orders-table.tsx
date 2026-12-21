@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { CHANNEL_LABEL, ORDER_STATUS_LABEL, type SalesChannel } from '@motive-fashion/config';
-import { formatEur } from '@motive-fashion/utils';
+import { CHANNEL_LABEL, ORDER_STATUS_LABEL, type SalesChannel } from '@hijabigift/config';
+import { formatEur } from '@hijabigift/utils';
 import { DataTable, IconButton, JobCard, RowActions, Td } from '@/components/dashboard-ui';
 import { orderItemsLabel, orderRef, orderWhen } from '@/lib/order-display';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountPatchSchema, orderLookupSchema } from '@motive-fashion/validation';
+import { accountPatchSchema, orderLookupSchema } from '@hijabigift/validation';
 import { paidCreatedAt } from '../src/modules/admin/analytics-where';
 import { OrderStatus } from '../generated/prisma';
 

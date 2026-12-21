@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isStaffWorkspace, staffMfaRequired } from '../src/common/security-config';
-import { unwrapCatalogList } from '@motive-fashion/utils';
+import { unwrapCatalogList } from '@hijabigift/utils';
 import { collectionAllowedOnChannel } from '../src/modules/commerce/commerce.service';
 import { SalesChannel } from '@prisma/client';
 

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { BRAND } from '@motive-fashion/config';
+import { BRAND } from '@hijabigift/config';
 import { absoluteUrl } from '@/lib/share';
 
 export function pageMeta(title: string, description: string, image?: string): Metadata {

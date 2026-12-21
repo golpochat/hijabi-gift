@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Header, Inject, Param, Patch, Post, Put,
 import type { Response } from 'express';
 import { CurrentUser, JwtAuthGuard, PermissionsGuard, RequirePermissions, RequireWorkspace } from '../../common/auth';
 import { RbacService } from './rbac.service';
-import { permissionCreateSchema, permissionUpdateSchema, roleCreateSchema, roleUpdateSchema, userRolesSchema } from '@motive-fashion/validation';
+import { permissionCreateSchema, permissionUpdateSchema, roleCreateSchema, roleUpdateSchema, userRolesSchema } from '@hijabigift/validation';
 
 @Controller('rbac')
 @UseGuards(JwtAuthGuard, PermissionsGuard)

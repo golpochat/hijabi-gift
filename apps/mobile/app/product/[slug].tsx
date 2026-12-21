@@ -1,14 +1,15 @@
 import Constants from 'expo-constants';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, Share, Text, View } from 'react-native';
-import { catalogSizeLabel, sizeHintForCategory, uniqueColors, uniqueSizes } from '@motive-fashion/utils';
-import { BRAND, priceTaxSuffix } from '@motive-fashion/config';
+import { Image, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { catalogSizeLabel, sizeHintForCategory, uniqueColors, uniqueSizes } from '@hijabigift/utils';
+import { BRAND, priceTaxSuffix } from '@hijabigift/config';
 import { api, formatEur, mediaUrl } from '../../src/api';
 import { addToBag } from '../../src/cart';
 import { getAccessToken } from '../../src/session';
+import { theme } from '../../src/theme';
 
-const SITE = (Constants.expoConfig?.extra?.siteUrl as string | undefined) ?? 'https://motivefashion.com';
+const SITE = (Constants.expoConfig?.extra?.siteUrl as string | undefined) ?? 'https://hijabigift.com';
 
 type Variant = {
   id: string;
@@ -29,6 +30,9 @@ type Product = {
   reviews?: { rating: number; body: string; user: { name: string } }[];
   ratingAvg?: number;
   ratingCount?: number;
+  comingSoon?: boolean;
+  releaseAt?: string | null;
+  slug?: string;
 };
 
 function Chip({
@@ -51,8 +55,8 @@ function Chip({
         paddingVertical: 10,
         borderRadius: 999,
         borderWidth: 1,
-        borderColor: selected ? '#b45309' : '#d6d3d1',
-        backgroundColor: selected ? '#fef3c7' : '#fff',
+        borderColor: selected ? theme.primary : theme.line,
+        backgroundColor: selected ? theme.selected : theme.white,
         opacity: disabled ? 0.4 : 1,
       }}
     >
@@ -68,6 +72,7 @@ export default function Pdp() {
   const [color, setColor] = useState('');
   const [msg, setMsg] = useState('');
   const [saved, setSaved] = useState(false);
+  const [email, setEmail] = useState('');
 
   useEffect(() => {
     if (!slug) return;
@@ -96,7 +101,18 @@ export default function Pdp() {
   return (
     <ScrollView contentContainerStyle={{ padding: 24, gap: 12 }}>
       {image ? (
-        <Image source={{ uri: mediaUrl(image.url) }} style={{ width: '100%', height: 360, borderRadius: 16 }} />
+        <View>
+          <Image source={{ uri: mediaUrl(image.url) }} style={{ width: '100%', height: 360, borderRadius: 16 }} />
+          {product.comingSoon ? (
+            <View style={{ position: 'absolute', left: 12, top: 12, backgroundColor: theme.primary, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+              <Text style={{ color: theme.cream, fontSize: 13 }}>Coming soon</Text>
+            </View>
+          ) : soldOut ? (
+            <View style={{ position: 'absolute', left: 12, top: 12, backgroundColor: theme.primary, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+              <Text style={{ color: theme.cream, fontSize: 13 }}>Sold out</Text>
+            </View>
+          ) : null}
+        </View>
       ) : null}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Text style={{ fontSize: 28, flex: 1 }}>{product.title}</Text>
@@ -120,7 +136,37 @@ export default function Pdp() {
       </View>
       <Text>{product.description}</Text>
       <Text style={{ fontSize: 18 }}>{formatEur(selected?.priceCents ?? 0)}{priceTaxSuffix()}</Text>
-      {sizes.length ? (
+      {product.comingSoon ? (
+        <View style={{ gap: 8 }}>
+          <Text>Coming soon. Leave your email and we will write when it is ready to buy.</Text>
+          <TextInput
+            value={email}
+            onChangeText={setEmail}
+            placeholder="Email"
+            autoCapitalize="none"
+            keyboardType="email-address"
+            style={{ borderWidth: 1, borderColor: theme.primary, borderRadius: 12, padding: 12 }}
+          />
+          <Pressable
+            onPress={async () => {
+              try {
+                await api(`/catalog/products/${slug}/notify`, undefined, {
+                  method: 'POST',
+                  body: JSON.stringify({ email }),
+                });
+                setMsg('We will write when this piece is in Dublin.');
+                setEmail('');
+              } catch {
+                setMsg('Could not save that email.');
+              }
+            }}
+            style={{ backgroundColor: theme.primary, padding: 14, borderRadius: 999 }}
+          >
+            <Text style={{ color: theme.cream, textAlign: 'center' }}>Notify me</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {!product.comingSoon && sizes.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {sizes.map((item) => {
             const available = product.variants.some((row) => row.size === item && row.available > 0);
@@ -142,7 +188,7 @@ export default function Pdp() {
           })}
         </View>
       ) : null}
-      {colors.length ? (
+      {!product.comingSoon && colors.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {colors.map((item) => {
             const row = product.variants.find((variant) => variant.size === size && variant.color === item);
@@ -159,40 +205,48 @@ export default function Pdp() {
           })}
         </View>
       ) : null}
-      <Text>
-        {soldOut ? 'This combination is sold out.' : `${selected?.available ?? 0} in Dublin · SKU ${selected?.sku ?? '—'}`}
-      </Text>
-      <Text>{sizeHintForCategory(product.categorySlug, BRAND.returnDays)}</Text>
-      <Pressable onPress={() => router.push('/size-guide')}>
-        <Text style={{ textDecorationLine: 'underline' }}>Full size guide</Text>
-      </Pressable>
-      <Pressable
-        disabled={soldOut}
-        onPress={async () => {
-          if (!selected || soldOut) return;
-          try {
-            await addToBag(selected.id, 1);
-            setMsg('Reserved in your bag.');
-          } catch (err) {
-            const text = err instanceof Error ? err.message : '';
-            setMsg(text.includes('customer account') ? 'Only a customer account can add to cart.' : 'Could not add that piece. Try another size or colour.');
-          }
-        }}
-        style={{ backgroundColor: '#1c1917', padding: 14, borderRadius: 999, opacity: soldOut ? 0.5 : 1 }}
-      >
-        <Text style={{ color: '#f5f0e8', textAlign: 'center' }}>{soldOut ? 'Sold out' : 'Add to cart'}</Text>
-      </Pressable>
+      {!product.comingSoon ? (
+        <>
+          <Text>
+            {soldOut ? 'This combination is sold out.' : `${selected?.available ?? 0} in Dublin · SKU ${selected?.sku ?? '—'}`}
+          </Text>
+          <Text>{sizeHintForCategory(product.categorySlug, BRAND.returnDays)}</Text>
+          <Pressable onPress={() => router.push('/size-guide')}>
+            <Text style={{ textDecorationLine: 'underline' }}>Full size guide</Text>
+          </Pressable>
+          <Pressable
+            disabled={soldOut}
+            onPress={async () => {
+              if (!selected || soldOut) return;
+              try {
+                await addToBag(selected.id, 1);
+                setMsg('Reserved in your bag.');
+              } catch (err) {
+                const text = err instanceof Error ? err.message : '';
+                setMsg(text.includes('customer account') ? 'Only a customer account can add to cart.' : 'Could not add that piece. Try another size or colour.');
+              }
+            }}
+            style={{ backgroundColor: theme.primary, padding: 14, borderRadius: 999, opacity: soldOut ? 0.5 : 1 }}
+          >
+            <Text style={{ color: theme.cream, textAlign: 'center' }}>{soldOut ? 'Sold out' : 'Add to cart'}</Text>
+          </Pressable>
+        </>
+      ) : (
+        <Pressable onPress={() => router.push('/size-guide')}>
+          <Text style={{ textDecorationLine: 'underline' }}>Full size guide</Text>
+        </Pressable>
+      )}
       <Pressable
         onPress={() =>
           Share.share({
             title: product.title,
-            message: `${product.title} from Motive Fashion\n${url}`,
+            message: `${product.title} from Hijabi Gift\n${url}`,
             url,
           })
         }
-        style={{ borderColor: '#1c1917', borderWidth: 1, padding: 14, borderRadius: 999 }}
+        style={{ borderColor: theme.primary, borderWidth: 1, padding: 14, borderRadius: 999 }}
       >
-        <Text style={{ color: '#1c1917', textAlign: 'center' }}>Share</Text>
+        <Text style={{ color: theme.primary, textAlign: 'center' }}>Share</Text>
       </Pressable>
       {msg ? <Text>{msg}</Text> : null}
       {(product.reviews ?? []).length ? (

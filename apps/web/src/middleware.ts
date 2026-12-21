@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { adminPathForStaffRoute } from '@/lib/rbac';
-import { canAccessWorkspaceKeys, isMfaSetupPath, mfaSetupPath, principalWorkspace, workspaceHome } from '@motive-fashion/utils';
+import { canAccessWorkspaceKeys, isMfaSetupPath, mfaSetupPath, principalWorkspace, workspaceHome } from '@hijabigift/utils';
 
 type Me = { permissions?: string[]; mfaRequired?: boolean };
 

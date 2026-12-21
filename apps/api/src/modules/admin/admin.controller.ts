@@ -5,6 +5,7 @@ import { CurrentUser, JwtAuthGuard, PermissionsGuard, RequirePermissions, Requir
 import { PrismaService } from '../../prisma/prisma.service';
 import { OrdersService } from '../orders/orders.service';
 import { CommerceService } from '../commerce/commerce.service';
+import { CatalogService } from '../catalog/catalog.service';
 import {
   productCreateSchema,
   productPatchSchema,
@@ -24,8 +25,8 @@ import {
   collectionCreateSchema,
   collectionPatchSchema,
   reviewModerateSchema,
-} from '@motive-fashion/validation';
-import { slugify, styleComboKey, styleDefaultsForCategory } from '@motive-fashion/utils';
+} from '@hijabigift/validation';
+import { slugify, styleComboKey, styleDefaultsForCategory } from '@hijabigift/utils';
 import { customerPublicSelect } from '../../common/user-select';
 import { writeAudit, listAuditLogs, exportAuditCsv } from '../../common/audit';
 import { saveProductImage, uploadDir } from '../../common/media';
@@ -41,6 +42,7 @@ export class AdminController {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(OrdersService) private readonly orders: OrdersService,
     @Inject(CommerceService) private readonly commerce: CommerceService,
+    @Inject(CatalogService) private readonly catalog: CatalogService,
   ) {}
 
   @Get('analytics/export')
@@ -206,7 +208,7 @@ export class AdminController {
     const category = await this.prisma.category.findUnique({ where: { id: dto.categoryId } });
     if (!category) throw new BadRequestException('Unknown category.');
     const defaults = styleDefaultsForCategory(category.slug);
-    const { variants, ...productData } = dto;
+    const { variants, releaseAt, ...productData } = dto;
     try {
       const product = await this.prisma.$transaction(async (tx) => {
         const created = await tx.product.create({
@@ -217,6 +219,8 @@ export class AdminController {
             coverage: dto.coverage ?? defaults.coverage ?? undefined,
             prayerReady: dto.prayerReady ?? defaults.prayerReady,
             published: dto.published ?? false,
+            comingSoon: dto.comingSoon ?? false,
+            releaseAt: this.catalog.parseReleaseAt(releaseAt) ?? undefined,
             variants: variants?.length
               ? {
                   create: variants.map((variant) => ({
@@ -251,7 +255,16 @@ export class AdminController {
   @RequirePermissions('catalog.write')
   async updateProduct(@Param('id') id: string, @Body() body: unknown, @CurrentUser() user: { sub: string }) {
     const dto = productPatchSchema.parse(body);
-    const product = await this.prisma.product.update({ where: { id }, data: dto });
+    const existing = await this.prisma.product.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException();
+    const { releaseAt, ...rest } = dto;
+    const product = await this.prisma.product.update({
+      where: { id },
+      data: {
+        ...rest,
+        ...(releaseAt !== undefined ? { releaseAt: this.catalog.parseReleaseAt(releaseAt) } : {}),
+      },
+    });
     await writeAudit(this.prisma, {
       actorId: user.sub,
       action: 'product.update',
@@ -259,6 +272,9 @@ export class AdminController {
       entityId: id,
       meta: dto,
     });
+    if (existing.comingSoon && !product.comingSoon && product.published) {
+      await this.catalog.announceRelease(product.id);
+    }
     return product;
   }
 

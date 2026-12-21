@@ -1,4 +1,4 @@
-import { shopPriceBlurb } from '@motive-fashion/config';
+import { shopPriceBlurb } from '@hijabigift/config';
 import { loadCatalog, type Category } from '@/lib/catalog';
 import { pageMeta } from '@/lib/page-meta';
 import { ShopView } from '../shop-view';
@@ -13,7 +13,7 @@ export async function generateMetadata({
   const name = result.ok ? result.data.find((c) => c.slug === category)?.name : undefined;
   return pageMeta(
     name ?? 'Shop',
-    `Shop ${name ?? 'modest wear'} from Motive Fashion, Dublin. ${shopPriceBlurb()}`,
+    `Shop ${name ?? 'modest wear'} from Hijabi Gift, Dublin. ${shopPriceBlurb()}`,
   );
 }
 

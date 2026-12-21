@@ -7,7 +7,7 @@ import {
   HIJAB_SPECS,
   catalogSizeLabel,
   sizeHintForCategory,
-} from '@motive-fashion/utils';
+} from '@hijabigift/utils';
 
 describe('size guide', () => {
   it('covers every catalog letter size and labels OS as one size', () => {

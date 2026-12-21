@@ -11,7 +11,7 @@ import { ThermalPrinterService } from './thermal-printer';
 import { MailService } from '../../common/mail.service';
 import { writeAudit } from '../../common/audit';
 
-const TILL_EMAIL = 'pos@motivefashion.ie';
+const TILL_EMAIL = 'pos@hijabigift.com';
 
 @Injectable()
 export class SquarePosAdapter implements PosAdapter {
@@ -58,6 +58,9 @@ export class SquarePosAdapter implements PosAdapter {
     for (const line of input.lines) {
       const variant = variants.find((v) => v.sku === line.sku);
       if (!variant) throw new BadRequestException(`Unknown SKU ${line.sku}`);
+      if (!variant.active || !variant.product.published || variant.product.comingSoon) {
+        throw new BadRequestException(`${line.sku} is not available to sell.`);
+      }
       await this.stock.reserve({
         variantId: variant.id,
         quantity: line.quantity,
@@ -131,13 +134,13 @@ export class SquarePosAdapter implements PosAdapter {
   }
 
   async pushInventorySnapshot() {
-    /* Square catalog sync is vendor-specific; Motive DB remains source of truth. */
+    /* Square catalog sync is vendor-specific; Hijabi Gift DB remains source of truth. */
   }
 
   async upsertCustomer(phone: string, name: string, email?: string) {
     await this.prisma.user.upsert({
       where: { phone },
-      create: { phone, name, email: email ?? `${phone.replace(/\D/g, '')}@pos.motivefashion.ie` },
+      create: { phone, name, email: email ?? `${phone.replace(/\D/g, '')}@pos.hijabigift.com` },
       update: { name, email: email ?? undefined },
     });
   }
@@ -246,7 +249,7 @@ export class SquarePosAdapter implements PosAdapter {
   }
 
   private realEmail(email: string) {
-    return Boolean(email) && email !== TILL_EMAIL && !email.toLowerCase().includes('@pos.motivefashion.ie');
+    return Boolean(email) && email !== TILL_EMAIL && !email.toLowerCase().includes('@pos.hijabigift.com');
   }
 
   private async ownedSale(orderId: string, cashierId: string, allCashiers = false) {

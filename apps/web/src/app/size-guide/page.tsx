@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { BRAND } from '@motive-fashion/config';
+import { BRAND } from '@hijabigift/config';
 import {
   ABAYA_JILBAB_CHART,
   DRESS_CHART,
@@ -9,12 +9,12 @@ import {
   SIZE_GUIDE_MEASURE_STEPS,
   cm,
   sizeGuideReturnsCopy,
-} from '@motive-fashion/utils';
+} from '@hijabigift/utils';
 import { pageMeta } from '@/lib/page-meta';
 
 export const metadata = pageMeta(
   'Size guide',
-  'House garment measurements for Motive Fashion abayas, jilbabs, dresses, and hijabs. Modest overlay cuts in centimetres.',
+  'House garment measurements for Hijabi Gift abayas, jilbabs, dresses, and hijabs. Modest overlay cuts in centimetres.',
 );
 
 const th = 'py-2.5 pr-4 font-medium';

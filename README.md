@@ -1,6 +1,6 @@
-# Motive Fashion
+# Hijabi Gift
 
-Premium modest-wear D2C platform for **Motive Fashion**, Dublin. Single-merchant commerce: Next.js storefront + admin, NestJS API, unified inventory, WhatsApp ordering, Square POS adapter, and Expo customer app.
+Premium modest-wear D2C platform for **Hijabi Gift**, Dublin. Single-merchant commerce: Next.js storefront + admin, NestJS API, unified inventory, WhatsApp ordering, Square POS adapter, and Expo customer app.
 
 This is a standalone product — not a marketplace.
 
@@ -43,10 +43,10 @@ Readiness (Postgres + Redis): `GET http://localhost:4000/api/v1/health/ready`
 
 Demo logins after seed (emails are already verified; MFA is off):
 
-- Super-admin `superadmin@motivefashion.com` / `MotiveSuper!2026` → `/super-admin`
-- Admin `admin@motivefashion.com` / `MotiveAdmin!2026` → `/admin`
-- Staff `staff@motivefashion.com` / `MotiveStaff!2026` → `/staff`
-- Customer `guest@motivefashion.com` / `MotiveUser!2026` → `/user`
+- Super-admin `superadmin@hijabigift.com` / `MotiveSuper!2026` → `/super-admin`
+- Admin `admin@hijabigift.com` / `MotiveAdmin!2026` → `/admin`
+- Staff `staff@hijabigift.com` / `MotiveStaff!2026` → `/staff`
+- Customer `guest@hijabigift.com` / `MotiveUser!2026` → `/user`
 
 New customer accounts must verify email before they can sign in. If `RESEND_API_KEY` is empty, the API logs the verification link. Authenticator (TOTP) is optional under `/user/profile`. Failed sign-ins lock the email for 15 minutes after 5 attempts when Redis is up.
 

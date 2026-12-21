@@ -12,7 +12,7 @@ export class HttpLogInterceptor implements NestInterceptor {
     const req = http.getRequest<Request>();
     const res = http.getResponse<Response>();
     const start = Date.now();
-    const path = String(req.originalUrl ?? req.url ?? '').split('?')[0];
+    const path = String(req.originalUrl ?? req.url ?? '').split('?')[0] ?? '';
     return next.handle().pipe(
       finalize(() => {
         const status = res.statusCode;

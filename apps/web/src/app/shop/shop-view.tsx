@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { CATALOG_COLORS, CATALOG_SIZES, catalogSizeLabel } from '@motive-fashion/utils';
-import { shopPriceBlurb } from '@motive-fashion/config';
+import { CATALOG_COLORS, CATALOG_SIZES, catalogSizeLabel } from '@hijabigift/utils';
+import { shopPriceBlurb } from '@hijabigift/config';
 import { CatalogEmpty, CatalogError, ProductGrid } from '@/components/catalog-state';
 import { ShopSearch } from '@/components/shop-search';
 import { loadCatalog, loadCatalogPage, type Category } from '@/lib/catalog';

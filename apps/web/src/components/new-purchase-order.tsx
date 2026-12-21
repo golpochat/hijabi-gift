@@ -17,7 +17,7 @@ import {
   fieldClass,
 } from '@/components/dashboard-ui';
 import { formatUnits } from '@/lib/supply';
-import { supplierCountryLabel } from '@motive-fashion/config';
+import { supplierCountryLabel } from '@hijabigift/config';
 
 type SupplierOption = { id: string; name: string; country: string; skuCount: number };
 

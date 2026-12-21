@@ -1,4 +1,5 @@
-import { Controller, Get, Inject, Param, Query } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Param, Post, Query } from '@nestjs/common';
+import { productNotifySchema } from '@hijabigift/validation';
 import { CatalogService } from './catalog.service';
 
 @Controller('catalog')
@@ -25,6 +26,7 @@ export class CatalogController {
     @Query('size') size?: string,
     @Query('color') color?: string,
     @Query('inStock') inStock?: string,
+    @Query('forSale') forSale?: string,
     @Query('cursor') cursor?: string,
     @Query('limit') limit?: string,
   ) {
@@ -38,6 +40,7 @@ export class CatalogController {
       size,
       color,
       inStock: inStock === '1' || inStock === 'true',
+      forSale: forSale === '1' || forSale === 'true',
       cursor,
       limit: Number.isFinite(parsed) ? parsed : undefined,
     });
@@ -46,5 +49,11 @@ export class CatalogController {
   @Get('products/:slug')
   product(@Param('slug') slug: string) {
     return this.catalog.bySlug(slug);
+  }
+
+  @Post('products/:slug/notify')
+  notify(@Param('slug') slug: string, @Body() body: unknown) {
+    const dto = productNotifySchema.parse(body);
+    return this.catalog.notify(slug, dto.email);
   }
 }

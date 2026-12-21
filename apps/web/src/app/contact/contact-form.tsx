@@ -3,7 +3,7 @@
 import { FormEvent, useState } from 'react';
 import { API, apiErrorMessage } from '@/lib/api';
 import { Field, fieldClass } from '@/components/dashboard-ui';
-import { BRAND } from '@motive-fashion/config';
+import { BRAND } from '@hijabigift/config';
 
 export function ContactForm() {
   const [busy, setBusy] = useState(false);

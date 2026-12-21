@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatEur, promoOfferLabel, promoRejectReason, promoStatus } from '@motive-fashion/utils';
-import { promoCreateSchema } from '@motive-fashion/validation';
+import { formatEur, promoOfferLabel, promoRejectReason, promoStatus } from '@hijabigift/utils';
+import { promoCreateSchema } from '@hijabigift/validation';
 
 const now = new Date('2026-09-16T12:00:00.000Z');
 

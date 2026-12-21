@@ -33,7 +33,7 @@ describe('TOTP', () => {
   });
 
   it('builds an otpauth URI without a public QR host', () => {
-    const uri = otpauthUri('guest@motivefashion.com', 'JBSWY3DPEHPK3PXP');
+    const uri = otpauthUri('guest@hijabigift.com', 'JBSWY3DPEHPK3PXP');
     expect(uri.startsWith('otpauth://totp/')).toBe(true);
     expect(uri).toContain('secret=JBSWY3DPEHPK3PXP');
     expect(uri).not.toContain('chart.googleapis');

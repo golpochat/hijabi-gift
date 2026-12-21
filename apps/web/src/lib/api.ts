@@ -44,6 +44,8 @@ export type ProductCard = {
   description: string;
   categorySlug: string;
   categoryName?: string;
+  comingSoon?: boolean;
+  releaseAt?: string | null;
   images: { url: string; alt: string }[];
   variants: {
     id: string;

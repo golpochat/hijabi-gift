@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canTransitionOrder, carrierTrackUrl, nextOrderStatus } from '@motive-fashion/config';
+import { canTransitionOrder, carrierTrackUrl, nextOrderStatus } from '@hijabigift/config';
 
 describe('order status machine', () => {
   it('walks delivery Paid → Packing → Shipped → Delivered', () => {

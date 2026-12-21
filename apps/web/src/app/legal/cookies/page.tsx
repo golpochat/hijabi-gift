@@ -1,9 +1,9 @@
-import { legalControllerLine } from '@motive-fashion/config';
+import { legalControllerLine } from '@hijabigift/config';
 import { pageMeta } from '@/lib/page-meta';
 
 export const metadata = pageMeta(
   'Cookies',
-  'How Motive Fashion uses essential cookies for cart and login, and optional analytics cookies if you accept them.',
+  'How Hijabi Gift uses essential cookies for cart and login, and optional analytics cookies if you accept them.',
 );
 
 export default function CookiesPage() {

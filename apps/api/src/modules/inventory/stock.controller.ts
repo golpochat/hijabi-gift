@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Inject, Post, UseGuards } from '@nestjs/common';
 import { CurrentUser, JwtAuthGuard, PermissionsGuard, RequirePermissions } from '../../common/auth';
 import { StockService } from './stock.service';
-import { inventoryAdjustSchema, inventoryBinSchema, stockTransferSchema } from '@motive-fashion/validation';
+import { inventoryAdjustSchema, inventoryBinSchema, stockTransferSchema } from '@hijabigift/validation';
 
 @Controller('stock')
 @UseGuards(JwtAuthGuard, PermissionsGuard)

@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Link, useFocusEffect } from 'expo-router';
 import { formatEur } from '../src/api';
 import { loadCart, removeLine, setLineQty, type MobileCart } from '../src/cart';
+import { theme } from '../src/theme';
 
 export default function Cart() {
   const [cart, setCart] = useState<MobileCart | null>(null);
@@ -19,7 +20,7 @@ export default function Cart() {
     <View style={{ padding: 24, gap: 12 }}>
       <Text style={{ fontSize: 24 }}>Cart</Text>
       {(cart?.items ?? []).map((item) => (
-        <View key={item.id} style={{ gap: 6, borderBottomWidth: 1, borderColor: '#e7e5e4', paddingBottom: 12 }}>
+        <View key={item.id} style={{ gap: 6, borderBottomWidth: 1, borderColor: theme.line, paddingBottom: 12 }}>
           <Text>
             {item.title} · {item.size}/{item.color}
           </Text>

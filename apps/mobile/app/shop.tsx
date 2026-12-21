@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { api, catalogItems } from '../src/api';
 import { ProductRow, type ProductCard } from '../src/product-row';
+import { theme } from '../src/theme';
 
 type Category = { slug: string; name: string };
 
@@ -51,7 +52,7 @@ export default function Shop() {
                 paddingVertical: 8,
                 borderRadius: 999,
                 borderWidth: 1,
-                borderColor: category === '' ? '#b45309' : '#d6d3d1',
+                borderColor: category === '' ? theme.primary : theme.line,
               }}
             >
               <Text>All</Text>
@@ -65,7 +66,7 @@ export default function Shop() {
                   paddingVertical: 8,
                   borderRadius: 999,
                   borderWidth: 1,
-                  borderColor: category === row.slug ? '#b45309' : '#d6d3d1',
+                  borderColor: category === row.slug ? theme.primary : theme.line,
                 }}
               >
                 <Text>{row.name}</Text>
@@ -78,7 +79,7 @@ export default function Shop() {
                 paddingVertical: 8,
                 borderRadius: 999,
                 borderWidth: 1,
-                borderColor: inStock ? '#b45309' : '#d6d3d1',
+                borderColor: inStock ? theme.primary : theme.line,
               }}
             >
               <Text>In stock</Text>

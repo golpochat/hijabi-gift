@@ -58,7 +58,7 @@ export const HIJAB_SPECS = [
 ] as const;
 
 export const SIZE_GUIDE_INTRO =
-  'These are Motive house garment measurements in centimetres, not EU clothing body sizes. Abayas and jilbabs are modest overlays, so garment bust is larger than a fitted dress. If you are between sizes, take the larger.';
+  'These are Hijabi Gift house garment measurements in centimetres, not EU clothing body sizes. Abayas and jilbabs are modest overlays, so garment bust is larger than a fitted dress. If you are between sizes, take the larger.';
 
 export const SIZE_GUIDE_MEASURE_STEPS = [
   'Bust: around the fullest part of the chest, tape level and not tight. Compare that to the garment bust column — the number is already doubled from a laid-flat measure.',

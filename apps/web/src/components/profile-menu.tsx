@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { initials, roleLabel } from '@/lib/rbac';
 import { accessibleWorkspaces } from '@/lib/workspaces';
-import { mfaSetupPath } from '@motive-fashion/utils';
+import { mfaSetupPath } from '@hijabigift/utils';
 import { useSession } from '@/components/session-provider';
 
 const menuLinkClass = 'block px-3 py-2 text-sm no-underline hover:bg-ink/5';

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { DEFAULT_COUNTY_RATE_CENTS, DEFAULT_FREE_SHIP_OVER_CENTS } from '@motive-fashion/config';
-import { quoteShippingCents } from '@motive-fashion/utils';
+import { DEFAULT_COUNTY_RATE_CENTS, DEFAULT_FREE_SHIP_OVER_CENTS } from '@hijabigift/config';
+import { quoteShippingCents } from '@hijabigift/utils';
 import { API } from '@/lib/api';
 
 export type DeliveryPolicy = {

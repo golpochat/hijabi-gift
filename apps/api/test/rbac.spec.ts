@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canAccessWorkspaceKeys, hasAllKeys, isCustomerPrincipal, mfaSetupPath, mixedConsoleMessage, principalWorkspace } from '@motive-fashion/utils';
+import { canAccessWorkspaceKeys, hasAllKeys, isCustomerPrincipal, mfaSetupPath, mixedConsoleMessage, principalWorkspace } from '@hijabigift/utils';
 import { hasAll, isCommerceAdminKeys, isLockedPermission, lastCommerceAdminBlocked, ROLE_PERMISSIONS, slugifyRole, systemRoleRequiredKeys } from '../src/modules/rbac/permissions';
 
 describe('RBAC hasAll', () => {

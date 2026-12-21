@@ -1,7 +1,7 @@
 export const BRAND = {
-  name: 'Motive Fashion',
+  name: 'Hijabi Gift',
   /** Public trading name. Override with LEGAL_NAME / NEXT_PUBLIC_LEGAL_NAME for the proprietor’s legal name. */
-  legalName: 'Motive Fashion',
+  legalName: 'Hijabi Gift',
   entityKind: 'sole_trader',
   city: 'Dublin',
   country: 'Ireland',
@@ -9,7 +9,7 @@ export const BRAND = {
   currencySymbol: '€',
   vatRateBps: 2300,
   vatRate: 0.23,
-  supportEmail: 'hello@motivefashion.com',
+  supportEmail: 'hello@hijabigift.com',
   whatsappDisplay: '+353',
   reservationMinutes: 15,
   returnDays: 14,
@@ -108,9 +108,13 @@ export function dublinDay(at = new Date()) {
 export const PASSWORD_MIN_LENGTH = 8;
 
 export const PALETTE = {
-  ink: '#1c1917',
-  cream: '#f5f0e8',
-  clay: '#b08968',
+  ink: '#2e184a',
+  cream: '#f6eefb',
+  primary: '#5e2c8f',
+  clay: '#5e2c8f',
+  line: '#e6d7f2',
+  muted: '#6f6280',
+  soft: '#4f4460',
   moss: '#3f4a3c',
   gold: '#c4a574',
   sage: '#8c9b82',

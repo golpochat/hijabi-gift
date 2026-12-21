@@ -28,7 +28,7 @@ import {
 } from '@/components/product-editor';
 import { ProductHub } from '@/components/product-hub';
 import { catalogPriceLabel } from '@/lib/catalog';
-import { uniqueColors, uniqueSizes } from '@motive-fashion/utils';
+import { uniqueColors, uniqueSizes } from '@hijabigift/utils';
 import { hasPerm } from '@/lib/rbac';
 import { useSession } from '@/components/session-provider';
 
@@ -106,6 +106,8 @@ export default function AdminProducts() {
         description: payload.description,
         categoryId: payload.categoryId,
         occasion: payload.occasion,
+        comingSoon: payload.comingSoon,
+        releaseAt: payload.releaseAt,
       }),
     });
     const body = await res.json().catch(() => null);
@@ -284,7 +286,7 @@ export default function AdminProducts() {
             <JobCard
               key={r.id}
               title={r.title}
-              meta={`${r.category?.name ?? 'Uncategorised'}${r.published ? '' : ' · unpublished'}`}
+              meta={`${r.category?.name ?? 'Uncategorised'}${r.published ? '' : ' · unpublished'}${r.comingSoon ? ' · coming soon' : ''}`}
               actions={
                 <RowActions>
                   <IconButton label="Open style" icon="eye" onClick={() => setHubFor(r)} />
@@ -301,7 +303,10 @@ export default function AdminProducts() {
                 <Td>
                   <button type="button" className="text-left" onClick={() => setHubFor(r)}>
                     {r.title}
-                    <span className="mt-1 block text-xs text-ink/45">{r.slug}</span>
+                    <span className="mt-1 block text-xs text-ink/45">
+                      {r.slug}
+                      {r.comingSoon ? ' · coming soon' : ''}
+                    </span>
                   </button>
                 </Td>
                 <Td muted>{r.category?.name ?? '—'}</Td>

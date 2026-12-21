@@ -1,6 +1,6 @@
 'use client';
 
-import { availableStock, formatEur } from '@motive-fashion/utils';
+import { availableStock, formatEur } from '@hijabigift/utils';
 import { DataTable, IconButton, Modal, RowActions, Td } from '@/components/dashboard-ui';
 import type { AdminProduct } from '@/components/product-editor';
 
@@ -24,6 +24,7 @@ export function ProductHub({
       <p className="mb-4 text-sm text-ink/60">
         {product.category?.name ?? 'Uncategorised'}
         {product.published ? '' : ' · unpublished'}
+        {product.comingSoon ? ' · coming soon' : ''}
         {(product.images ?? []).length ? ` · ${(product.images ?? []).length} photo${(product.images ?? []).length === 1 ? '' : 's'}` : ' · no photos'}
       </p>
       <div className="mb-4">

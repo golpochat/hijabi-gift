@@ -1,4 +1,4 @@
-# Motive Fashion documentation
+# Hijabi Gift documentation
 
 | Area | Path |
 | --- | --- |

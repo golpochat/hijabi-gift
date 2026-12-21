@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { BRAND } from '@motive-fashion/config';
+import { BRAND } from '@hijabigift/config';
 import { DashCard, PageHeader } from '@/components/page-header';
 import { pageMeta } from '@/lib/page-meta';
 import { workspaceById, type WorkspaceId } from '@/lib/workspaces';
@@ -58,7 +58,7 @@ export function WorkspaceNotFound({ workspace }: { workspace: WorkspaceId }) {
       />
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <DashCard href={ws.href} icon="overview" label={ws.label} body={`Return to the ${ws.label} home.`} />
-        <DashCard href="/shop" icon="products" label="Shop" body="Continue on the Motive Fashion storefront." />
+        <DashCard href="/shop" icon="products" label="Shop" body="Continue on the Hijabi Gift storefront." />
         <DashCard href="/contact" icon="building" label="Contact" body={`Email ${BRAND.supportEmail} if you expected this page.`} />
       </div>
     </div>

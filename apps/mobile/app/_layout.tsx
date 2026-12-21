@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { hydrateSession } from '../src/session';
+import { theme } from '../src/theme';
 
 export default function Layout() {
   const [ready, setReady] = useState(false);
@@ -14,9 +15,10 @@ export default function Layout() {
   return (
     <Stack
       screenOptions={{
-        headerTitle: 'Motive Fashion',
-        headerTintColor: '#1c1917',
-        contentStyle: { backgroundColor: '#f5f0e8' },
+        headerTitle: 'Hijabi Gift',
+        headerTintColor: theme.ink,
+        headerStyle: { backgroundColor: theme.cream },
+        contentStyle: { backgroundColor: theme.cream },
       }}
     />
   );

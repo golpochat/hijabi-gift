@@ -1,6 +1,6 @@
 'use client';
 
-import { formatEur } from '@motive-fashion/utils';
+import { formatEur } from '@hijabigift/utils';
 import type { CartLine } from '@/lib/cart-store';
 import { StorefrontImage } from '@/components/storefront-image';
 

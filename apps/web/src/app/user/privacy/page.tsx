@@ -28,7 +28,7 @@ export default function UserPrivacy() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'motive-fashion-data.json';
+    a.download = 'hijabi-gift-data.json';
     a.click();
     URL.revokeObjectURL(url);
     setNotice('Export downloaded.');

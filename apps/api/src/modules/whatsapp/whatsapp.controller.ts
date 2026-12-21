@@ -3,7 +3,7 @@ import { Request } from 'express';
 import { CurrentUser, JwtAuthGuard, PermissionsGuard, RequirePermissions } from '../../common/auth';
 import { WhatsappService } from './whatsapp.service';
 import { requestRawBody } from '../../common/webhook-signature';
-import { whatsappBroadcastSchema } from '@motive-fashion/validation';
+import { whatsappBroadcastSchema } from '@hijabigift/validation';
 import { writeAudit } from '../../common/audit';
 import { PrismaService } from '../../prisma/prisma.service';
 

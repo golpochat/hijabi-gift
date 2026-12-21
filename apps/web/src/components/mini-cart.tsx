@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { formatEur } from '@motive-fashion/utils';
-import { BRAND, priceTaxSuffix } from '@motive-fashion/config';
+import { formatEur } from '@hijabigift/utils';
+import { BRAND, priceTaxSuffix } from '@hijabigift/config';
 import { BagDeliveryNote } from '@/components/bag-delivery';
 import { CartLineRow } from '@/components/cart-line';
 import { Icon } from '@/components/icons';
@@ -57,7 +57,7 @@ export function HeaderCartButton() {
     >
       <Icon name="cart" className="h-5 w-5" />
       {count ? (
-        <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-medium text-primary">
+        <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-medium text-cream">
           {count}
         </span>
       ) : null}
@@ -116,7 +116,7 @@ export function MiniCart() {
           onClick={open}
         >
           <span className="flex flex-col items-center gap-1 px-1 py-2.5 md:gap-1.5 md:px-2 md:py-3">
-            <Icon name="cart" className="h-6 w-6 text-accent md:h-8 md:w-8" />
+            <Icon name="cart" className="h-6 w-6 text-cream md:h-8 md:w-8" />
             <span className="text-[10px] font-medium tabular-nums md:text-xs">
               <span className="md:hidden">{count}</span>
               <span className="hidden md:inline">{itemLabel(count)}</span>
@@ -141,7 +141,7 @@ export function MiniCart() {
           >
             <div className="flex items-start justify-between gap-3 border-b border-ink/10 px-5 py-4 pt-[max(1rem,env(safe-area-inset-top))]">
               <div className="flex min-w-0 items-start gap-3">
-                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-accent">
+                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-cream">
                   <Icon name="cart" className="h-5 w-5" />
                 </span>
                 <div>

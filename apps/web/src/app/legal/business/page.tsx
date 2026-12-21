@@ -4,7 +4,7 @@ import {
   legalDisplayName,
   traderAddressDisplay,
   vatNumberDisplay,
-} from '@motive-fashion/config';
+} from '@hijabigift/config';
 import { pageMeta } from '@/lib/page-meta';
 
 export const metadata = pageMeta(

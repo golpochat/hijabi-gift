@@ -7,7 +7,7 @@ import {
   campaignPatchSchema,
   calendarItemSchema,
   calendarItemPatchSchema,
-} from '@motive-fashion/validation';
+} from '@hijabigift/validation';
 import { writeAudit } from '../../common/audit';
 
 @Controller('admin/marketing')

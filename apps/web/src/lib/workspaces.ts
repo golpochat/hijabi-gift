@@ -1,4 +1,4 @@
-import { canAccessWorkspaceKeys, type PrincipalWorkspace } from '@motive-fashion/utils';
+import { canAccessWorkspaceKeys, type PrincipalWorkspace } from '@hijabigift/utils';
 import { type Me } from '@/lib/rbac';
 import type { IconName } from '@/components/icons';
 

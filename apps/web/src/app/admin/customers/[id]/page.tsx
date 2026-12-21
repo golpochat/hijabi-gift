@@ -2,14 +2,14 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { formatEur } from '@motive-fashion/utils';
+import { formatEur } from '@hijabigift/utils';
 import {
   CHANNEL_LABEL,
   ORDER_STATUS_LABEL,
   addressLabelName,
   formatIrelandAddress,
   type SalesChannel,
-} from '@motive-fashion/config';
+} from '@hijabigift/config';
 import { useConsoleQuery } from '@/lib/console-query';
 import { ConsoleSection, PageHeader, StatCard } from '@/components/page-header';
 import { DataTable, IconButton, JobCard, RowActions, Td } from '@/components/dashboard-ui';

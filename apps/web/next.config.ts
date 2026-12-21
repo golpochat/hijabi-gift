@@ -4,10 +4,10 @@ const apiOrigin = process.env.API_ORIGIN ?? 'http://localhost:4000';
 
 const nextConfig: NextConfig = {
   transpilePackages: [
-    '@motive-fashion/config',
-    '@motive-fashion/types',
-    '@motive-fashion/utils',
-    '@motive-fashion/ui',
+    '@hijabigift/config',
+    '@hijabigift/types',
+    '@hijabigift/utils',
+    '@hijabigift/ui',
   ],
   images: { remotePatterns: [{ protocol: 'https', hostname: 'placehold.co' }] },
   async headers() {
