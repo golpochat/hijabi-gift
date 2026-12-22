@@ -1,12 +1,11 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { api, type ProductCard } from '@/lib/api';
-import { BRAND, priceTaxSuffix } from '@hijabigift/config';
-import { formatEur } from '@hijabigift/utils';
+import { BRAND } from '@hijabigift/config';
 import { variantPriceRange } from '@/lib/catalog';
 import { ProductStatusChip } from '@/components/product-status-badge';
 import { AddToCart } from '@/components/add-to-cart';
-import { ComingSoonNotify } from '@/components/coming-soon-notify';
+import { ComingSoonBuy } from '@/components/coming-soon-buy';
 import { ProductGallery } from '@/components/product-gallery';
 import { WishlistButton } from '@/components/wishlist-button';
 import { ShareButton } from '@/components/share-button';
@@ -148,16 +147,14 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           </div>
         </div>
         {comingSoon ? (
-          <>
-            <p className="mt-4 text-xl">
-              {formatEur(range.min)}
-              {range.mixed ? ` – ${formatEur(range.max)}` : ''}
-              {priceTaxSuffix()}
-            </p>
-            {range.mixed ? <p className="mt-1 text-sm text-ink/55">Price depends on size.</p> : null}
+          <ComingSoonBuy
+            slug={product.slug}
+            variants={product.variants}
+            categorySlug={product.categorySlug}
+            releaseLabel={releaseLabel}
+          >
             <p className="mt-4 text-ink/70">{product.description}</p>
-            <ComingSoonNotify slug={product.slug} />
-          </>
+          </ComingSoonBuy>
         ) : (
           <AddToCart variants={product.variants} categorySlug={product.categorySlug}>
             <p className="mt-4 text-ink/70">{product.description}</p>

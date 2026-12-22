@@ -181,7 +181,18 @@ export default function AdminWhatsapp() {
           {open.messages.length === 0 && !open.lastMessage ? (
             <p className="mt-3 text-sm text-ink/70">No messages on this thread yet.</p>
           ) : (
-            <DataTable headers={['When', 'Message']}>
+            <DataTable
+              headers={['When', 'Message']}
+              cards={(open.messages.length ? open.messages : [{ id: 'last', body: open.lastMessage ?? '', createdAt: open.updatedAt }]).map(
+                (message) => (
+                  <JobCard
+                    key={message.id}
+                    title={message.body}
+                    meta={new Date(message.createdAt).toLocaleString('en-IE', { hour12: false })}
+                  />
+                ),
+              )}
+            >
               {(open.messages.length ? open.messages : [{ id: 'last', body: open.lastMessage ?? '', createdAt: open.updatedAt }]).map(
                 (message) => (
                   <tr key={message.id} className="hover:bg-ink/5">

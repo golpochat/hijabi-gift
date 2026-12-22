@@ -125,16 +125,17 @@ export class MailService {
     return result;
   }
 
-  async sendComingSoonWatch(to: string, title: string, slug: string) {
+  async sendComingSoonWatch(to: string, title: string, slug: string, variantLabel?: string) {
     const origin = (process.env.WEB_ORIGIN ?? 'http://localhost:3000').replace(/\/$/, '');
     const href = `${origin}/product/${slug}`;
+    const piece = variantLabel ? `${title} (${variantLabel})` : title;
     const html = brandedNoticeHtml(
       'We will write when it is in Dublin',
-      `${escapeHtml(title)} is coming soon. We saved ${escapeHtml(to)} and will email you when it is ready to buy.`,
+      `${escapeHtml(piece)} is coming soon. This is a queue place, not a hold. We saved ${escapeHtml(to)} and will email you when leftover stock is ready to buy.`,
       href,
       'View the piece',
     );
-    const text = `Assalamu alaikum.\n\n${title} is coming soon. We will email ${to} when it is ready to buy:\n${href}\n`;
+    const text = `Assalamu alaikum.\n\n${piece} is coming soon. This is a queue place, not a hold. We will email ${to} when leftover stock is ready to buy:\n${href}\n`;
     return this.send(to, `${title} · coming soon · Hijabi Gift`, html, { text });
   }
 

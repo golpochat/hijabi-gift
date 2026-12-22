@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/page-header';
 import {
   DataTable,
   Field,
+  JobCard,
   Modal,
   PrimaryButton,
   SecondaryButton,
@@ -75,7 +76,20 @@ export default function UserProfile() {
           {notice}
         </p>
       ) : null}
-      <DataTable headers={['Field', 'Value']}>
+      <DataTable
+        headers={['Field', 'Value']}
+        cards={
+          <>
+            <JobCard title="Name" meta={me.name} />
+            <JobCard title="Email" meta={me.email}>
+              <p className="mt-2 text-xs text-ink/45">Used for order receipts. Write to support to change it.</p>
+            </JobCard>
+            <JobCard title="Phone" meta={me.phone?.trim() ? me.phone : '—'} />
+            <JobCard title="Email updates" meta={me.marketingOptIn ? 'On' : 'Off'} />
+            <JobCard title="WhatsApp" meta={me.whatsappOptIn ? 'On' : 'Off'} />
+          </>
+        }
+      >
         <tr className="hover:bg-ink/5">
           <Td muted>Name</Td>
           <Td>{me.name}</Td>

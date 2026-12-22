@@ -17,8 +17,9 @@ export default function ReturnsPage() {
       <p className="text-ink/70">{RETURN_POSTAGE_NOTICE}</p>
       <p className="text-ink/70">
         Change of mind after we have dispatched: we refund the goods in full (including any outbound delivery you paid).
-        You pay return postage to the shop. Cancel before dispatch (before the order is shipped or collected): full
-        refund, nothing to return.
+        You pay return postage to the shop.         Cancel before dispatch (before the order is shipped or collected): full
+        refund, nothing to return. A paid pre-order may be cancelled for a full refund if the piece is late or cannot be
+        supplied.
       </p>
       <p className="text-ink/70">
         If an item is faulty, not as described, or damaged in transit: full refund and we cover the return. Exchanges:

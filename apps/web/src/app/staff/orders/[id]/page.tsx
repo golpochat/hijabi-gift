@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { API } from '@/lib/api';
 import { ErrorState, LoadingState, PageHeader } from '@/components/page-header';
-import { DataTable, Panel, Td } from '@/components/dashboard-ui';
+import { DataTable, JobCard, Panel, Td } from '@/components/dashboard-ui';
 import { StaffOrderActions } from '@/components/staff-order-actions';
 import { ORDER_STATUS_LABEL, isVatRegistered } from '@hijabigift/config';
 import { formatEur } from '@hijabigift/utils';
@@ -111,7 +111,18 @@ export default function StaffOrderDetail() {
           {isVatRegistered() ? <p className="mt-1 text-sm text-ink/55">inc. VAT</p> : null}
         </Panel>
       </div>
-      <DataTable headers={['Item', 'SKU', 'Qty', 'Each', 'Line']}>
+      <DataTable
+        headers={['Item', 'SKU', 'Qty', 'Each', 'Line']}
+        cards={order.items.map((item, index) => (
+          <JobCard
+            key={`${item.sku}-${index}`}
+            title={`${item.title} × ${item.quantity}`}
+            meta={`${item.size} / ${item.color} · ${item.sku}`}
+          >
+            <p className="mt-2 text-sm">{formatEur(item.unitPriceCents * item.quantity)}</p>
+          </JobCard>
+        ))}
+      >
         {order.items.map((item, index) => (
           <tr key={`${item.sku}-${index}`}>
             <Td>

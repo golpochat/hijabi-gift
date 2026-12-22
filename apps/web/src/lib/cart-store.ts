@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react';
-import { API, cartSessionKey } from '@/lib/api';
+import { API, apiErrorMessage, cartSessionKey } from '@/lib/api';
 
 export type CartLine = {
   id: string;
@@ -13,6 +13,7 @@ export type CartLine = {
   imageUrl?: string | null;
   imageAlt?: string | null;
   reserved?: boolean;
+  preorder?: boolean;
   available?: number;
 };
 
@@ -92,7 +93,10 @@ export async function addCartItem(variantId: string, quantity = 1) {
       body: JSON.stringify({ variantId, quantity }),
     },
   );
-  if (!res.ok) throw new Error('Could not add to cart');
+  if (!res.ok) {
+    const payload = await res.json().catch(() => null);
+    throw new Error(apiErrorMessage(payload, 'Could not add to cart'));
+  }
   const next = (await res.json()) as Cart;
   setSnapshot({ cart: remember(next), loading: false, open: true });
   return next;
@@ -162,7 +166,13 @@ export function cartHoldExpired(cart: Cart | null) {
 
 export function cartNeedsRecovery(cart: Cart | null) {
   if (!cart) return false;
-  return cartHoldExpired(cart) || cart.items.some((item) => item.reserved === false || (item.available != null && item.available < 1));
+  return (
+    cartHoldExpired(cart) ||
+    cart.items.some(
+      (item) =>
+        (item.reserved === false && !item.preorder) || (item.available != null && item.available < 1),
+    )
+  );
 }
 
 export function useCart() {

@@ -11,6 +11,7 @@ export type MobileCartLine = {
   unitPriceCents: number;
   imageUrl?: string | null;
   reserved?: boolean;
+  preorder?: boolean;
   available?: number;
 };
 

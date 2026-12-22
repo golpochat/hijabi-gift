@@ -54,6 +54,6 @@ export class CatalogController {
   @Post('products/:slug/notify')
   notify(@Param('slug') slug: string, @Body() body: unknown) {
     const dto = productNotifySchema.parse(body);
-    return this.catalog.notify(slug, dto.email);
+    return this.catalog.notify(slug, dto.email, dto.variantId);
   }
 }

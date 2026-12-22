@@ -29,6 +29,7 @@ import {
 import { formatEur } from '@hijabigift/utils';
 import { hasPerm } from '@/lib/rbac';
 import { useSession } from '@/components/session-provider';
+import { canPrintOrder, OrderDetailModal } from '@/components/order-detail-modal';
 
 type AdminOrder = {
   id: string;
@@ -50,18 +51,21 @@ export default function AdminOrders() {
   const { me } = useSession();
   const canRefund = hasPerm(me, 'orders.refund');
   const canPack = hasPerm(me, 'orders.pack');
+  const canPrint = hasPerm(me, 'pos.sale');
   const { data, error: loadError, loading, reload } = useConsoleQuery<AdminOrder[]>(
     '/admin/orders',
     'Could not load orders',
   );
   const rows = data ?? [];
   const [formError, setFormError] = useState('');
+  const [printNote, setPrintNote] = useState('');
   const [busyId, setBusyId] = useState('');
   const [shipId, setShipId] = useState('');
   const [refundId, setRefundId] = useState('');
   const [channel, setChannel] = useState('ALL');
   const [status, setStatus] = useState('ALL');
   const [q, setQ] = useState('');
+  const [openId, setOpenId] = useState('');
   const [carrier, setCarrier] = useState('AN_POST');
   const [trackingNo, setTrackingNo] = useState('');
   const [refundEur, setRefundEur] = useState('');
@@ -134,17 +138,52 @@ export default function AdminOrders() {
     reload();
   }
 
+  async function reprint(order: AdminOrder) {
+    setFormError('');
+    setPrintNote('');
+    setBusyId(order.id);
+    const res = await fetch(`${API}/admin/pos/print/${order.id}`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    const payload = (await res.json().catch(() => ({}))) as {
+      message?: string;
+      printed?: boolean;
+      error?: string;
+      duplicate?: boolean;
+    };
+    setBusyId('');
+    if (!res.ok) {
+      setFormError(apiErrorMessage(payload, 'Could not reprint this ticket'));
+      return;
+    }
+    setPrintNote(
+      payload.printed
+        ? payload.duplicate
+          ? 'Duplicate copy sent to the till printer.'
+          : 'Receipt sent to the till printer.'
+        : payload.error || 'Printer did not accept the ticket.',
+    );
+  }
+
+  function canReprint(order: AdminOrder) {
+    return canPrint && canPrintOrder(order.status);
+  }
+
   return (
     <div>
       <PageHeader
         title="Orders"
-        description="Every paid web, till, WhatsApp, and app order. Open a ticket to pack, or filter by channel and search."
+        description="Every paid web, till, WhatsApp, and app order. Open a row for items, print a receipt, pack, or filter by channel and search."
       />
       {error && rows.length ? (
         <p className="mb-4 text-sm text-red-700" role="alert">
           {error}
         </p>
       ) : null}
+      {printNote ? <p className="mb-4 text-sm text-ink/70">{printNote}</p> : null}
       <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <FilterTabs
           ariaLabel="Sales channel"
@@ -203,9 +242,21 @@ export default function AdminOrders() {
           cards={visible.map((order) => (
             <JobCard
               key={order.id}
-              href={`/admin/pack/${order.id}`}
               title={order.ticket ?? order.id.slice(0, 8)}
               meta={`${ORDER_STATUS_LABEL[order.status] ?? order.status} · ${formatEur(order.totalCents)}`}
+              actions={
+                <div className="flex items-center gap-0.5">
+                  <IconButton label="View order" icon="open" onClick={() => setOpenId(order.id)} />
+                  {canReprint(order) ? (
+                    <IconButton
+                      label={busyId === order.id ? 'Printing…' : 'Print receipt'}
+                      icon="print"
+                      disabled={busyId === order.id}
+                      onClick={() => void reprint(order)}
+                    />
+                  ) : null}
+                </div>
+              }
             >
               <p className="mt-2 text-sm">{order.name}</p>
               <p className="text-xs text-ink/55">
@@ -222,7 +273,13 @@ export default function AdminOrders() {
             return (
               <tr key={order.id} className="hover:bg-ink/[0.02]">
                 <Td>
-                  <span className="font-mono text-xs">{order.ticket ?? order.id.slice(0, 8)}</span>
+                  <button
+                    type="button"
+                    className="font-mono text-xs underline-offset-2 hover:underline"
+                    onClick={() => setOpenId(order.id)}
+                  >
+                    {order.ticket ?? order.id.slice(0, 8)}
+                  </button>
                   <span className="mt-1 block text-xs text-ink/45">
                     {new Date(order.createdAt).toLocaleString('en-IE', { hour12: false })}
                   </span>
@@ -327,6 +384,15 @@ export default function AdminOrders() {
                     </div>
                   ) : (
                     <RowActions>
+                      <IconButton label="View order" icon="open" onClick={() => setOpenId(order.id)} />
+                      {canReprint(order) ? (
+                        <IconButton
+                          label={busyId === order.id ? 'Printing…' : 'Print receipt'}
+                          icon="print"
+                          disabled={busyId === order.id}
+                          onClick={() => void reprint(order)}
+                        />
+                      ) : null}
                       {canPack ? (
                         <IconButton label="Open ticket" icon="pack" href={`/admin/pack/${order.id}`} />
                       ) : null}
@@ -361,6 +427,14 @@ export default function AdminOrders() {
           })}
         </DataTable>
       </ConsoleSection>
+      {openId ? (
+        <OrderDetailModal
+          loadPath={`/admin/orders/${openId}`}
+          printPath={canPrint ? `/admin/pos/print/${openId}` : undefined}
+          packHref={canPack ? `/admin/pack/${openId}` : undefined}
+          onClose={() => setOpenId('')}
+        />
+      ) : null}
     </div>
   );
 }

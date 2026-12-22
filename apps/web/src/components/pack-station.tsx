@@ -1,12 +1,13 @@
 'use client';
 
-import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { API, apiErrorMessage } from '@/lib/api';
 import { ConsoleSection, PageHeader } from '@/components/page-header';
 import {
   DataTable,
   Field,
+  JobCard,
   PrimaryButton,
   Select,
   Td,
@@ -15,6 +16,7 @@ import {
 import { ORDER_STATUS_LABEL, SHIP_CARRIERS, carrierBookUrl, nextOrderStatus } from '@hijabigift/config';
 import { applyPackScan, packScanComplete, type PackScanLine } from '@hijabigift/utils';
 import { Code128Mark } from '@/components/barcode-marks';
+import { ScanField } from '@/components/scan-field';
 
 export type PackLine = {
   sku: string;
@@ -91,9 +93,8 @@ export function PackStation({
     return lines.map((line) => ({ ...line, ...(bySku.get(line.sku) ?? {}) }));
   }, [lines, sheet]);
 
-  function onScan(e: FormEvent) {
-    e.preventDefault();
-    const result = applyPackScan(lines, query);
+  function applyScan(code: string) {
+    const result = applyPackScan(lines, code);
     setLines(result.lines);
     setError(result.ok ? '' : result.message);
     setNotice(result.ok ? result.message : '');
@@ -156,19 +157,34 @@ export function PackStation({
               {sheet.fulfillment === 'COLLECTION' ? 'Collection' : 'Delivery'}
             </p>
 
-            <form onSubmit={onScan}>
-              <input
-                ref={scanRef}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className={fieldClass}
-                placeholder="Scan SKU or barcode"
-                autoFocus
-                aria-label="Scan SKU or barcode"
-              />
-            </form>
+            <ScanField
+              value={query}
+              onChange={setQuery}
+              onScan={applyScan}
+              placeholder="Scan SKU or barcode"
+              ariaLabel="Scan SKU or barcode"
+              inputRef={scanRef}
+              autoFocus
+            />
 
-            <DataTable headers={['Bin', 'SKU', 'Piece', 'Need', 'Scanned']}>
+            <DataTable
+              headers={['Bin', 'SKU', 'Piece', 'Need', 'Scanned']}
+              cards={detail.map((line) => {
+                const done = line.scanned >= line.needed;
+                return (
+                  <JobCard
+                    key={line.sku}
+                    title={line.title ?? line.sku}
+                    meta={`${line.binCode || 'No bin'} · ${line.size} · ${line.color}`}
+                  >
+                    <p className="mt-2 font-mono text-xs text-ink/55">{line.sku}</p>
+                    <p className={`mt-2 text-sm ${done ? 'text-moss' : ''}`}>
+                      {line.scanned}/{line.needed} scanned
+                    </p>
+                  </JobCard>
+                );
+              })}
+            >
               {detail.map((line) => {
                 const done = line.scanned >= line.needed;
                 return (

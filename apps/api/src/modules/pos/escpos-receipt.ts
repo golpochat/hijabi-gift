@@ -35,6 +35,7 @@ export type EscPosOrder = {
   items: EscPosItem[];
   tenderedCents?: number;
   changeCents?: number;
+  duplicateCopy?: boolean;
 };
 
 const INIT = Buffer.from([ESC, 0x40]);
@@ -173,13 +174,14 @@ export function buildEscPosReceipt(order: EscPosOrder) {
 
   const header = [
     '[logo]',
-    ...padCenter('MOTIVE FASHION'),
+    ...padCenter(BRAND.name.toUpperCase()),
     ...padCenter(legalName),
     ...padCenter(`${BRAND.city}, ${BRAND.country}`),
     ...padCenter(BRAND.supportEmail),
     ...(vatNumber ? padCenter(`VAT ${vatNumber}`) : []),
     '',
     ...padCenter('Assalamu alaikum'),
+    ...(order.duplicateCopy ? ['', ...padCenter('*** DUPLICATE COPY ***')] : []),
   ];
 
   const meta = [
@@ -237,7 +239,7 @@ export function buildEscPosReceipt(order: EscPosOrder) {
   try {
     const mark = brandMarkPng();
     logo = mark ? pngToEscPosRaster(mark, 192) : null;
-    wordmark = wordmarkToEscPosRaster('MOTIVE FASHION', 512);
+    wordmark = wordmarkToEscPosRaster(BRAND.name.toUpperCase(), 576);
   } catch {
     logo = null;
     wordmark = null;
@@ -246,7 +248,7 @@ export function buildEscPosReceipt(order: EscPosOrder) {
   const chunks: Buffer[] = [INIT, CENTER];
   if (logo) chunks.push(logo);
   if (wordmark) chunks.push(wordmark);
-  else chunks.push(textLine('MOTIVE FASHION'));
+  else chunks.push(textLine(BRAND.name.toUpperCase()));
   chunks.push(
     textLine(legalName),
     textLine(`${BRAND.city}, ${BRAND.country}`),
@@ -254,6 +256,9 @@ export function buildEscPosReceipt(order: EscPosOrder) {
   );
   if (vatNumber) chunks.push(textLine(`VAT ${vatNumber}`));
   chunks.push(textLine(''), textLine('Assalamu alaikum'), textLine(''));
+  if (order.duplicateCopy) {
+    chunks.push(textLine('*** DUPLICATE COPY ***'), textLine(''));
+  }
   chunks.push(textLine(when));
   if (email) chunks.push(textLine(email));
   chunks.push(LEFT);

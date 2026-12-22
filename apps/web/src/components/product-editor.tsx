@@ -33,6 +33,7 @@ export type AdminVariant = {
   priceCents: number;
   costCents?: number;
   active: boolean;
+  preorderLimit?: number;
   inventory?: { onHand: number; reserved: number }[];
 };
 export type AdminProduct = {
@@ -74,7 +75,7 @@ export type StyleSaveInput = {
   occasion: string | null;
   comingSoon: boolean;
   releaseAt: string | null;
-  variants: { id: string; sku: string; costCents: number; priceCents: number; active: boolean }[];
+  variants: { id: string; sku: string; costCents: number; priceCents: number; active: boolean; preorderLimit: number }[];
 };
 
 type DraftRow = {
@@ -181,6 +182,7 @@ export function ProductEditor({
         price: centsToInput(row.priceCents),
         cost: centsToInput(row.costCents) || '0.00',
         active: row.active,
+        preorderLimit: String(row.preorderLimit ?? 0),
       })),
   );
 
@@ -295,6 +297,7 @@ export function ProductEditor({
         costCents: eurosToCents(row.cost),
         priceCents: eurosToCents(row.price),
         active: row.active,
+        preorderLimit: Math.max(0, Number.parseInt(row.preorderLimit, 10) || 0),
       })),
     });
   }
@@ -351,6 +354,11 @@ export function ProductEditor({
                   />
                 </Field>
               </div>
+            ) : null}
+            {mode === 'edit' && comingSoon ? (
+              <p className="text-sm text-ink/70">
+                Set a pre-order cap on each SKU. Paid pre-orders reserve that cap. Notify-me stays a queue with no hold.
+              </p>
             ) : null}
             <Field label="Description" hint="Filled from the title. Edit if you want a different line.">
               <textarea
@@ -478,7 +486,7 @@ export function ProductEditor({
                 SKUs · {draftRows.length} {draftRows.length === 1 ? 'row' : 'rows'}
               </p>
               {draftRows.length ? (
-                <div className="overflow-x-auto rounded-xl border border-ink/10">
+                <div className="min-w-0 overflow-x-auto rounded-xl border border-ink/10">
                   <table className="w-full min-w-[36rem] text-left text-sm">
                     <thead className="bg-accent/10 text-xs uppercase tracking-wider text-ink/55">
                       <tr>
@@ -540,7 +548,7 @@ export function ProductEditor({
         ) : (
           <div>
             <p className="mb-1.5 text-xs uppercase tracking-wider text-ink/55">SKUs</p>
-            <div className="overflow-x-auto rounded-xl border border-ink/10">
+            <div className="min-w-0 overflow-x-auto rounded-xl border border-ink/10">
               <table className="w-full min-w-[36rem] text-left text-sm">
                 <thead className="bg-accent/10 text-xs uppercase tracking-wider text-ink/55">
                   <tr>
@@ -548,6 +556,7 @@ export function ProductEditor({
                     <th className="px-3 py-2 font-medium">SKU</th>
                     <th className="px-3 py-2 font-medium">Price</th>
                     <th className="px-3 py-2 font-medium">Cost</th>
+                    <th className="px-3 py-2 font-medium">Pre-order cap</th>
                     <th className="px-3 py-2 font-medium">Active</th>
                   </tr>
                 </thead>
@@ -590,6 +599,19 @@ export function ProductEditor({
                           }
                           inputMode="decimal"
                           className={fieldClass}
+                        />
+                      </td>
+                      <td className="px-3 py-2">
+                        <input
+                          value={row.preorderLimit}
+                          onChange={(e) =>
+                            setVariantDrafts((current) =>
+                              current.map((item) => (item.id === row.id ? { ...item, preorderLimit: e.target.value } : item)),
+                            )
+                          }
+                          inputMode="numeric"
+                          className={fieldClass}
+                          aria-label={`Pre-order cap for ${row.size} ${row.color}`}
                         />
                       </td>
                       <td className="px-3 py-2">

@@ -46,5 +46,6 @@ export interface PosAdapter {
   printReceipt(
     orderId: string,
     cash?: { tenderedCents?: number; changeCents?: number },
-  ): Promise<{ printed: boolean; preview: string; error?: string }>;
+    actorId?: string,
+  ): Promise<{ printed: boolean; preview: string; error?: string; duplicate?: boolean }>;
 }

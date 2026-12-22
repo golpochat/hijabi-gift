@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from '@nes
 import { InboundShipmentStatus, OrderStatus, PurchaseOrderStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StockService } from '../inventory/stock.service';
+import { PreorderService } from '../inventory/preorder.service';
 import { purchaseOrderCreateSchema, purchaseOrderPatchSchema, receiveShipmentSchema, supplierCreateSchema, supplierPatchSchema, supplierProductLinkSchema, supplierProductPatchSchema } from '@hijabigift/validation';
 import { addPoLineUnits, mergePoLines, monthBucketNow, sellPace, suggestedBuyQty } from './procurement-board';
 
@@ -10,6 +11,7 @@ export class ProcurementService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(StockService) private readonly stock: StockService,
+    @Inject(PreorderService) private readonly preorder: PreorderService,
   ) {}
 
   async suppliers() {
@@ -602,6 +604,7 @@ export class ProcurementService {
         refId: shipment.id,
         note: `PO ${shipment.purchaseOrderId}`,
       });
+      await this.preorder.allocateWaiting(line.variantId);
       await this.prisma.purchaseOrderLine.update({
         where: { id: line.id },
         data: { receivedQty: line.receivedQty + qty },

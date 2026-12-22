@@ -36,6 +36,7 @@ type ProductSeed = {
   prayerReady?: boolean;
   comingSoon?: boolean;
   releaseAt?: string;
+  preorderLimit?: number;
   cost: number;
   price: number;
   sizes: string[];
@@ -187,6 +188,7 @@ const PRODUCTS: ProductSeed[] = [
     origin: 'TR',
     comingSoon: true,
     releaseAt: '2027-01-15',
+    preorderLimit: 4,
     cost: 2600,
     price: 9500,
     sizes: ['S', 'M', 'L'],
@@ -871,6 +873,7 @@ async function main() {
             priceCents: p.price,
             fabric: fabricFor(p),
             weightGrams: weightGramsFor(p.category),
+            preorderLimit: p.comingSoon ? (p.preorderLimit ?? 0) : 0,
           },
         });
         await prisma.inventoryLevel.create({

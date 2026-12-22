@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useConsoleQuery } from '@/lib/console-query';
 import { ConsoleSection, PageHeader, StatCard } from '@/components/page-header';
-import { DataTable, FilterTabs, Td } from '@/components/dashboard-ui';
+import { DataTable, FilterTabs, JobCard, Td } from '@/components/dashboard-ui';
 import { formatUnits, PACE_LABEL, PO_STATUS_LABEL } from '@/lib/supply';
 import { SupplierRange, type SupplierLink } from '@/components/supplier-range';
 import { supplierCountryLabel } from '@hijabigift/config';
@@ -178,7 +178,24 @@ export default function AdminSupplierBoard() {
                     )}
                   </p>
                 ) : (
-                  <DataTable headers={['SKU', 'On hand', 'Inbound', 'Sold 30d', 'Sold all', 'Pace']}>
+                  <DataTable
+                    headers={['SKU', 'On hand', 'Inbound', 'Sold 30d', 'Sold all', 'Pace']}
+                    cards={skus.map((row) => (
+                      <JobCard
+                        key={row.variantId}
+                        title={row.productTitle}
+                        meta={`${row.sku} · ${row.size} / ${row.color}`}
+                      >
+                        <p className="mt-2 text-sm">
+                          {formatUnits(row.onHand)} on hand · {formatUnits(row.inbound)} inbound
+                        </p>
+                        <p className="mt-1 text-xs text-ink/55">
+                          {formatUnits(row.sold30d)} sold 30d · {formatUnits(row.soldAll)} all · {PACE_LABEL[row.pace]}
+                        </p>
+                        {row.needsRestock ? <p className="mt-1 text-xs text-red-700">Below reorder</p> : null}
+                      </JobCard>
+                    ))}
+                  >
                     {skus.map((row) => (
                       <tr key={row.variantId} className="hover:bg-ink/5">
                         <Td>
@@ -218,7 +235,23 @@ export default function AdminSupplierBoard() {
                     )}
                   </p>
                 ) : (
-                  <DataTable headers={['Plan', 'Lines', 'Status', 'Tracking']}>
+                  <DataTable
+                    headers={['Plan', 'Lines', 'Status', 'Tracking']}
+                    cards={data.purchaseOrders.map((po) => (
+                      <JobCard
+                        key={po.id}
+                        href="/admin/procurement"
+                        title={po.monthBucket}
+                        meta={`${PO_STATUS_LABEL[po.status] ?? po.status} · ${po.shipments.map((s) => s.tracking).filter(Boolean).join(', ') || 'No tracking'}`}
+                      >
+                        {po.lines.map((line) => (
+                          <p key={line.id} className="mt-1 text-xs text-ink/55">
+                            {line.sku} · {line.receivedQty}/{line.quantity}
+                          </p>
+                        ))}
+                      </JobCard>
+                    ))}
+                  >
                     {data.purchaseOrders.map((po) => (
                       <tr key={po.id} className="hover:bg-ink/5">
                         <Td>

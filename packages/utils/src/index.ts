@@ -26,6 +26,13 @@ export function availableStock(onHand: number, reserved: number): number {
   return Math.max(0, onHand - reserved);
 }
 
+export function preorderAvailable(limit: number, taken: number, onHand: number, reserved: number): number {
+  const capLeft = Math.max(0, limit - Math.max(0, taken));
+  if (limit < 1) return 0;
+  if (onHand > 0) return Math.min(capLeft, availableStock(onHand, reserved));
+  return capLeft;
+}
+
 export function slugify(value: string): string {
   return value
     .toLowerCase()

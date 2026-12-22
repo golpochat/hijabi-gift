@@ -9,6 +9,7 @@ import {
   Field,
   FilterTabs,
   IconButton,
+  JobCard,
   Modal,
   PrimaryButton,
   RowActions,
@@ -189,7 +190,38 @@ export default function AdminCoupons() {
         emptyTitle={tab === 'ALL' ? 'No coupons' : 'No coupons in this filter'}
         emptyBody="Add a code with an optional start, end, and use cap."
       >
-        <DataTable headers={['Code', 'Offer', 'Window', 'Uses', 'Status', 'Published', 'Action']}>
+        <DataTable
+          headers={['Code', 'Offer', 'Window', 'Uses', 'Status', 'Published', 'Action']}
+          cards={visible.map((row) => {
+            const status = promoStatus({ ...row, active: true });
+            return (
+              <JobCard
+                key={row.id}
+                title={row.code}
+                meta={`${promoOfferLabel(row.type, row.value)} · ${windowLabel(row)}`}
+                actions={
+                  <div className="flex items-center justify-between gap-3">
+                    <Toggle
+                      checked={row.active}
+                      onChange={(next) => void togglePromo(row, next)}
+                      label={row.active ? 'Unpublish coupon' : 'Publish coupon'}
+                      showLabel={false}
+                    />
+                    <IconButton label="Edit coupon" icon="edit" onClick={() => openEdit(row)} />
+                  </div>
+                }
+              >
+                <p className="mt-2 text-sm">
+                  {row.usedCount}
+                  {row.maxUses ? ` / ${row.maxUses}` : ' / ∞'} uses
+                </p>
+                <p className="mt-2">
+                  <StatusBadge tone={STATUS_TONE[status]}>{PROMO_STATUS_LABEL[status]}</StatusBadge>
+                </p>
+              </JobCard>
+            );
+          })}
+        >
           {visible.map((row) => {
             const status = promoStatus({ ...row, active: true });
             return (

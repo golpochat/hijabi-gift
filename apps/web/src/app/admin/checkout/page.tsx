@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { API } from '@/lib/api';
 import { ErrorState, LoadingState, PageHeader } from '@/components/page-header';
-import { DataTable, FilterTabs, Panel, Td, Toggle } from '@/components/dashboard-ui';
+import { DataTable, FilterTabs, JobCard, Panel, Td, Toggle } from '@/components/dashboard-ui';
 
 type Method = {
   id: string;
@@ -118,7 +118,62 @@ export default function AdminCheckout() {
 
       {tab === 'fulfilment' ? (
       <Panel title="Fulfilment">
-        <DataTable headers={['Method', 'Published', 'Default', 'Fee / free over']}>
+        <DataTable
+          headers={['Method', 'Published', 'Default', 'Fee / free over']}
+          cards={data.fulfilment.map((row) => (
+            <JobCard key={row.id} title={row.name} meta={row.code}>
+              <div className="mt-3 flex flex-wrap items-center gap-4">
+                <Toggle
+                  checked={row.published}
+                  onChange={(next) => void patch(`/admin/commerce/fulfilment/${row.id}`, { published: next })}
+                  label={row.published ? 'Unpublish fulfilment' : 'Publish fulfilment'}
+                  showLabel={false}
+                />
+                <Toggle
+                  checked={row.isDefault}
+                  onChange={() => void patch(`/admin/commerce/fulfilment/${row.id}`, { isDefault: true })}
+                  label="Set as default fulfilment"
+                  showLabel={false}
+                />
+              </div>
+              {row.code === 'COLLECTION' ? (
+                <label className="mt-3 flex items-center gap-2 text-xs text-ink/60">
+                  Fee €
+                  <input
+                    key={`${row.id}-fee-card-${row.feeCents}`}
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    className="w-24 min-h-11 rounded-lg border border-ink/15 px-2 py-2.5"
+                    defaultValue={euroInput(row.feeCents ?? 0)}
+                    onBlur={(e) =>
+                      void patch(`/admin/commerce/fulfilment/${row.id}`, {
+                        feeCents: Math.round(Number(e.target.value) * 100),
+                      })
+                    }
+                  />
+                </label>
+              ) : (
+                <label className="mt-3 flex items-center gap-2 text-xs text-ink/60">
+                  Free over €
+                  <input
+                    key={`${row.id}-free-card-${row.freeOverCents}`}
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    className="w-24 min-h-11 rounded-lg border border-ink/15 px-2 py-2.5"
+                    defaultValue={euroInput(row.freeOverCents ?? 0)}
+                    onBlur={(e) =>
+                      void patch(`/admin/commerce/fulfilment/${row.id}`, {
+                        freeOverCents: Math.round(Number(e.target.value) * 100),
+                      })
+                    }
+                  />
+                </label>
+              )}
+            </JobCard>
+          ))}
+        >
           {data.fulfilment.map((row) => (
             <tr key={row.id} className="hover:bg-ink/[0.02]">
               <Td>
@@ -189,7 +244,27 @@ export default function AdminCheckout() {
 
       {tab === 'payments' ? (
       <Panel title="Payments">
-        <DataTable headers={['Method', 'Published', 'Public', 'Default']}>
+        <DataTable
+          headers={['Method', 'Published', 'Public', 'Default']}
+          cards={data.payments.map((row) => (
+            <JobCard key={row.id} title={row.name} meta={`${row.code} · ${row.publicChannel ? 'Web / app' : 'Till only'}`}>
+              <div className="mt-3 flex flex-wrap items-center gap-4">
+                <Toggle
+                  checked={row.published}
+                  onChange={(next) => void patch(`/admin/commerce/payments/${row.id}`, { published: next })}
+                  label={row.published ? 'Unpublish payment' : 'Publish payment'}
+                  showLabel={false}
+                />
+                <Toggle
+                  checked={row.isDefault}
+                  onChange={() => void patch(`/admin/commerce/payments/${row.id}`, { isDefault: true })}
+                  label="Set as default payment"
+                  showLabel={false}
+                />
+              </div>
+            </JobCard>
+          ))}
+        >
           {data.payments.map((row) => (
             <tr key={row.id} className="hover:bg-ink/[0.02]">
               <Td>
@@ -221,7 +296,37 @@ export default function AdminCheckout() {
 
       {tab === 'counties' ? (
       <Panel title="County delivery rates">
-        <DataTable headers={['County', 'Published', 'Rate']}>
+        <DataTable
+          headers={['County', 'Published', 'Rate']}
+          cards={data.counties.map((row) => (
+            <JobCard key={row.id} title={row.name}>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <Toggle
+                  checked={row.published}
+                  onChange={(next) => void patch(`/admin/commerce/counties/${row.id}`, { published: next })}
+                  label={row.published ? 'Unpublish county' : 'Publish county'}
+                  showLabel={false}
+                />
+                <label className="flex items-center gap-1 text-sm">
+                  €
+                  <input
+                    key={`${row.id}-rate-card-${row.rateCents}`}
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    className="w-24 min-h-11 rounded-lg border border-ink/15 px-2 py-2.5"
+                    defaultValue={euroInput(row.rateCents ?? 0)}
+                    onBlur={(e) =>
+                      void patch(`/admin/commerce/counties/${row.id}`, {
+                        rateCents: Math.round(Number(e.target.value) * 100),
+                      })
+                    }
+                  />
+                </label>
+              </div>
+            </JobCard>
+          ))}
+        >
           {data.counties.map((row) => (
             <tr key={row.id} className="hover:bg-ink/[0.02]">
               <Td>{row.name}</Td>

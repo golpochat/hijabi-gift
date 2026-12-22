@@ -39,13 +39,19 @@ export function StaffOrderActions({
       headers: { 'Content-Type': 'application/json' },
       body: '{}',
     });
-    const payload = (await res.json()) as { message?: string; printed?: boolean; error?: string };
+    const payload = (await res.json()) as { message?: string; printed?: boolean; error?: string; duplicate?: boolean };
     setBusy('');
     if (!res.ok) {
       setError(apiErrorMessage(payload, 'Could not reprint this ticket'));
       return;
     }
-    setNote(payload.printed ? 'Ticket sent to the till printer.' : payload.error || 'Printer did not accept the ticket.');
+    setNote(
+      payload.printed
+        ? payload.duplicate
+          ? 'Duplicate copy sent to the till printer.'
+          : 'Receipt sent to the till printer.'
+        : payload.error || 'Printer did not accept the ticket.',
+    );
   }
 
   async function sendEmail() {
@@ -106,7 +112,7 @@ export function StaffOrderActions({
     <div className="flex flex-col items-start gap-2">
       <RowActions>
         <IconButton
-          label={busy === 'print' ? 'Printing…' : 'Reprint ticket'}
+          label={busy === 'print' ? 'Printing…' : 'Print receipt'}
           icon="print"
           disabled={Boolean(busy)}
           onClick={() => void reprint()}

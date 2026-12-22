@@ -70,8 +70,8 @@ export function AddToCart({
     try {
       await addCartItem(selected.id, 1);
       setMsg(`Reserved in your cart for ${BRAND.reservationMinutes} minutes.`);
-    } catch {
-      setMsg('Could not add that piece. Try another size or colour.');
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : 'Could not add that piece. Try another size or colour.');
     } finally {
       setBusy(false);
     }

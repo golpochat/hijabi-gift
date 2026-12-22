@@ -53,14 +53,20 @@ function unfilter(data: Buffer, width: number, height: number, bpp: number) {
   return out;
 }
 
+function overPaper(luma: number, alpha: number) {
+  return (luma * alpha + 255 * (255 - alpha)) / 255;
+}
+
 function lumaAt(pixels: Buffer, i: number, bpp: number, palette?: Buffer) {
   if (bpp === 1 && palette) {
     const idx = (pixels[i] ?? 0) * 3;
     return ((palette[idx] ?? 0) + (palette[idx + 1] ?? 0) + (palette[idx + 2] ?? 0)) / 3;
   }
   if (bpp === 1) return pixels[i] ?? 0;
-  if (bpp === 2) return pixels[i] ?? 0;
-  return ((pixels[i] ?? 0) + (pixels[i + 1] ?? 0) + (pixels[i + 2] ?? 0)) / 3;
+  if (bpp === 2) return overPaper(pixels[i] ?? 0, pixels[i + 1] ?? 255);
+  const luma = ((pixels[i] ?? 0) + (pixels[i + 1] ?? 0) + (pixels[i + 2] ?? 0)) / 3;
+  if (bpp === 4) return overPaper(luma, pixels[i + 3] ?? 255);
+  return luma;
 }
 
 function toMono(pixels: Buffer, width: number, height: number, bpp: number, palette?: Buffer) {
@@ -185,6 +191,30 @@ function drawGlyph(bmp: Bitmap, ch: string, x: number, y: number, w: number, h: 
   const r = s / 2;
   const mid = y + h * 0.48;
   if (ch === ' ') return;
+  if (ch === 'B') {
+    bmp.fill(x, y, s, h);
+    bmp.fill(x, y, w * 0.82, s);
+    bmp.fill(x, mid - s / 2, w * 0.78, s);
+    bmp.fill(x, y + h - s, w * 0.82, s);
+    bmp.fill(x + w * 0.72, y, s, h * 0.48);
+    bmp.fill(x + w * 0.72, mid, s, h * 0.5);
+    return;
+  }
+  if (ch === 'G') {
+    bmp.fill(x, y, s, h);
+    bmp.fill(x, y, w, s);
+    bmp.fill(x, y + h - s, w, s);
+    bmp.fill(x + w - s, mid, s, h * 0.5);
+    bmp.fill(x + w * 0.42, mid - s / 2, w * 0.58, s);
+    return;
+  }
+  if (ch === 'J') {
+    bmp.fill(x, y, w, s);
+    bmp.fill(x + w - s, y, s, h * 0.78);
+    bmp.fill(x, y + h - s, w, s);
+    bmp.fill(x, y + h * 0.62, s, h * 0.38);
+    return;
+  }
   if (ch === 'A') {
     bmp.line(x + r, y + h, x + w / 2, y + r, r);
     bmp.line(x + w - r, y + h, x + w / 2, y + r, r);
@@ -254,8 +284,7 @@ function drawGlyph(bmp: Bitmap, ch: string, x: number, y: number, w: number, h: 
   bmp.fill(x, y, w, h);
 }
 
-function measureWordmark(text: string, h: number) {
-  const gap = Math.round(h * 0.16);
+function measureWordmark(text: string, h: number, gap = Math.round(h * 0.16)) {
   const chars = [...text];
   let width = 0;
   for (let i = 0; i < chars.length; i++) {
@@ -265,8 +294,8 @@ function measureWordmark(text: string, h: number) {
   return { chars, gap, width };
 }
 
-function drawLine(bmp: Bitmap, text: string, originX: number, y: number, h: number) {
-  const layout = measureWordmark(text, h);
+function drawLine(bmp: Bitmap, text: string, originX: number, y: number, h: number, gap?: number) {
+  const layout = measureWordmark(text, h, gap);
   let x = originX;
   for (let i = 0; i < layout.chars.length; i++) {
     const ch = layout.chars[i] ?? ' ';
@@ -278,7 +307,7 @@ function drawLine(bmp: Bitmap, text: string, originX: number, y: number, h: numb
 }
 
 /** Geometric wordmark as GS v 0 — same raster language as the mark, not the till font. */
-export function wordmarkToEscPosRaster(text = 'MOTIVE FASHION', maxWidth = 512) {
+export function wordmarkToEscPosRaster(text = 'HIJABI GIFT', maxWidth = 576) {
   try {
     return renderWordmark(text, maxWidth);
   } catch {
@@ -287,31 +316,20 @@ export function wordmarkToEscPosRaster(text = 'MOTIVE FASHION', maxWidth = 512) 
 }
 
 function renderWordmark(text: string, maxWidth: number) {
-  const pad = 8;
-  const lineGap = 10;
-  const lines = text.split(/\s+/).filter(Boolean);
-  let h = 80;
-  let measured = lines.map((line) => measureWordmark(line, h));
-  let maxLine = Math.max(...measured.map((line) => line.width), 1);
-  if (maxLine + pad * 2 > maxWidth) {
-    h = Math.max(36, Math.round((h * (maxWidth - pad * 2)) / maxLine));
-    measured = lines.map((line) => measureWordmark(line, h));
-    maxLine = Math.max(...measured.map((line) => line.width), 1);
+  const pad = 4;
+  const line = text.replace(/\s+/g, ' ').trim();
+  const h = 80;
+  let gap = Math.round(h * 0.16);
+  let measured = measureWordmark(line, h, gap);
+  while (measured.width + pad * 2 > maxWidth && gap > 4) {
+    gap -= 1;
+    measured = measureWordmark(line, h, gap);
   }
-  const srcW = maxLine + pad * 2;
-  const srcH = lines.length * h + Math.max(0, lines.length - 1) * lineGap + pad * 2;
+  const srcW = Math.min(maxWidth, Math.max((measured.width + pad * 2 + 7) & ~7, 8));
+  const srcH = h + pad * 2;
   const bmp = new Bitmap(srcW, srcH);
-  let y = pad;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i] ?? '';
-    const width = measured[i]?.width ?? 0;
-    drawLine(bmp, line, Math.round((srcW - width) / 2), y, h);
-    y += h + lineGap;
-  }
-  const dw = Math.min(maxWidth, srcW) & ~7;
-  const dh = Math.max(8, Math.round((srcH * dw) / srcW));
-  const bits = dw === srcW && dh === srcH ? bmp.bits : scale(bmp.bits, srcW, srcH, dw, dh);
-  return monoToEscPos(bits, dw, dh);
+  drawLine(bmp, line, Math.round((srcW - measured.width) / 2), pad, h, gap);
+  return monoToEscPos(bmp.bits, srcW, srcH);
 }
 
 /** GS v 0 raster of a PNG. Dark pixels burn (logo fill); light pixels stay paper. */

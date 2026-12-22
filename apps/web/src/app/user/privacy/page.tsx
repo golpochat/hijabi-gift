@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { API, apiErrorMessage } from '@/lib/api';
 import { PageHeader } from '@/components/page-header';
-import { DataTable, Modal, PrimaryButton, SecondaryButton, Td } from '@/components/dashboard-ui';
+import { DataTable, JobCard, Modal, PrimaryButton, SecondaryButton, Td } from '@/components/dashboard-ui';
 import { useSession } from '@/components/session-provider';
 
 export default function UserPrivacy() {
@@ -50,7 +50,31 @@ export default function UserPrivacy() {
           {notice}
         </p>
       ) : null}
-      <DataTable headers={['Request', 'What happens', 'Action']}>
+      <DataTable
+        headers={['Request', 'What happens', 'Action']}
+        cards={
+          <>
+            <JobCard
+              title="Export my data"
+              meta="Download a JSON copy of this account, addresses, wishlist, and orders."
+              actions={
+                <SecondaryButton type="button" disabled={busy === 'export'} onClick={() => void exportData()}>
+                  {busy === 'export' ? 'Exporting…' : 'Export'}
+                </SecondaryButton>
+              }
+            />
+            <JobCard
+              title="Delete account"
+              meta="Removes sign-in, wishlist, and addresses. Orders stay on file where Irish law requires."
+              actions={
+                <SecondaryButton type="button" disabled={busy === 'delete'} onClick={() => setConfirmDelete(true)}>
+                  Delete
+                </SecondaryButton>
+              }
+            />
+          </>
+        }
+      >
         <tr className="hover:bg-ink/5">
           <Td>Export my data</Td>
           <Td muted>Download a JSON copy of this account, addresses, wishlist, and orders.</Td>

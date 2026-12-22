@@ -188,6 +188,7 @@ export const variantPatchSchema = z
     priceCents: z.number().int().min(0).optional(),
     compareAtCents: z.number().int().min(0).nullable().optional(),
     active: z.boolean().optional(),
+    preorderLimit: z.number().int().min(0).max(999).optional(),
   })
   .strict();
 
@@ -256,6 +257,7 @@ export const productPatchSchema = z
 
 export const productNotifySchema = z.object({
   email: z.string().email('Enter a valid email.'),
+  variantId: z.string().uuid('Choose a size and colour.'),
 });
 
 export const returnRequestSchema = z.object({

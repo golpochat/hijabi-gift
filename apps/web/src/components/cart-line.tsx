@@ -24,7 +24,7 @@ export function CartLineRow({
       }
     : null;
   const soldOut = item.available != null && item.available < 1;
-  const holdGone = item.reserved === false;
+  const holdGone = item.reserved === false && !item.preorder;
   const overSold = item.available != null && item.available > 0 && item.quantity > item.available;
 
   return (

@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { Dimensions, Image, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 import { catalogSizeLabel, sizeHintForCategory, uniqueColors, uniqueSizes } from '@hijabigift/utils';
 import { BRAND, priceTaxSuffix } from '@hijabigift/config';
 import { api, formatEur, mediaUrl } from '../../src/api';
@@ -18,6 +18,7 @@ type Variant = {
   color: string;
   priceCents: number;
   available: number;
+  preorderLimit?: number;
 };
 
 type Product = {
@@ -73,6 +74,8 @@ export default function Pdp() {
   const [msg, setMsg] = useState('');
   const [saved, setSaved] = useState(false);
   const [email, setEmail] = useState('');
+  const [photo, setPhoto] = useState(0);
+  const width = Dimensions.get('window').width - 48;
 
   useEffect(() => {
     if (!slug) return;
@@ -93,16 +96,38 @@ export default function Pdp() {
   );
   const selected = product?.variants.find((row) => row.size === size && row.color === color);
   const soldOut = !selected || selected.available < 1;
-  const image = product?.images[0];
+  const images = product?.images ?? [];
+  const canPreorder = Boolean(product?.comingSoon && selected && selected.available > 0);
 
   if (!product) return <Text style={{ padding: 24 }}>Loading…</Text>;
   const url = `${SITE.replace(/\/$/, '')}/product/${slug}`;
 
   return (
     <ScrollView contentContainerStyle={{ padding: 24, gap: 12 }}>
-      {image ? (
+      {images.length ? (
         <View>
-          <Image source={{ uri: mediaUrl(image.url) }} style={{ width: '100%', height: 360, borderRadius: 16 }} />
+          <ScrollView
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onMomentumScrollEnd={(event) => {
+              const next = Math.round(event.nativeEvent.contentOffset.x / Math.max(width, 1));
+              setPhoto(Math.min(images.length - 1, Math.max(0, next)));
+            }}
+          >
+            {images.map((image) => (
+              <Image
+                key={image.url}
+                source={{ uri: mediaUrl(image.url) }}
+                style={{ width, height: 360, borderRadius: 16 }}
+              />
+            ))}
+          </ScrollView>
+          {images.length > 1 ? (
+            <Text style={{ textAlign: 'center', marginTop: 8 }}>
+              {photo + 1} / {images.length}
+            </Text>
+          ) : null}
           {product.comingSoon ? (
             <View style={{ position: 'absolute', left: 12, top: 12, backgroundColor: theme.primary, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
               <Text style={{ color: theme.cream, fontSize: 13 }}>Coming soon</Text>
@@ -136,37 +161,7 @@ export default function Pdp() {
       </View>
       <Text>{product.description}</Text>
       <Text style={{ fontSize: 18 }}>{formatEur(selected?.priceCents ?? 0)}{priceTaxSuffix()}</Text>
-      {product.comingSoon ? (
-        <View style={{ gap: 8 }}>
-          <Text>Coming soon. Leave your email and we will write when it is ready to buy.</Text>
-          <TextInput
-            value={email}
-            onChangeText={setEmail}
-            placeholder="Email"
-            autoCapitalize="none"
-            keyboardType="email-address"
-            style={{ borderWidth: 1, borderColor: theme.primary, borderRadius: 12, padding: 12 }}
-          />
-          <Pressable
-            onPress={async () => {
-              try {
-                await api(`/catalog/products/${slug}/notify`, undefined, {
-                  method: 'POST',
-                  body: JSON.stringify({ email }),
-                });
-                setMsg('We will write when this piece is in Dublin.');
-                setEmail('');
-              } catch {
-                setMsg('Could not save that email.');
-              }
-            }}
-            style={{ backgroundColor: theme.primary, padding: 14, borderRadius: 999 }}
-          >
-            <Text style={{ color: theme.cream, textAlign: 'center' }}>Notify me</Text>
-          </Pressable>
-        </View>
-      ) : null}
-      {!product.comingSoon && sizes.length ? (
+      {sizes.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {sizes.map((item) => {
             const available = product.variants.some((row) => row.size === item && row.available > 0);
@@ -176,7 +171,7 @@ export default function Pdp() {
                 key={item}
                 label={available ? label : `${label} · sold out`}
                 selected={size === item}
-                disabled={!available}
+                disabled={!available && !product.comingSoon}
                 onPress={() => {
                   setSize(item);
                   const next = product.variants.filter((row) => row.size === item);
@@ -188,7 +183,7 @@ export default function Pdp() {
           })}
         </View>
       ) : null}
-      {!product.comingSoon && colors.length ? (
+      {colors.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {colors.map((item) => {
             const row = product.variants.find((variant) => variant.size === size && variant.color === item);
@@ -198,14 +193,68 @@ export default function Pdp() {
                 key={item}
                 label={available ? item : `${item} · sold out`}
                 selected={color === item}
-                disabled={!available}
+                disabled={!available && !product.comingSoon}
                 onPress={() => setColor(item)}
               />
             );
           })}
         </View>
       ) : null}
-      {!product.comingSoon ? (
+      {product.comingSoon ? (
+        <View style={{ gap: 8 }}>
+          <Text>
+            Pay now to reserve this size. It ships or is ready for collection on the expected date. Notify-me is a queue
+            place only.
+          </Text>
+          <Text>
+            {canPreorder
+              ? `${selected?.available ?? 0} pre-order places left · SKU ${selected?.sku ?? '—'}`
+              : 'This size is fully reserved or not open for pre-order.'}
+          </Text>
+          <Pressable
+            disabled={!canPreorder}
+            onPress={async () => {
+              if (!selected || !canPreorder) return;
+              try {
+                await addToBag(selected.id, 1);
+                setMsg('Reserved as a pre-order.');
+              } catch {
+                setMsg('Could not reserve that pre-order.');
+              }
+            }}
+            style={{ backgroundColor: theme.primary, padding: 14, borderRadius: 999, opacity: canPreorder ? 1 : 0.5 }}
+          >
+            <Text style={{ color: theme.cream, textAlign: 'center' }}>{canPreorder ? 'Pre-order and reserve' : 'Fully reserved'}</Text>
+          </Pressable>
+          <Text>Leave your email for this size. You stay in the queue, with no hold.</Text>
+          <TextInput
+            value={email}
+            onChangeText={setEmail}
+            placeholder="Email"
+            autoCapitalize="none"
+            keyboardType="email-address"
+            style={{ borderWidth: 1, borderColor: theme.primary, borderRadius: 12, padding: 12 }}
+          />
+          <Pressable
+            onPress={async () => {
+              if (!selected) return;
+              try {
+                await api(`/catalog/products/${slug}/notify`, undefined, {
+                  method: 'POST',
+                  body: JSON.stringify({ email, variantId: selected.id }),
+                });
+                setMsg('You are on the queue for this size. That is not a hold.');
+                setEmail('');
+              } catch {
+                setMsg('Could not save that email.');
+              }
+            }}
+            style={{ borderColor: theme.primary, borderWidth: 1, padding: 14, borderRadius: 999 }}
+          >
+            <Text style={{ color: theme.primary, textAlign: 'center' }}>Notify me</Text>
+          </Pressable>
+        </View>
+      ) : (
         <>
           <Text>
             {soldOut ? 'This combination is sold out.' : `${selected?.available ?? 0} in Dublin · SKU ${selected?.sku ?? '—'}`}
@@ -231,10 +280,6 @@ export default function Pdp() {
             <Text style={{ color: theme.cream, textAlign: 'center' }}>{soldOut ? 'Sold out' : 'Add to cart'}</Text>
           </Pressable>
         </>
-      ) : (
-        <Pressable onPress={() => router.push('/size-guide')}>
-          <Text style={{ textDecorationLine: 'underline' }}>Full size guide</Text>
-        </Pressable>
       )}
       <Pressable
         onPress={() =>

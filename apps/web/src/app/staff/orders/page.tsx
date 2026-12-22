@@ -1,10 +1,11 @@
 'use client';
 
-import Link from 'next/link';
+import { useState } from 'react';
 import { useConsoleQuery } from '@/lib/console-query';
 import { ConsoleSection, PageHeader } from '@/components/page-header';
 import { DataTable, IconButton, JobCard, Td } from '@/components/dashboard-ui';
 import { StaffOrderActions } from '@/components/staff-order-actions';
+import { OrderDetailModal } from '@/components/order-detail-modal';
 import { ORDER_STATUS_LABEL } from '@hijabigift/config';
 import { formatEur } from '@hijabigift/utils';
 import { seesAllStaffSales } from '@/lib/rbac';
@@ -34,6 +35,7 @@ export default function StaffOrders() {
     'Could not load till orders',
   );
   const rows = data ?? [];
+  const [openId, setOpenId] = useState('');
 
   return (
     <div>
@@ -41,7 +43,7 @@ export default function StaffOrders() {
         title="Orders"
         description={
           storeWide
-            ? 'Every till sale, from every cashier. Open a ticket to reprint or email the receipt.'
+            ? 'Every till sale, from every cashier. Open a ticket to see the lines, reprint, or email the receipt.'
             : 'Till sales you placed. Open a ticket to see the lines, reprint, or email the receipt.'
         }
       />
@@ -62,17 +64,19 @@ export default function StaffOrders() {
           cards={rows.map((order) => (
             <JobCard
               key={order.id}
-              href={`/staff/orders/${order.id}`}
               title={order.ticket}
               meta={`${new Date(order.createdAt).toLocaleString('en-IE', { hour12: false })} · ${formatEur(order.totalCents)}`}
               actions={
-                <StaffOrderActions
-                  orderId={order.id}
-                  email={order.email}
-                  paymentMethod={order.paymentMethod}
-                  remainingCents={order.totalCents - (order.refundedCents ?? 0)}
-                  onDone={reload}
-                />
+                <div className="flex flex-col items-start gap-2">
+                  <IconButton label="View order" icon="open" onClick={() => setOpenId(order.id)} />
+                  <StaffOrderActions
+                    orderId={order.id}
+                    email={order.email}
+                    paymentMethod={order.paymentMethod}
+                    remainingCents={order.totalCents - (order.refundedCents ?? 0)}
+                    onDone={reload}
+                  />
+                </div>
               }
             >
               <p className="mt-2 text-sm">{order.name}</p>
@@ -87,9 +91,13 @@ export default function StaffOrders() {
           {rows.map((order) => (
             <tr key={order.id} className="hover:bg-ink/5">
               <Td>
-                <Link href={`/staff/orders/${order.id}`} className="font-mono text-xs">
+                <button
+                  type="button"
+                  className="font-mono text-xs underline-offset-2 hover:underline"
+                  onClick={() => setOpenId(order.id)}
+                >
                   {order.ticket}
-                </Link>
+                </button>
               </Td>
               <Td muted>{new Date(order.createdAt).toLocaleString('en-IE', { hour12: false })}</Td>
               {storeWide ? <Td muted>{order.cashierName ?? 'Till'}</Td> : null}
@@ -102,7 +110,7 @@ export default function StaffOrders() {
               <Td muted>{ORDER_STATUS_LABEL[order.status] ?? order.status}</Td>
               <Td nowrap>
                 <div className="flex items-start justify-end gap-0.5">
-                  <IconButton label="View ticket" icon="open" href={`/staff/orders/${order.id}`} />
+                  <IconButton label="View order" icon="open" onClick={() => setOpenId(order.id)} />
                   <StaffOrderActions
                     orderId={order.id}
                     email={order.email}
@@ -116,6 +124,13 @@ export default function StaffOrders() {
           ))}
         </DataTable>
       </ConsoleSection>
+      {openId ? (
+        <OrderDetailModal
+          loadPath={`/staff/orders/${openId}`}
+          printPath={`/staff/orders/${openId}/print`}
+          onClose={() => setOpenId('')}
+        />
+      ) : null}
     </div>
   );
 }

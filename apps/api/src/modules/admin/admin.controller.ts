@@ -273,6 +273,7 @@ export class AdminController {
       meta: dto,
     });
     if (existing.comingSoon && !product.comingSoon && product.published) {
+      await this.orders.allocateWaitingPreorders(product.id);
       await this.catalog.announceRelease(product.id);
     }
     return product;
@@ -443,6 +444,12 @@ export class AdminController {
   @RequirePermissions('orders.pack')
   packSheet(@Param('id') id: string) {
     return this.orders.packSheet(id);
+  }
+
+  @Get('orders/:id')
+  @RequirePermissions('orders.read')
+  orderDetail(@Param('id') id: string) {
+    return this.orders.getAdmin(id);
   }
 
   @Get('refunds')

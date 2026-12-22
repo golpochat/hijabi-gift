@@ -149,7 +149,11 @@ export function MiniCart() {
                     <span className="font-sans tabular-nums">{count}</span>
                     {count === 1 ? ' item' : ' items'}
                   </p>
-                  <p className="mt-1 text-xs text-ink/55">Held for {BRAND.reservationMinutes} minutes.</p>
+                  <p className="mt-1 text-xs text-ink/55">
+                    {items.some((item) => item.preorder)
+                      ? `Pre-order hold for ${BRAND.reservationMinutes} minutes.`
+                      : `Held for ${BRAND.reservationMinutes} minutes.`}
+                  </p>
                 </div>
               </div>
               <button

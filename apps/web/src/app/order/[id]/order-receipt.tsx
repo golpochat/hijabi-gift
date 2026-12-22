@@ -31,6 +31,8 @@ export type TrackedOrder = {
   name: string;
   giftNote?: string | null;
   fulfillment: string;
+  preorder?: boolean;
+  releaseAt?: string | null;
   shippingCounty?: string | null;
   subtotalCents: number;
   discountCents: number;
@@ -171,9 +173,15 @@ export function OrderReceipt({
       headers: { 'Content-Type': 'application/json' },
       body: '{}',
     });
-    const printed = (await res.json()) as { printed?: boolean; error?: string; message?: string };
+    const printed = (await res.json()) as { printed?: boolean; error?: string; message?: string; duplicate?: boolean };
     if (!res.ok) throw new Error(printed.message ?? printed.error ?? 'Print failed.');
-    setPrintNote(printed.printed ? 'Printed on TM-T20III.' : `Not printed${printed.error ? `: ${printed.error}` : '.'}`);
+    setPrintNote(
+      printed.printed
+        ? printed.duplicate
+          ? 'Duplicate copy printed on TM-T20III.'
+          : 'Printed on TM-T20III.'
+        : `Not printed${printed.error ? `: ${printed.error}` : '.'}`,
+    );
   }
 
   useEffect(() => {
@@ -188,11 +196,17 @@ export function OrderReceipt({
       body: '{}',
     })
       .then(async (res) => {
-        const printed = (await res.json()) as { printed?: boolean; error?: string; message?: string };
+        const printed = (await res.json()) as { printed?: boolean; error?: string; message?: string; duplicate?: boolean };
         if (cancelled) return;
         if (!res.ok) throw new Error(printed.message ?? printed.error ?? 'Print failed.');
         sessionStorage.setItem(key, '1');
-        setPrintNote(printed.printed ? 'Printed on TM-T20III.' : `Not printed${printed.error ? `: ${printed.error}` : '.'}`);
+        setPrintNote(
+          printed.printed
+            ? printed.duplicate
+              ? 'Duplicate copy printed on TM-T20III.'
+              : 'Printed on TM-T20III.'
+            : `Not printed${printed.error ? `: ${printed.error}` : '.'}`,
+        );
       })
       .catch((err: unknown) => {
         if (!cancelled) setPrintNote(err instanceof Error ? err.message : 'Print failed.');
@@ -258,7 +272,13 @@ export function OrderReceipt({
             ? `Placed ${placed} for ${order.email}.`
             : `This purchase is on your account (${order.email}).`
           : paid
-            ? `We've confirmed your order for ${order.email}. This page is your receipt and tracker.`
+            ? order.preorder
+              ? `We've confirmed your pre-order for ${order.email}. Your size is reserved${
+                  order.releaseAt
+                    ? ` for ${new Date(order.releaseAt).toLocaleDateString('en-IE', { day: 'numeric', month: 'long', year: 'numeric' })}`
+                    : ''
+                }.`
+              : `We've confirmed your order for ${order.email}. This page is your receipt and tracker.`
             : busy
               ? 'If the card payment succeeded, this page will update in a few seconds.'
               : 'Your cart is still reserved. Complete payment to place the order.'}
@@ -421,7 +441,15 @@ function AccountOrderView({
         <p className="text-sm text-ink/70">If the card payment succeeded, this page will update in a few seconds.</p>
       ) : null}
 
-      <DataTable headers={['Status', 'Placed', 'Channel', 'Fulfilment', 'Email']}>
+      <DataTable
+        headers={['Status', 'Placed', 'Channel', 'Fulfilment', 'Email']}
+        cards={
+          <JobCard title={status} meta={`${placed ?? '—'} · ${channel}`}>
+            <p className="mt-2 text-sm">{collecting ? 'Collection' : `Delivery${county ? ` · ${county}` : ''}`}</p>
+            <p className="mt-1 text-xs text-ink/55">{order.email}</p>
+          </JobCard>
+        }
+      >
         <tr className="hover:bg-ink/5">
           <Td>{status}</Td>
           <Td muted>{placed ?? '—'}</Td>
@@ -463,7 +491,25 @@ function AccountOrderView({
 
       <section>
         <h2 className="mb-3 font-serif text-2xl">Totals</h2>
-        <DataTable headers={['Line', 'Amount']}>
+        <DataTable
+          headers={['Line', 'Amount']}
+          cards={
+            <>
+              <JobCard title="Subtotal" meta={formatEur(order.subtotalCents)} />
+              {order.discountCents > 0 ? (
+                <JobCard
+                  title={order.promo?.code ? `Discount (${order.promo.code})` : 'Discount'}
+                  meta={`−${formatEur(order.discountCents)}`}
+                />
+              ) : null}
+              <JobCard
+                title={collecting ? 'Collection' : 'Delivery'}
+                meta={order.shippingCents === 0 ? 'Free' : formatEur(order.shippingCents)}
+              />
+              <JobCard title={totalIncLabel()} meta={formatEur(order.totalCents)} />
+            </>
+          }
+        >
           <tr className="hover:bg-ink/5">
             <Td muted>Subtotal</Td>
             <Td>{formatEur(order.subtotalCents)}</Td>
@@ -488,7 +534,19 @@ function AccountOrderView({
 
       <section>
         <h2 className="mb-3 font-serif text-2xl">Fulfilment</h2>
-        <DataTable headers={['Field', 'Detail']}>
+        <DataTable
+          headers={['Field', 'Detail']}
+          cards={
+            <>
+              <JobCard title="Method" meta={collecting ? 'Collect in Dublin' : `Ireland delivery${county ? ` · ${county}` : ''}`} />
+              <JobCard title="Address" meta={order.address ? formatIrelandAddress(order.address) : '—'} />
+              <JobCard title="Tracking">
+                <div className="mt-2 text-sm">{order.shipments?.[0]?.trackingNo ? <CourierLine order={order} /> : '—'}</div>
+              </JobCard>
+              {order.giftNote ? <JobCard title="Gift note" meta={order.giftNote} /> : null}
+            </>
+          }
+        >
           <tr className="hover:bg-ink/5">
             <Td muted>Method</Td>
             <Td>{collecting ? 'Collect in Dublin' : `Ireland delivery${county ? ` · ${county}` : ''}`}</Td>

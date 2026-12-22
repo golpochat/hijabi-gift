@@ -1,11 +1,12 @@
 'use client';
 
-import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatEur, scanMatchesVariant, unwrapCatalogList } from '@hijabigift/utils';
 import { isValidEircode, normalizeEircode, totalIncLabel } from '@hijabigift/config';
 import { API, apiErrorMessage, type ProductCard } from '@/lib/api';
 import { catalogPriceLabel, groupVariantsBySize, variantPriceRange } from '@/lib/catalog';
 import { Field, FilterTabs, Modal, PrimaryButton, QtyStepper, SecondaryButton, Select, fieldClass } from '@/components/dashboard-ui';
+import { ScanField } from '@/components/scan-field';
 
 const LAST_ORDER_KEY = 'mf_pos_last_order';
 
@@ -166,9 +167,15 @@ export function PosTill() {
       body: '{}',
     })
       .then(async (res) => {
-        const printed = (await res.json()) as { printed?: boolean; error?: string };
+        const printed = (await res.json()) as { printed?: boolean; error?: string; duplicate?: boolean };
         if (!res.ok) throw new Error(apiErrorMessage(printed, 'Print failed.'));
-        setNotice(printed.printed ? 'Printed on TM-T20III.' : `Not printed${printed.error ? `: ${printed.error}` : '.'}`);
+        setNotice(
+          printed.printed
+            ? printed.duplicate
+              ? 'Duplicate copy printed on TM-T20III.'
+              : 'Printed on TM-T20III.'
+            : `Not printed${printed.error ? `: ${printed.error}` : '.'}`,
+        );
         window.history.replaceState({}, '', window.location.pathname);
       })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Print failed.'))
@@ -249,10 +256,10 @@ export function PosTill() {
     });
   }
 
-  async function onSearch(e: FormEvent) {
-    e.preventDefault();
-    const sku = query.trim();
+  const applyScan = useCallback(async (code: string) => {
+    const sku = code.trim();
     if (!sku) return;
+    setQuery(sku);
     const res = await fetch(`${API}/catalog/products?sku=${encodeURIComponent(sku)}&forSale=1`, { credentials: 'include' });
     const rows = unwrapCatalogList<ProductCard>(await res.json()).items;
     const match = rows
@@ -261,8 +268,9 @@ export function PosTill() {
     if (match) {
       addVariant(match.product, match.variant.sku);
       setQuery('');
+      queueMicrotask(() => skuRef.current?.focus());
     }
-  }
+  }, []);
 
   async function printTicket(orderId: string, cash?: { tenderedCents: number; changeCents: number }) {
     const res = await fetch(`${API}/admin/pos/print/${orderId}`, {
@@ -271,9 +279,15 @@ export function PosTill() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(cash ?? {}),
     });
-    const printed = (await res.json()) as { printed?: boolean; error?: string };
+    const printed = (await res.json()) as { printed?: boolean; error?: string; duplicate?: boolean };
     if (!res.ok) throw new Error(apiErrorMessage(printed, 'Print failed.'));
-    setNotice(printed.printed ? 'Printed on TM-T20III.' : `Not printed${printed.error ? `: ${printed.error}` : '.'}`);
+    setNotice(
+      printed.printed
+        ? printed.duplicate
+          ? 'Duplicate copy printed on TM-T20III.'
+          : 'Printed on TM-T20III.'
+        : `Not printed${printed.error ? `: ${printed.error}` : '.'}`,
+    );
   }
 
   async function charge() {
@@ -361,8 +375,168 @@ export function PosTill() {
     }
   }
 
+  const saleTicket = (
+    <aside className="flex h-full min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-ink/10 bg-white xl:w-[22rem]">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-ink/10 px-4 py-3">
+        <div>
+          <p className="text-[11px] uppercase tracking-wider text-ink/45">Current sale</p>
+          <h2 className="font-serif text-xl">Ticket</h2>
+        </div>
+        <div className="flex items-center gap-2">
+          <p className="text-sm tabular-nums text-ink/60">
+            {itemCount ? `${itemCount} ${itemCount === 1 ? 'item' : 'items'}` : 'Empty'}
+          </p>
+          <SecondaryButton type="button" className="xl:hidden" onClick={() => setSaleOpen(false)} aria-label="Hide sale">
+            Hide
+          </SecondaryButton>
+        </div>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        {basket.length ? (
+          <ul className="divide-y divide-ink/10">
+            {basket.map((line) => (
+              <li key={line.sku} className="flex items-start justify-between gap-3 py-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{line.productTitle}</p>
+                  <p className="text-xs text-ink/55">
+                    {line.size} / {line.color} · {formatEur(line.priceCents)}
+                  </p>
+                  <p className="mt-1 text-sm tabular-nums">{formatEur(line.priceCents * line.quantity)}</p>
+                </div>
+                <QtyStepper
+                  value={line.quantity}
+                  onDecrease={() => setQty(line.sku, line.quantity - 1)}
+                  onIncrease={() => setQty(line.sku, line.quantity + 1)}
+                  decreaseLabel={`Remove one ${line.productTitle}`}
+                  increaseLabel={`Add one ${line.productTitle}`}
+                />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-ink/55">Scan a hang tag or tap a product to start the sale.</p>
+        )}
+        {basket.length ? (
+          <div className="mt-4 space-y-3 border-t border-ink/10 pt-4">
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                className={`min-h-11 rounded-xl border px-3 text-sm ${fulfillment === 'COLLECTION' ? 'border-accent bg-accent/10 text-ink' : 'border-ink/15'}`}
+                onClick={() => setFulfillment('COLLECTION')}
+              >
+                Collect
+              </button>
+              <button
+                type="button"
+                className={`min-h-11 rounded-xl border px-3 text-sm ${fulfillment === 'DELIVERY' ? 'border-accent bg-accent/10 text-ink' : 'border-ink/15'}`}
+                onClick={() => setFulfillment('DELIVERY')}
+              >
+                Deliver
+              </button>
+            </div>
+            {fulfillment === 'DELIVERY' ? (
+              <>
+                <Field label="Address">
+                  <input value={line1} onChange={(e) => setLine1(e.target.value)} className={fieldClass} />
+                </Field>
+                <Field label="Town">
+                  <input value={city} onChange={(e) => setCity(e.target.value)} className={fieldClass} />
+                </Field>
+                <Field label="County">
+                  <Select
+                    value={county}
+                    onChange={setCounty}
+                    options={counties.map((row) => ({ value: row.code, label: row.name }))}
+                    placeholder="County"
+                  />
+                </Field>
+                <Field label="Eircode">
+                  <input value={eircode} onChange={(e) => setEircode(e.target.value)} className={fieldClass} />
+                </Field>
+              </>
+            ) : null}
+            <Field label="Coupon">
+              <input value={promo} onChange={(e) => setPromo(e.target.value)} className={fieldClass} placeholder="Code" />
+            </Field>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                className={`min-h-11 rounded-xl border px-3 text-sm ${payment === 'CASH' ? 'border-accent bg-accent/10 text-ink' : 'border-ink/15'}`}
+                onClick={() => setPayment('CASH')}
+              >
+                Cash
+              </button>
+              <button
+                type="button"
+                className={`min-h-11 rounded-xl border px-3 text-sm ${payment === 'CARD' ? 'border-accent bg-accent/10 text-ink' : 'border-ink/15'}`}
+                onClick={() => setPayment('CARD')}
+              >
+                Card
+              </button>
+            </div>
+            <Field label="Customer">
+              <input value={name} onChange={(e) => setName(e.target.value)} className={fieldClass} />
+            </Field>
+            <Field label="Email receipt">
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={fieldClass} placeholder="Optional" />
+            </Field>
+          </div>
+        ) : null}
+      </div>
+      {basket.length ? (
+        <div className="shrink-0 space-y-3 border-t border-ink/10 bg-surface/60 p-4">
+          <dl className="space-y-1 text-sm">
+            <div className="flex justify-between">
+              <dt>Subtotal</dt>
+              <dd>{formatEur(quote?.subtotalCents ?? totalCents)}</dd>
+            </div>
+            {quote && quote.discountCents > 0 ? (
+              <div className="flex justify-between text-ink/60">
+                <dt>Discount</dt>
+                <dd>−{formatEur(quote.discountCents)}</dd>
+              </div>
+            ) : null}
+            {quote && fulfillment === 'DELIVERY' ? (
+              <div className="flex justify-between text-ink/60">
+                <dt>Delivery</dt>
+                <dd>{quote.needsCounty ? 'Choose county' : formatEur(quote.shippingCents)}</dd>
+              </div>
+            ) : null}
+            <div className="flex justify-between text-base font-medium">
+              <dt>{totalIncLabel()}</dt>
+              <dd className="tabular-nums">{formatEur(totalCents)}</dd>
+            </div>
+          </dl>
+          {payment === 'CASH' ? (
+            <>
+              <Field label="Cash tendered">
+                <input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={tendered}
+                  onChange={(e) => setTendered(e.target.value)}
+                  className={fieldClass}
+                />
+              </Field>
+              <div className="flex items-center justify-between gap-2">
+                <SecondaryButton type="button" disabled={!totalCents} onClick={() => setTendered((totalCents / 100).toFixed(2))}>
+                  Exact
+                </SecondaryButton>
+                <p className="text-sm text-ink/60">Change {changeCents == null || changeCents < 0 ? '—' : formatEur(changeCents)}</p>
+              </div>
+            </>
+          ) : null}
+          <PrimaryButton type="button" className="w-full" disabled={!canCharge} onClick={() => void charge()}>
+            {busy ? 'Working…' : canCharge ? (payment === 'CARD' ? 'Charge card' : 'Charge and print') : chargeHint}
+          </PrimaryButton>
+        </div>
+      ) : null}
+    </aside>
+  );
+
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col gap-3">
+    <div className="relative flex h-full min-h-0 flex-1 flex-col gap-3">
       <div className="flex shrink-0 items-center justify-between gap-3">
         <p className={`min-w-0 truncate text-sm ${error ? 'text-rose-800' : 'text-ink/60'}`}>
           {error || notice || 'Scan a SKU or tap a product'}
@@ -371,9 +545,9 @@ export function PosTill() {
           Reprint
         </SecondaryButton>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 xl:flex-row">
         <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-ink/10 bg-white">
-          <div className="shrink-0 px-3 pt-1">
+          <div className="shrink-0 border-b border-ink/10 px-3 pt-1">
             <FilterTabs
               items={categories.map((item) => ({ id: item.slug, label: item.name }))}
               current={query ? '' : category}
@@ -383,28 +557,29 @@ export function PosTill() {
                 skuRef.current?.focus();
               }}
             />
-            <form onSubmit={onSearch} className="py-3">
-              <input
-                ref={skuRef}
+            <div className="py-3">
+              <ScanField
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className={fieldClass}
+                onChange={setQuery}
+                onScan={(code) => void applyScan(code)}
                 placeholder="Search or scan barcode / SKU"
+                ariaLabel="Search or scan barcode or SKU"
+                inputRef={skuRef}
                 autoFocus
               />
-            </form>
+            </div>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-3 pt-0">
+          <div className="min-h-0 flex-1 overflow-y-auto p-3">
             {products.length ? (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4">
                 {products.map((product) => (
                   <button
                     key={product.id}
                     type="button"
                     onClick={() => setPicking(product)}
-                    className="rounded-xl border border-ink/10 p-2 text-left hover:border-accent"
+                    className="rounded-2xl border border-ink/10 bg-surface/40 p-2 text-left transition-colors hover:border-accent"
                   >
-                    <div className="aspect-[3/4] overflow-hidden rounded-lg bg-ink/5">
+                    <div className="aspect-[3/4] overflow-hidden rounded-xl bg-ink/5">
                       {product.images[0] ? (
                         <img src={product.images[0].url} alt={product.images[0].alt} className="h-full w-full object-cover" />
                       ) : null}
@@ -419,167 +594,30 @@ export function PosTill() {
             )}
           </div>
         </section>
-
-        {saleOpen ? (
-          <aside className="flex max-h-[50%] min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-ink/10 bg-white lg:max-h-none lg:w-80">
-            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-ink/10 px-4 py-3">
-              <div>
-                <h2 className="font-serif text-lg">Sale</h2>
-                <p className="text-xs text-ink/50">
-                  {itemCount ? `${itemCount} ${itemCount === 1 ? 'item' : 'items'} · ${formatEur(totalCents)}` : 'Empty'}
-                </p>
-              </div>
-              <SecondaryButton
-                type="button"
-                onClick={() => setSaleOpen(false)}
-                aria-label="Hide sale"
-              >
-                Hide
-              </SecondaryButton>
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto p-4">
-              {basket.length ? (
-                <ul className="divide-y divide-ink/10">
-                  {basket.map((line) => (
-                    <li key={line.sku} className="flex items-start justify-between gap-2 py-2">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{line.productTitle}</p>
-                        <p className="text-xs text-ink/55">
-                          {line.size} / {line.color} · {formatEur(line.priceCents)}
-                        </p>
-                        <p className="text-sm">{formatEur(line.priceCents * line.quantity)}</p>
-                      </div>
-                      <QtyStepper
-                        value={line.quantity}
-                        onDecrease={() => setQty(line.sku, line.quantity - 1)}
-                        onIncrease={() => setQty(line.sku, line.quantity + 1)}
-                        decreaseLabel={`Remove one ${line.productTitle}`}
-                        increaseLabel={`Add one ${line.productTitle}`}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-sm text-ink/55">Tap a product, then a size.</p>
-              )}
-              {basket.length ? (
-                <div className="mt-3 space-y-3 border-t border-ink/10 pt-3">
-                  <Field label="Collect or deliver">
-                    <Select
-                      value={fulfillment}
-                      onChange={(value) => setFulfillment(value as 'COLLECTION' | 'DELIVERY')}
-                      options={[
-                        { value: 'COLLECTION', label: 'Collect in Dublin' },
-                        { value: 'DELIVERY', label: 'Ireland delivery' },
-                      ]}
-                    />
-                  </Field>
-                  {fulfillment === 'DELIVERY' ? (
-                    <>
-                      <Field label="Address">
-                        <input value={line1} onChange={(e) => setLine1(e.target.value)} className={fieldClass} />
-                      </Field>
-                      <Field label="Town">
-                        <input value={city} onChange={(e) => setCity(e.target.value)} className={fieldClass} />
-                      </Field>
-                      <Field label="County">
-                        <Select
-                          value={county}
-                          onChange={setCounty}
-                          options={counties.map((row) => ({ value: row.code, label: row.name }))}
-                          placeholder="County"
-                        />
-                      </Field>
-                      <Field label="Eircode">
-                        <input value={eircode} onChange={(e) => setEircode(e.target.value)} className={fieldClass} />
-                      </Field>
-                    </>
-                  ) : null}
-                  <Field label="Coupon">
-                    <input value={promo} onChange={(e) => setPromo(e.target.value)} className={fieldClass} placeholder="Code" />
-                  </Field>
-                  <Field label="Pay">
-                    <Select
-                      value={payment}
-                      onChange={(value) => setPayment(value as 'CASH' | 'CARD')}
-                      options={[
-                        { value: 'CASH', label: 'Cash' },
-                        { value: 'CARD', label: 'Card' },
-                      ]}
-                    />
-                  </Field>
-                  <Field label="Customer">
-                    <input value={name} onChange={(e) => setName(e.target.value)} className={fieldClass} />
-                  </Field>
-                  <Field label="Email receipt">
-                    <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={fieldClass} placeholder="Optional" />
-                  </Field>
-                </div>
-              ) : null}
-            </div>
-            {basket.length ? (
-              <div className="shrink-0 space-y-3 border-t border-ink/10 p-4">
-                <dl className="space-y-1 text-sm">
-                  <div className="flex justify-between">
-                    <dt>Subtotal</dt>
-                    <dd>{formatEur(quote?.subtotalCents ?? totalCents)}</dd>
-                  </div>
-                  {quote && quote.discountCents > 0 ? (
-                    <div className="flex justify-between text-ink/60">
-                      <dt>Discount</dt>
-                      <dd>−{formatEur(quote.discountCents)}</dd>
-                    </div>
-                  ) : null}
-                  {quote && fulfillment === 'DELIVERY' ? (
-                    <div className="flex justify-between text-ink/60">
-                      <dt>Delivery</dt>
-                      <dd>{quote.needsCounty ? 'Choose county' : formatEur(quote.shippingCents)}</dd>
-                    </div>
-                  ) : null}
-                  <div className="flex justify-between font-medium">
-                    <dt>{totalIncLabel()}</dt>
-                    <dd>{formatEur(totalCents)}</dd>
-                  </div>
-                </dl>
-                {payment === 'CASH' ? (
-                  <>
-                    <Field label="Cash tendered">
-                      <input
-                        type="number"
-                        min={0}
-                        step="0.01"
-                        value={tendered}
-                        onChange={(e) => setTendered(e.target.value)}
-                        className={fieldClass}
-                      />
-                    </Field>
-                    <div className="flex items-center justify-between gap-2">
-                      <SecondaryButton type="button" disabled={!totalCents} onClick={() => setTendered((totalCents / 100).toFixed(2))}>
-                        Exact
-                      </SecondaryButton>
-                      <p className="text-sm text-ink/60">Change {changeCents == null || changeCents < 0 ? '—' : formatEur(changeCents)}</p>
-                    </div>
-                  </>
-                ) : null}
-                <PrimaryButton type="button" className="w-full" disabled={!canCharge} onClick={() => void charge()}>
-                  {busy ? 'Working…' : canCharge ? (payment === 'CARD' ? 'Charge card' : 'Charge and print') : chargeHint}
-                </PrimaryButton>
-              </div>
-            ) : null}
-          </aside>
-        ) : itemCount ? (
-          <aside className="flex w-full shrink-0 flex-col gap-2 self-start rounded-2xl border border-ink/10 bg-white p-3 lg:w-44">
-            <p className="text-[10px] uppercase tracking-widest text-ink/45">Sale</p>
+        <div
+          className={
+            saleOpen
+              ? 'absolute inset-0 z-20 flex min-h-0 xl:static xl:z-auto'
+              : 'hidden min-h-0 xl:flex'
+          }
+        >
+          {saleTicket}
+        </div>
+      </div>
+      {itemCount && !saleOpen ? (
+        <div className="flex shrink-0 items-center justify-between gap-3 rounded-2xl border border-ink/10 bg-white px-4 py-3 xl:hidden">
+          <div>
+            <p className="text-[11px] uppercase tracking-wider text-ink/45">Sale</p>
             <p className="font-serif text-2xl tabular-nums">{formatEur(totalCents)}</p>
             <p className="text-xs text-ink/55">
               {itemCount} {itemCount === 1 ? 'item' : 'items'}
             </p>
-            <SecondaryButton type="button" className="w-full" onClick={() => setSaleOpen(true)}>
-              Open
-            </SecondaryButton>
-          </aside>
-        ) : null}
-      </div>
+          </div>
+          <PrimaryButton type="button" onClick={() => setSaleOpen(true)}>
+            Open ticket
+          </PrimaryButton>
+        </div>
+      ) : null}
       {picking ? (
         <Modal title={picking.title} onClose={() => setPicking(null)}>
           <PosVariantPicker product={picking} onPick={(sku) => addVariant(picking, sku)} />

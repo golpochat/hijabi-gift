@@ -7,6 +7,7 @@ import { DataTable, Field, FilterTabs, IconButton, JobCard, Modal, PrimaryButton
 import { useSession } from '@/components/session-provider';
 import { hasPerm } from '@/lib/rbac';
 import { scanMatchesVariant } from '@hijabigift/utils';
+import { ScanField } from '@/components/scan-field';
 
 type Level = {
   id: string;
@@ -192,10 +193,6 @@ export function InventoryLedger({
     queueMicrotask(() => scanRef.current?.focus());
   }
 
-  function onScan(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    applySku(query);
-  }
 
   async function onAdjust(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -294,20 +291,20 @@ export function InventoryLedger({
       {notice ? <p className="mb-4 text-sm text-moss">{notice}</p> : null}
 
       <ConsoleSection loading={loading} error={loadError} onRetry={reload}>
-      <form onSubmit={onScan} className="mb-4">
-        <input
-          ref={scanRef}
+      <div className="mb-4">
+        <ScanField
           value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
+          onChange={(value) => {
+            setQuery(value);
             setHighlighted('');
           }}
-          className={fieldClass}
+          onScan={applySku}
           placeholder="Search or scan barcode / SKU"
+          ariaLabel="Search or scan barcode or SKU"
+          inputRef={scanRef}
           autoFocus
-          aria-label="Search or scan barcode or SKU"
         />
-      </form>
+      </div>
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <FilterTabs

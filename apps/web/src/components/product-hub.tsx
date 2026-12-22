@@ -1,7 +1,7 @@
 'use client';
 
 import { availableStock, formatEur } from '@hijabigift/utils';
-import { DataTable, IconButton, Modal, RowActions, Td } from '@/components/dashboard-ui';
+import { DataTable, IconButton, JobCard, Modal, RowActions, Td } from '@/components/dashboard-ui';
 import type { AdminProduct } from '@/components/product-editor';
 
 export function ProductHub({
@@ -45,7 +45,22 @@ export function ProductHub({
         </RowActions>
       </div>
       {product.variants.length ? (
-        <DataTable headers={['SKU', 'Size / colour', 'Price', 'Free stock']}>
+        <DataTable
+          headers={['SKU', 'Size / colour', 'Price', 'Free stock']}
+          cards={product.variants.map((row) => {
+            const free = (row.inventory ?? []).reduce((sum, level) => sum + availableStock(level.onHand, level.reserved), 0);
+            return (
+              <JobCard
+                key={row.id}
+                title={`${row.size} / ${row.color}`}
+                meta={`${formatEur(row.priceCents)} · ${free} free`}
+              >
+                <p className="mt-2 font-mono text-xs text-ink/55">{row.sku}</p>
+                {row.active ? null : <p className="mt-1 text-xs text-ink/45">Off</p>}
+              </JobCard>
+            );
+          })}
+        >
           {product.variants.map((row) => {
             const free = (row.inventory ?? []).reduce((sum, level) => sum + availableStock(level.onHand, level.reserved), 0);
             return (

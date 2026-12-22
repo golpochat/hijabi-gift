@@ -3,6 +3,7 @@ import { Prisma, ReviewStatus } from '../../../generated/prisma';
 import { PrismaService } from '../../prisma/prisma.service';
 import { availableStock } from '@hijabigift/utils';
 import { MailService } from '../../common/mail.service';
+import { PreorderService } from '../inventory/preorder.service';
 
 const DEFAULT_LIMIT = 24;
 const MAX_LIMIT = 48;
@@ -27,6 +28,7 @@ export class CatalogService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(MailService) private readonly mail: MailService,
+    @Inject(PreorderService) private readonly preorder: PreorderService,
   ) {}
 
   categories() {
@@ -146,22 +148,43 @@ export class CatalogService {
       },
     });
     if (!product) throw new NotFoundException();
-    return this.toDto(product);
+    const dto = this.toDto(product);
+    if (!product.comingSoon) return dto;
+    dto.variants = await Promise.all(
+      dto.variants.map(async (variant) => {
+        const snap = await this.preorder.snapshot(variant.id);
+        return { ...variant, available: snap.available, preorderLimit: snap.variant.preorderLimit };
+      }),
+    );
+    return dto;
   }
 
-  async notify(slug: string, email: string) {
+  async notify(slug: string, email: string, variantId: string) {
     const product = await this.prisma.product.findFirst({
       where: { slug, published: true, comingSoon: true },
       select: { id: true, title: true, slug: true },
     });
     if (!product) throw new NotFoundException();
-    const normalised = email.trim().toLowerCase();
-    await this.prisma.productNotify.upsert({
-      where: { productId_email: { productId: product.id, email: normalised } },
-      create: { productId: product.id, email: normalised },
-      update: {},
+    const variant = await this.prisma.productVariant.findFirst({
+      where: { id: variantId, productId: product.id, active: true },
     });
-    await this.mail.sendComingSoonWatch(normalised, product.title, product.slug);
+    if (!variant) throw new BadRequestException('Choose a size and colour.');
+    const normalised = email.trim().toLowerCase();
+    const existing = await this.prisma.productNotify.findFirst({
+      where: { productId: product.id, email: normalised, variantId: variant.id },
+    });
+    if (!existing) {
+      await this.prisma.productNotify.create({
+        data: {
+          productId: product.id,
+          variantId: variant.id,
+          email: normalised,
+          size: variant.size,
+          color: variant.color,
+        },
+      });
+    }
+    await this.mail.sendComingSoonWatch(normalised, product.title, product.slug, `${variant.size} / ${variant.color}`);
     return { ok: true };
   }
 
@@ -211,6 +234,7 @@ export class CatalogService {
       fabric: string | null;
       priceCents: number;
       compareAtCents: number | null;
+      preorderLimit: number;
       inventory: { onHand: number; reserved: number }[];
     }[];
     reviews?: { rating: number; body: string; user: { name: string }; createdAt?: Date }[];
@@ -254,6 +278,7 @@ export class CatalogService {
           fabric: v.fabric,
           priceCents: v.priceCents,
           compareAtCents: v.compareAtCents,
+          preorderLimit: v.preorderLimit,
           available: availableStock(onHand, reserved),
         };
       }),

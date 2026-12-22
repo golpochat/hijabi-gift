@@ -111,9 +111,9 @@ export class PosController {
   @Post('admin/pos/print/:orderId')
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @RequirePermissions('pos.sale')
-  print(@Param('orderId') orderId: string, @Body() body: unknown) {
+  print(@Param('orderId') orderId: string, @Body() body: unknown, @CurrentUser() user: { sub: string }) {
     const cash = posPrintSchema.parse(body ?? {});
-    return this.square.printReceipt(orderId, cash);
+    return this.square.printReceipt(orderId, cash, user.sub);
   }
 
   @Get('admin/pos/devices')

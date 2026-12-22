@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import { API, apiErrorMessage } from '@/lib/api';
-import { DataTable, Field, IconButton, Modal, PrimaryButton, RowActions, SecondaryButton, Td, fieldClass } from '@/components/dashboard-ui';
+import { DataTable, Field, IconButton, JobCard, Modal, PrimaryButton, RowActions, SecondaryButton, Td, fieldClass } from '@/components/dashboard-ui';
 import { PasswordField } from '@/components/password-field';
 import { refreshSession } from '@/components/session-provider';
 
@@ -101,7 +101,39 @@ export function MfaPanel({ enabled, locked }: { enabled: boolean; locked: boolea
           {notice}
         </p>
       ) : null}
-      <DataTable headers={['Setting', 'Status', 'Action']}>
+      <DataTable
+        headers={['Setting', 'Status', 'Action']}
+        cards={
+          <JobCard
+            title="Authenticator"
+            meta={enabled ? (locked ? 'On · required' : 'On') : 'Off'}
+            actions={
+              <RowActions>
+                {!enabled ? (
+                  <IconButton
+                    label="Set up authenticator"
+                    icon="plus"
+                    disabled={busy}
+                    onClick={() => void startSetup()}
+                  />
+                ) : locked ? null : (
+                  <IconButton
+                    label="Turn off authenticator"
+                    icon="trash"
+                    tone="danger"
+                    onClick={() => {
+                      setError('');
+                      setCode('');
+                      setPassword('');
+                      setDisableOpen(true);
+                    }}
+                  />
+                )}
+              </RowActions>
+            }
+          />
+        }
+      >
         <tr className="hover:bg-ink/5">
           <Td>Authenticator</Td>
           <Td muted>{enabled ? (locked ? 'On · required' : 'On') : 'Off'}</Td>

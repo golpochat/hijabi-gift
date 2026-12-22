@@ -4,7 +4,7 @@ import { FormEvent, useState } from 'react';
 import { API, apiErrorMessage } from '@/lib/api';
 import { useConsoleQuery } from '@/lib/console-query';
 import { ConsoleSection, PageHeader } from '@/components/page-header';
-import { DataTable, Field, IconButton, Modal, PrimaryButton, RowActions, SecondaryButton, Select, Td, Toggle, fieldClass } from '@/components/dashboard-ui';
+import { DataTable, Field, IconButton, JobCard, Modal, PrimaryButton, RowActions, SecondaryButton, Select, Td, Toggle, fieldClass } from '@/components/dashboard-ui';
 import { hasPerm } from '@/lib/rbac';
 import { useSession } from '@/components/session-provider';
 
@@ -116,7 +116,31 @@ export default function AdminLocations() {
         emptyTitle="No locations"
         emptyBody="Add a stock room before you transfer inventory."
       >
-        <DataTable headers={['Code', 'Name', 'Type', 'Active', 'Action']}>
+        <DataTable
+          headers={['Code', 'Name', 'Type', 'Active', 'Action']}
+          cards={rows.map((l) => (
+            <JobCard
+              key={l.id}
+              title={l.name}
+              meta={`${l.code} · ${TYPES.find((t) => t.value === l.type)?.label ?? l.type}`}
+              actions={
+                canWrite ? (
+                  <div className="flex items-center justify-between gap-3">
+                    <Toggle
+                      checked={l.active}
+                      onChange={(next) => void setActive(l, next)}
+                      label={l.active ? 'Deactivate location' : 'Activate location'}
+                      showLabel={false}
+                    />
+                    <IconButton label="Edit location" icon="edit" onClick={() => { setFormError(''); setEditing(l); }} />
+                  </div>
+                ) : null
+              }
+            >
+              {l.address ? <p className="mt-2 text-sm text-ink/55">{l.address}</p> : null}
+            </JobCard>
+          ))}
+        >
           {rows.map((l) => (
             <tr key={l.id} className="hover:bg-ink/5">
               <Td>{l.code}</Td>

@@ -11,6 +11,7 @@ import { Prisma, ReviewStatus } from '../../../generated/prisma';
 import Stripe from 'stripe';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StockService } from '../inventory/stock.service';
+import { PreorderService } from '../inventory/preorder.service';
 import { MailService } from '../../common/mail.service';
 import { splitVatInclusive } from '@hijabigift/utils';
 import type { CheckoutInput } from '@hijabigift/validation';
@@ -44,9 +45,17 @@ export class OrdersService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(StockService) private readonly stock: StockService,
+    @Inject(PreorderService) private readonly preorder: PreorderService,
     @Inject(MailService) private readonly mail: MailService,
     @Inject(CommerceService) private readonly commerce: CommerceService,
   ) {}
+
+  async allocateWaitingPreorders(productId: string) {
+    const variants = await this.prisma.productVariant.findMany({ where: { productId }, select: { id: true } });
+    for (const variant of variants) {
+      await this.preorder.allocateWaiting(variant.id);
+    }
+  }
 
   async checkout(input: CheckoutInput, userId?: string, channel: SalesChannel = SalesChannel.WEB) {
     const cart = await this.prisma.cart.findUnique({
@@ -54,9 +63,17 @@ export class OrdersService {
       include: { items: { include: { variant: { include: { product: true } } } } },
     });
     if (!cart || cart.items.length === 0) throw new BadRequestException('Cart is empty');
-    if (cart.items.some((item) => !item.variant.active || !item.variant.product.published || item.variant.product.comingSoon)) {
+    if (cart.items.some((item) => !item.variant.active || !item.variant.product.published)) {
       throw new BadRequestException('A piece in your cart is no longer available to buy.');
     }
+    const preorderItems = cart.items.filter((item) => item.variant.product.comingSoon);
+    if (preorderItems.length && preorderItems.length !== cart.items.length) {
+      throw new BadRequestException('Pre-order pieces need their own bag.');
+    }
+    if (preorderItems.some((item) => item.variant.preorderLimit < 1)) {
+      throw new BadRequestException('A coming-soon piece in your cart is not open for pre-order.');
+    }
+    const isPreorder = preorderItems.length > 0;
     if (channel === SalesChannel.WEB) {
       const ownerOk = Boolean(userId && cart.userId === userId);
       const sessionOk = Boolean(input.sessionKey && cart.sessionKey && input.sessionKey === cart.sessionKey);
@@ -103,6 +120,14 @@ export class OrdersService {
         paymentMethod,
         shippingCounty: priced.shippingCounty,
         returnPolicyAck: input.returnPolicyAck === true,
+        preorder: isPreorder,
+        preorderStocked: !isPreorder,
+        releaseAt: isPreorder
+          ? preorderItems
+              .map((item) => item.variant.product.releaseAt)
+              .filter((value): value is Date => Boolean(value))
+              .sort((a, b) => a.getTime() - b.getTime())[0] ?? null
+          : null,
         subtotalCents: priced.subtotalCents,
         discountCents: priced.discountCents,
         shippingCents: priced.shippingCents,
@@ -182,7 +207,14 @@ export class OrdersService {
           return tx.order.findUniqueOrThrow({ where: { id: order.id }, include: receiptInclude });
         }
 
+        const cartItems = order.cart?.items ?? [];
+        let stocked = true;
         for (const item of order.items) {
+          const held = cartItems.find((row) => row.variantId === item.variantId);
+          if (order.preorder && held && !held.reserved) {
+            stocked = false;
+            continue;
+          }
           await this.stock.commit(
             {
               variantId: item.variantId,
@@ -192,6 +224,9 @@ export class OrdersService {
             },
             tx,
           );
+        }
+        if (order.preorder) {
+          await tx.order.update({ where: { id: order.id }, data: { preorderStocked: stocked } });
         }
         if (order.cartId) {
           await tx.cartItem.deleteMany({ where: { cartId: order.cartId } });
@@ -220,6 +255,11 @@ export class OrdersService {
         });
       });
       if (notify) {
+        if (paid.preorder && !paid.preorderStocked) {
+          for (const item of paid.items) {
+            await this.preorder.allocateWaiting(item.variantId);
+          }
+        }
         try {
           await this.mail.sendOrderPaid(paid);
         } catch (err) {
@@ -327,6 +367,68 @@ export class OrdersService {
     });
   }
 
+  async getAdmin(orderId: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: {
+        items: true,
+        address: true,
+        shipments: true,
+        refunds: true,
+        posSale: true,
+        promo: { select: { code: true } },
+      },
+    });
+    if (!order) throw new NotFoundException('Order not found');
+    const cashierId = cashierIdFromRaw(order.posSale?.raw);
+    const cashier = cashierId
+      ? await this.prisma.user.findUnique({ where: { id: cashierId }, select: { name: true, email: true } })
+      : null;
+    return {
+      id: order.id,
+      ticket: order.channel === SalesChannel.POS ? order.id.replace(/-/g, '').slice(0, 8).toUpperCase() : null,
+      channel: order.channel,
+      status: order.status,
+      createdAt: order.createdAt,
+      name: order.name,
+      email: order.email,
+      phone: order.phone,
+      fulfillment: order.fulfillment,
+      paymentMethod: order.paymentMethod,
+      shippingCounty: order.shippingCounty,
+      giftNote: order.giftNote,
+      promoCode: order.promo?.code ?? null,
+      subtotalCents: order.subtotalCents,
+      discountCents: order.discountCents,
+      shippingCents: order.shippingCents,
+      taxCents: order.taxCents,
+      totalCents: order.totalCents,
+      refundedCents: order.refunds.reduce((sum, row) => sum + row.amountCents, 0),
+      cashierName: cashier?.name ?? null,
+      address: order.address
+        ? {
+            line1: order.address.line1,
+            line2: order.address.line2,
+            city: order.address.city,
+            county: order.address.county,
+            eircode: order.address.eircode,
+          }
+        : null,
+      shipments: order.shipments.map((row) => ({
+        carrier: row.carrier,
+        trackingNo: row.trackingNo,
+      })),
+      items: order.items.map((item) => ({
+        title: item.title,
+        sku: item.sku,
+        size: item.size,
+        color: item.color,
+        quantity: item.quantity,
+        unitPriceCents: item.unitPriceCents,
+      })),
+    };
+  }
+
   async packSheet(orderId: string) {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
@@ -380,6 +482,14 @@ export class OrdersService {
     if (!current) throw new NotFoundException();
     if (!canTransitionOrder(current.fulfillment, current.status, status)) {
       throw new BadRequestException('That status is not the next step for this order');
+    }
+    if (current.preorder && status === OrderStatus.PACKING) {
+      if (!current.preorderStocked) {
+        throw new BadRequestException('This pre-order is waiting for stock before it can be packed.');
+      }
+      if (current.releaseAt && current.releaseAt.getTime() > Date.now()) {
+        throw new BadRequestException('This pre-order is held until the release date.');
+      }
     }
     if (status === OrderStatus.SHIPPED && !extras?.trackingNo?.trim()) {
       throw new BadRequestException('Add a tracking number before marking shipped');
@@ -577,7 +687,7 @@ export class OrdersService {
     await this.prisma.refund.create({ data: { orderId, amountCents, reason, providerRef } });
 
     const restock =
-      opts?.restock === false
+      opts?.restock === false || (order.preorder && !order.preorderStocked)
         ? false
         : refundedTotal >= order.totalCents && shouldRestockOnRefund(order.status, order.fulfillment);
     if (restock) {
@@ -588,6 +698,7 @@ export class OrdersService {
           refId: orderId,
           note: `Refund ${orderId}`,
         });
+        await this.preorder.allocateWaiting(item.variantId);
       }
     }
 

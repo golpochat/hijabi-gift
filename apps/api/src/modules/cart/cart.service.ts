@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundEx
 import { SalesChannel } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StockService } from '../inventory/stock.service';
+import { PreorderService } from '../inventory/preorder.service';
 import { BRAND } from '@hijabigift/config';
 import { availableStock } from '@hijabigift/utils';
 
@@ -25,6 +26,7 @@ export class CartService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(StockService) private readonly stock: StockService,
+    @Inject(PreorderService) private readonly preorder: PreorderService,
   ) {}
 
   async getOrCreate(opts: {
@@ -41,7 +43,7 @@ export class CartService {
       });
       if (existing) {
         await this.assertAccess(existing, { ...opts, internal: opts.internal || opts.channel === SalesChannel.WHATSAPP });
-        return this.toDto(existing);
+        return await this.toDto(existing);
       }
     }
     if (opts.sessionKey) {
@@ -50,7 +52,7 @@ export class CartService {
         include: CART_INCLUDE,
         orderBy: { updatedAt: 'desc' },
       });
-      if (bySession) return this.toDto(bySession);
+      if (bySession) return await this.toDto(bySession);
     }
     const cart = await this.prisma.cart.create({
       data: {
@@ -61,7 +63,7 @@ export class CartService {
       },
       include: CART_INCLUDE,
     });
-    return this.toDto(cart);
+    return await this.toDto(cart);
   }
 
   async add(
@@ -74,23 +76,19 @@ export class CartService {
     const cart = await this.prisma.cart.findUnique({ where: { id: cartId } });
     if (!cart) throw new NotFoundException('Cart not found');
     this.assertAccess(cart, { ...access, channel });
-    await this.assertSellable(variantId);
+    const sellable = await this.assertSellable(variantId);
+    await this.assertCartMix(cartId, sellable.preorder);
     const existing = await this.prisma.cartItem.findFirst({ where: { cartId, variantId } });
     const nextQty = (existing?.quantity ?? 0) + quantity;
-    await this.stock.reserve({
-      variantId,
-      quantity,
-      channel,
-      refId: cartId,
-    });
+    const hold = await this.hold(variantId, quantity, channel, cartId, sellable.preorder);
     if (existing) {
       await this.prisma.cartItem.update({
         where: { id: existing.id },
-        data: { quantity: nextQty, reserved: true },
+        data: { quantity: nextQty, reserved: hold.reserved, preorder: sellable.preorder },
       });
     } else {
       await this.prisma.cartItem.create({
-        data: { cartId, variantId, quantity, reserved: true },
+        data: { cartId, variantId, quantity, reserved: hold.reserved, preorder: sellable.preorder },
       });
     }
     await this.prisma.cart.update({
@@ -114,17 +112,26 @@ export class CartService {
     if (!item) throw new NotFoundException();
     if (quantity < 1) return this.remove(cartId, itemId, channel, access);
     const delta = quantity - item.quantity;
-    if (delta > 0 || !item.reserved) await this.assertSellable(item.variantId);
-    if (!item.reserved) {
-      await this.stock.reserve({ variantId: item.variantId, quantity, channel, refId: cartId });
+    const expired = Boolean(cart.expiresAt && cart.expiresAt.getTime() < Date.now());
+    const sellable = delta > 0 || !item.reserved || expired ? await this.assertSellable(item.variantId) : { preorder: item.preorder };
+    let reserved = item.reserved;
+    if (item.preorder && !item.reserved) {
+      const need = expired ? quantity : Math.max(0, delta);
+      if (need > 0) {
+        const hold = await this.hold(item.variantId, need, channel, cartId, true);
+        reserved = hold.reserved;
+      }
+    } else if (!item.reserved) {
+      const hold = await this.hold(item.variantId, quantity, channel, cartId, sellable.preorder || item.preorder);
+      reserved = hold.reserved;
     } else if (delta > 0) {
-      await this.stock.reserve({ variantId: item.variantId, quantity: delta, channel, refId: cartId });
-    } else if (delta < 0) {
+      await this.hold(item.variantId, delta, channel, cartId, item.preorder);
+    } else if (delta < 0 && item.reserved) {
       await this.stock.release({ variantId: item.variantId, quantity: -delta, channel, refId: cartId });
     }
     await this.prisma.cartItem.update({
       where: { id: item.id },
-      data: { quantity, reserved: true },
+      data: { quantity, reserved, preorder: item.preorder },
     });
     await this.prisma.cart.update({
       where: { id: cartId },
@@ -188,7 +195,7 @@ export class CartService {
     throw new ForbiddenException('Cart does not belong to this session');
   }
 
-  private toDto(cart: {
+  private async toDto(cart: {
     id: string;
     channel: SalesChannel;
     expiresAt: Date | null;
@@ -197,36 +204,41 @@ export class CartService {
       quantity: number;
       variantId: string;
       reserved: boolean;
+      preorder: boolean;
       variant: {
         sku: string;
         size: string;
         color: string;
         priceCents: number;
         inventory: { onHand: number; reserved: number }[];
-        product: { title: string; images: { url: string; alt: string }[] };
+        product: { title: string; comingSoon: boolean; images: { url: string; alt: string }[] };
       };
     }[];
   }) {
-    const items = cart.items.map((i) => {
-      const image = i.variant.product.images[0];
-      const onHand = i.variant.inventory.reduce((sum, row) => sum + row.onHand, 0);
-      const reservedStock = i.variant.inventory.reduce((sum, row) => sum + row.reserved, 0);
-      const free = availableStock(onHand, reservedStock);
-      return {
-        id: i.id,
-        variantId: i.variantId,
-        sku: i.variant.sku,
-        title: i.variant.product.title,
-        size: i.variant.size,
-        color: i.variant.color,
-        quantity: i.quantity,
-        unitPriceCents: i.variant.priceCents,
-        imageUrl: image?.url ?? null,
-        imageAlt: image?.alt ?? i.variant.product.title,
-        reserved: i.reserved,
-        available: free + (i.reserved ? i.quantity : 0),
-      };
-    });
+    const items = await Promise.all(
+      cart.items.map(async (i) => {
+        const image = i.variant.product.images[0];
+        const onHand = i.variant.inventory.reduce((sum, row) => sum + row.onHand, 0);
+        const reservedStock = i.variant.inventory.reduce((sum, row) => sum + row.reserved, 0);
+        const free = availableStock(onHand, reservedStock);
+        const snap = i.preorder ? await this.preorder.snapshot(i.variantId) : null;
+        return {
+          id: i.id,
+          variantId: i.variantId,
+          sku: i.variant.sku,
+          title: i.variant.product.title,
+          size: i.variant.size,
+          color: i.variant.color,
+          quantity: i.quantity,
+          unitPriceCents: i.variant.priceCents,
+          imageUrl: image?.url ?? null,
+          imageAlt: image?.alt ?? i.variant.product.title,
+          reserved: i.reserved,
+          preorder: i.preorder,
+          available: snap ? snap.available + i.quantity : free + (i.reserved ? i.quantity : 0),
+        };
+      }),
+    );
     return {
       id: cart.id,
       channel: cart.channel.toLowerCase(),
@@ -245,7 +257,42 @@ export class CartService {
       throw new BadRequestException('That piece is not available.');
     }
     if (variant.product.comingSoon) {
-      throw new BadRequestException('That piece is coming soon. Leave your email on the product page.');
+      if (variant.preorderLimit < 1) {
+        throw new BadRequestException('That piece is coming soon. Leave your email on the product page.');
+      }
+      return { preorder: true };
     }
+    return { preorder: false };
+  }
+
+  private async assertCartMix(cartId: string, preorder: boolean) {
+    const other = await this.prisma.cartItem.findFirst({
+      where: { cartId, preorder: !preorder },
+    });
+    if (other) {
+      throw new BadRequestException('Pre-order pieces need their own bag. Finish or clear the current cart first.');
+    }
+  }
+
+  private async hold(
+    variantId: string,
+    quantity: number,
+    channel: SalesChannel,
+    cartId: string,
+    preorder: boolean,
+  ) {
+    if (!preorder) {
+      await this.stock.reserve({ variantId, quantity, channel, refId: cartId });
+      return { reserved: true };
+    }
+    const snap = await this.preorder.snapshot(variantId);
+    if (snap.available < quantity) {
+      throw new BadRequestException('That pre-order size is fully reserved.');
+    }
+    if (snap.onHand > 0) {
+      await this.stock.reserve({ variantId, quantity, channel, refId: cartId });
+      return { reserved: true };
+    }
+    return { reserved: false };
   }
 }

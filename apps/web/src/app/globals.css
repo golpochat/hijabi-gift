@@ -36,6 +36,35 @@ a {
   scrollbar-color: rgb(var(--mf-accent) / 0.35) transparent;
 }
 
+.scan-camera {
+  display: block;
+  width: 100%;
+  max-height: 16rem;
+  object-fit: cover;
+  background: #2e184a;
+}
+
+.pdp-zoom-stage {
+  cursor: zoom-in;
+  touch-action: pan-y;
+}
+
+.pdp-zoom-image {
+  transform-origin: var(--pdp-zoom-x, 50%) var(--pdp-zoom-y, 50%);
+  transition: transform 140ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pdp-zoom-stage:hover .pdp-zoom-image,
+  .pdp-zoom-stage:focus-visible .pdp-zoom-image {
+    transform: scale(1.85);
+  }
+}
+
+.pdp-lightbox {
+  touch-action: pan-y;
+}
+
 @media print {
   .label-card {
     break-inside: avoid;

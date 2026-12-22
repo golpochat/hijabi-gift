@@ -10,6 +10,7 @@ import {
   DataTable,
   Field,
   FilterTabs,
+  JobCard,
   PrimaryButton,
   SecondaryButton,
   Select,
@@ -324,7 +325,55 @@ export function NewPurchaseOrder({
                     : 'Nothing below reorder for this mill. Switch to All SKUs to order anyway.'}
                 </p>
               ) : (
-                <DataTable headers={['SKU', 'On hand', 'Inbound', 'MOQ', 'Cost', 'Qty']}>
+                <DataTable
+                  headers={['SKU', 'On hand', 'Inbound', 'MOQ', 'Cost', 'Qty']}
+                  cards={visible.map((row) => (
+                    <JobCard
+                      key={row.variantId}
+                      title={row.productTitle}
+                      meta={`${row.sku} · ${row.size} / ${row.color}`}
+                    >
+                      <p className="mt-2 text-sm text-ink/55">
+                        {formatUnits(row.onHand)} on hand · {formatUnits(row.inbound)} inbound · MOQ {formatUnits(row.moq)}
+                      </p>
+                      {row.needsRestock ? <p className="mt-1 text-xs text-red-700">Below reorder</p> : null}
+                      <label className="mt-3 block text-xs uppercase tracking-wider text-ink/55">
+                        Factory cost
+                        <input
+                          className={`${fieldClass} mt-1.5`}
+                          inputMode="decimal"
+                          min={0}
+                          step="0.01"
+                          type="number"
+                          value={cost[row.variantId] ?? ''}
+                          onChange={(e) => setCost((prev) => ({ ...prev, [row.variantId]: e.target.value }))}
+                          aria-label={`Factory cost for ${row.sku}`}
+                        />
+                      </label>
+                      <label className="mt-3 block text-xs uppercase tracking-wider text-ink/55">
+                        Quantity
+                        <input
+                          className={`${fieldClass} mt-1.5`}
+                          inputMode="numeric"
+                          min={0}
+                          type="number"
+                          value={qty[row.variantId] ?? ''}
+                          onChange={(e) => setQty((prev) => ({ ...prev, [row.variantId]: e.target.value }))}
+                          aria-label={`Quantity for ${row.sku}`}
+                        />
+                      </label>
+                      {row.suggestedQty > 0 ? (
+                        <button
+                          type="button"
+                          className="mt-2 text-xs text-accent hover:underline"
+                          onClick={() => setQty((prev) => ({ ...prev, [row.variantId]: String(row.suggestedQty) }))}
+                        >
+                          Suggest {formatUnits(row.suggestedQty)}
+                        </button>
+                      ) : null}
+                    </JobCard>
+                  ))}
+                >
                   {visible.map((row) => (
                     <tr key={row.variantId} className="hover:bg-ink/5">
                       <Td>

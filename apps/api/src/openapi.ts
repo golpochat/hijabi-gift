@@ -138,7 +138,7 @@ export const openapiSpec = {
     '/catalog/products/{slug}/notify': {
       post: {
         tags: ['Catalog'],
-        summary: 'Notify when a coming-soon product is ready',
+        summary: 'Join the coming-soon queue for a size and colour',
         parameters: [{ name: 'slug', in: 'path', required: true, schema: { type: 'string' } }],
         responses: { '200': { description: 'OK' }, '404': { description: 'Not found' } },
       },
@@ -542,7 +542,7 @@ export const openapiSpec = {
         tags: ['POS'],
         security: [{ bearer: [] }, { cookieAuth: [] }],
         parameters: [{ name: 'orderId', in: 'path', required: true, schema: { type: 'string' } }],
-        summary: 'Print ESC/POS till ticket (Epson USB COM or TCP 9100)',
+        summary: 'Print ESC/POS receipt for any paid order (Epson USB queue or TCP 9100)',
         responses: { '200': { description: 'OK' } },
       },
     },
@@ -606,6 +606,15 @@ export const openapiSpec = {
       delete: { tags: ['Admin'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'Delete a collection', responses: { '200': { description: 'OK' } } },
     },
     '/admin/orders': { get: { tags: ['Admin'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'List all-channel orders including till sales', responses: { '200': { description: 'OK' } } } },
+    '/admin/orders/{id}': {
+      get: {
+        tags: ['Admin'],
+        security: [{ bearer: [] }, { cookieAuth: [] }],
+        summary: 'Order detail for any sales channel',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        responses: { '200': { description: 'OK' }, '404': { description: 'Not found' } },
+      },
+    },
     '/admin/orders/{id}/pack': {
       get: {
         tags: ['Admin'],

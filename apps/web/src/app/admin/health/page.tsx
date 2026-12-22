@@ -2,7 +2,7 @@
 
 import { useConsoleQuery } from '@/lib/console-query';
 import { ConsoleSection, PageHeader, StatCard } from '@/components/page-header';
-import { DataTable, Td } from '@/components/dashboard-ui';
+import { DataTable, JobCard, Td } from '@/components/dashboard-ui';
 
 type Metrics = {
   ok: boolean;
@@ -62,7 +62,17 @@ export default function AdminHealth() {
             <h2 className="mt-10 font-serif text-2xl [[data-theme=admin]_&]:font-sans">Last 5xx</h2>
             <div className="mt-3">
               {data.lastError ? (
-                <DataTable headers={['When', 'Method', 'Path', 'Status']}>
+                <DataTable
+                  headers={['When', 'Method', 'Path', 'Status']}
+                  cards={
+                    <JobCard
+                      title={`${data.lastError.method} ${data.lastError.status}`}
+                      meta={new Date(data.lastError.at).toLocaleString('en-IE', { hour12: false })}
+                    >
+                      <p className="mt-2 font-mono text-xs">{data.lastError.path}</p>
+                    </JobCard>
+                  }
+                >
                   <tr className="hover:bg-ink/5">
                     <Td muted>{new Date(data.lastError.at).toLocaleString('en-IE', { hour12: false })}</Td>
                     <Td>{data.lastError.method}</Td>

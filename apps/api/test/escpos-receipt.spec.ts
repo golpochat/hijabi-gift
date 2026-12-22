@@ -29,7 +29,8 @@ describe('ESC/POS till ticket', () => {
   it('builds a TM-T20III ticket without euro glyphs and with a cut', () => {
     const { payload, preview } = buildEscPosReceipt(base);
     expect(preview).toContain('[logo]');
-    expect(preview).toContain('MOTIVE FASHION');
+    expect(preview).toContain('HIJABI GIFT');
+    expect(preview).not.toContain('MOTIVE FASHION');
     expect(preview).toContain('Hijabi Gift');
     expect(preview).not.toContain('Limited');
     expect(preview).toContain('Dublin, Ireland');
@@ -43,6 +44,7 @@ describe('ESC/POS till ticket', () => {
     expect(preview).not.toContain('Goods ex VAT');
     expect(preview).not.toContain('Total inc. VAT');
     expect(preview).toContain('14-day returns');
+    expect(preview).not.toContain('DUPLICATE COPY');
     expect(preview.split('\n').find((line) => line.startsWith('Ticket'))?.length).toBe(48);
     const title = preview.split('\n').find((line) => line.includes('Everyday nida abaya'));
     expect(title?.startsWith('Everyday nida abaya')).toBe(true);
@@ -64,10 +66,22 @@ describe('ESC/POS till ticket', () => {
     expect(rasters).toBeGreaterThanOrEqual(2);
   });
 
-  it('renders MOTIVE FASHION as a graphic, not till glyphs', () => {
-    const wordmark = wordmarkToEscPosRaster('MOTIVE FASHION', 512);
+  it('marks a later print as a duplicate copy', () => {
+    const { preview, payload } = buildEscPosReceipt({ ...base, duplicateCopy: true });
+    expect(preview).toContain('*** DUPLICATE COPY ***');
+    expect(preview).toContain('HIJABI GIFT');
+    expect(payload.includes(Buffer.from('*** DUPLICATE COPY ***', 'ascii'))).toBe(true);
+  });
+
+  it('renders HIJABI GIFT as a graphic, not till glyphs', () => {
+    const wordmark = wordmarkToEscPosRaster('HIJABI GIFT', 576);
     expect(wordmark).toBeTruthy();
     expect(wordmark?.subarray(0, 3).equals(Buffer.from([0x1d, 0x76, 0x30]))).toBe(true);
+    const height = (wordmark?.[6] ?? 0) + (wordmark?.[7] ?? 0) * 256;
+    const rowBytes = (wordmark?.[4] ?? 0) + (wordmark?.[5] ?? 0) * 256;
+    expect(height).toBe(88);
+    expect(rowBytes * 8).toBeGreaterThan(512);
+    expect(rowBytes * 8).toBeLessThanOrEqual(576);
   });
 
   it('prints cash tendered and change on a till ticket', () => {

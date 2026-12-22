@@ -17,7 +17,9 @@ export default function TermsPage() {
       </p>
       <p className="text-ink/70">
         A contract forms when payment succeeds (or when a till sale is posted). Stock is reserved at add-to-cart for{' '}
-        {BRAND.reservationMinutes} minutes. If payment does not complete, the reservation is released.
+        {BRAND.reservationMinutes} minutes. If payment does not complete, the reservation is released. A paid pre-order
+        reserves that size until the expected date. A notify-me request is a queue place only and does not hold stock. If
+        a pre-order cannot be fulfilled, you may cancel for a full refund.
       </p>
       <p className="text-ink/70">
         You have {BRAND.returnDays} days from delivery or collection to withdraw, except sealed goods opened for hygiene

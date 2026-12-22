@@ -123,7 +123,8 @@ export default function AdminProducts() {
         original.sku === row.sku &&
         original.priceCents === row.priceCents &&
         (original.costCents ?? 0) === row.costCents &&
-        original.active === row.active
+        original.active === row.active &&
+        (original.preorderLimit ?? 0) === row.preorderLimit
       ) {
         continue;
       }
@@ -136,6 +137,7 @@ export default function AdminProducts() {
           priceCents: row.priceCents,
           costCents: row.costCents,
           active: row.active,
+          preorderLimit: row.preorderLimit,
         }),
       });
       if (!variantRes.ok) {

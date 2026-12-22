@@ -25,7 +25,8 @@ export default function Cart() {
             {item.title} · {item.size}/{item.color}
           </Text>
           <Text>{formatEur(item.unitPriceCents * item.quantity)}</Text>
-          {item.reserved === false ? <Text>Hold expired — tap + to reserve again.</Text> : null}
+          {item.preorder ? <Text>Pre-order. Paid pieces are kept for the release date.</Text> : null}
+          {item.reserved === false && !item.preorder ? <Text>Hold expired — tap + to reserve again.</Text> : null}
           {item.available != null && item.available < 1 ? <Text>Sold out — remove this line.</Text> : null}
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
             <Pressable onPress={() => void setLineQty(item.id, item.quantity - 1).then(setCart)}>

@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import { API, apiErrorMessage } from '@/lib/api';
-import { DataTable, Field, IconButton, Modal, PrimaryButton, RowActions, SecondaryButton, Select, Td, fieldClass } from '@/components/dashboard-ui';
+import { DataTable, Field, IconButton, JobCard, Modal, PrimaryButton, RowActions, SecondaryButton, Select, Td, fieldClass } from '@/components/dashboard-ui';
 import { formatEuro, formatUnits } from '@/lib/supply';
 
 export type SupplierLink = {
@@ -162,7 +162,29 @@ export function SupplierRange({
       {links.length === 0 ? (
         <p className="text-sm text-ink/55">Nothing linked yet. Add the styles this mill supplies, then raise a draft PO.</p>
       ) : (
-        <DataTable headers={['Style', 'SKUs', 'MOQ', 'Cost', 'Lead', 'Action']}>
+        <DataTable
+          headers={['Style', 'SKUs', 'MOQ', 'Cost', 'Lead', 'Action']}
+          cards={links.map((row) => (
+            <JobCard
+              key={row.productId}
+              title={row.title}
+              meta={`${formatUnits(row.skuCount)} SKUs · MOQ ${formatUnits(row.moq)} · ${formatEuro(row.unitCostCents)} · ${row.leadDays}d`}
+              actions={
+                <div className="flex items-center gap-0.5">
+                  <IconButton
+                    label="Edit link"
+                    icon="edit"
+                    onClick={() => {
+                      setFormError('');
+                      setEditing(row);
+                    }}
+                  />
+                  <IconButton label="Unlink product" icon="trash" tone="danger" disabled={busy} onClick={() => void unlink(row.productId)} />
+                </div>
+              }
+            />
+          ))}
+        >
           {links.map((row) => (
             <tr key={row.productId} className="hover:bg-ink/5">
               <Td>{row.title}</Td>

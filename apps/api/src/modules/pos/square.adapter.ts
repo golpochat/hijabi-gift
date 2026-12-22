@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { SalesChannel } from '@prisma/client';
+import { OrderStatus, SalesChannel } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StockService } from '../inventory/stock.service';
 import { OrdersService } from '../orders/orders.service';
@@ -145,12 +145,20 @@ export class SquarePosAdapter implements PosAdapter {
     });
   }
 
-  async printReceipt(orderId: string, cash?: { tenderedCents?: number; changeCents?: number }) {
+  async printReceipt(orderId: string, cash?: { tenderedCents?: number; changeCents?: number }, actorId?: string) {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
       include: { items: true },
     });
     if (!order) throw new BadRequestException('Order not found');
+    if (order.status === OrderStatus.PENDING_PAYMENT || order.status === OrderStatus.CANCELLED) {
+      throw new BadRequestException('Print a receipt after the order is paid');
+    }
+    const prior = await this.prisma.auditLog.findFirst({
+      where: { action: 'pos.receipt.print', entity: 'Order', entityId: orderId },
+      select: { id: true },
+    });
+    const duplicate = Boolean(prior);
     const ticket = buildEscPosReceipt({
       id: order.id,
       name: order.name,
@@ -169,9 +177,19 @@ export class SquarePosAdapter implements PosAdapter {
       items: order.items,
       tenderedCents: cash?.tenderedCents,
       changeCents: cash?.changeCents,
+      duplicateCopy: duplicate,
     });
     const sent = await this.printer.send(ticket.payload);
-    return { printed: sent.printed, preview: ticket.preview, error: sent.error };
+    if (sent.printed) {
+      await writeAudit(this.prisma, {
+        actorId,
+        action: 'pos.receipt.print',
+        entity: 'Order',
+        entityId: orderId,
+        meta: { duplicate },
+      });
+    }
+    return { printed: sent.printed, preview: ticket.preview, error: sent.error, duplicate };
   }
 
   async listTillOrders(cashierId: string, allCashiers = false) {
@@ -214,7 +232,7 @@ export class SquarePosAdapter implements PosAdapter {
 
   async printTillOrder(orderId: string, cashierId: string, allCashiers = false) {
     await this.ownedSale(orderId, cashierId, allCashiers);
-    return this.printReceipt(orderId);
+    return this.printReceipt(orderId, undefined, cashierId);
   }
 
   async emailTillOrder(orderId: string, cashierId: string, email?: string, allCashiers = false) {

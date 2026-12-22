@@ -452,6 +452,12 @@ export default function CheckoutPage() {
             {totalIncLabel()} {quote ? formatEur(quote.totalCents) : formatEur(cart.subtotalCents)}. Ireland delivery and
             Dublin collection only.
           </p>
+          {cart.items.some((item) => item.preorder) ? (
+            <p className="text-ink/70">
+              This is a paid pre-order. Your size is reserved and will be delivered or ready for collection from the
+              expected date. If we cannot supply it, you may cancel for a full refund.
+            </p>
+          ) : null}
           <p className="text-ink/70">
             You have {BRAND.returnDays} days from delivery or collection to withdraw. Model cancellation form:{' '}
             <Link href="/legal/returns#withdrawal">Returns</Link>. Trader identity:{' '}

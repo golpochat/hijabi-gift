@@ -56,6 +56,7 @@ export type ProductCard = {
     fabric?: string | null;
     priceCents: number;
     available: number;
+    preorderLimit?: number;
   }[];
 };
 

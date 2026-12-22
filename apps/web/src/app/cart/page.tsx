@@ -57,7 +57,11 @@ export default function CartPage() {
   return (
     <div>
       <h1 className="font-serif text-4xl">Cart</h1>
-      <p className="mt-2 text-sm text-ink/70">Reserved for {BRAND.reservationMinutes} minutes.</p>
+      <p className="mt-2 text-sm text-ink/70">
+        {cart.items.some((item) => item.preorder)
+          ? `Pre-order hold for ${BRAND.reservationMinutes} minutes. Paid pieces are kept for the release date.`
+          : `Reserved for ${BRAND.reservationMinutes} minutes.`}
+      </p>
       {holdExpired || needsRecovery ? (
         <p className="mt-4 rounded-2xl border border-ink/15 bg-white p-4 text-sm" role="status">
           {holdExpired

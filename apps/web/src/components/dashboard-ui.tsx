@@ -122,8 +122,8 @@ export function DataTable({
 }) {
   return (
     <>
-      {cards ? <div className="grid gap-3 md:hidden">{cards}</div> : null}
-      <div className={`${cards ? 'hidden md:block' : ''} overflow-x-auto rounded-2xl border border-ink/10 bg-white`}>
+      {cards ? <div className="grid gap-3 xl:hidden">{cards}</div> : null}
+      <div className={`${cards ? 'hidden xl:block' : ''} min-w-0 overflow-x-auto rounded-2xl border border-ink/10 bg-white`}>
         <table className="w-full min-w-[36rem] text-left text-sm">
           <thead className="bg-accent/10 text-xs uppercase tracking-wider text-ink/55">
             <tr>

@@ -172,7 +172,16 @@ export default function AdminHome() {
                 {data.byChannel.length === 0 ? (
                   <p className="text-sm text-ink/70">No paid orders yet.</p>
                 ) : (
-                  <DataTable headers={['Channel', 'Orders', 'Revenue']}>
+                  <DataTable
+                    headers={['Channel', 'Orders', 'Revenue']}
+                    cards={data.byChannel.map((c) => (
+                      <JobCard
+                        key={c.channel}
+                        title={c.channel in CHANNEL_LABEL ? CHANNEL_LABEL[c.channel as SalesChannel] : c.channel}
+                        meta={`${c._count} orders · ${formatEur(c._sum.totalCents ?? 0)}`}
+                      />
+                    ))}
+                  >
                     {data.byChannel.map((c) => (
                       <tr key={c.channel} className="hover:bg-ink/5">
                         <Td>
@@ -192,7 +201,16 @@ export default function AdminHome() {
                 {data.byFulfilment.length === 0 ? (
                   <p className="text-sm text-ink/70">No paid orders yet.</p>
                 ) : (
-                  <DataTable headers={['Fulfilment', 'Orders', 'Revenue']}>
+                  <DataTable
+                    headers={['Fulfilment', 'Orders', 'Revenue']}
+                    cards={data.byFulfilment.map((row) => (
+                      <JobCard
+                        key={row.fulfillment}
+                        title={FULFILMENT_LABEL[row.fulfillment] ?? row.fulfillment}
+                        meta={`${row._count} orders · ${formatEur(row._sum.totalCents ?? 0)}`}
+                      />
+                    ))}
+                  >
                     {data.byFulfilment.map((row) => (
                       <tr key={row.fulfillment} className="hover:bg-ink/5">
                         <Td>{FULFILMENT_LABEL[row.fulfillment] ?? row.fulfillment}</Td>
@@ -210,7 +228,12 @@ export default function AdminHome() {
                 {data.series.every((row) => row.orders === 0) ? (
                   <p className="text-sm text-ink/70">No paid orders in this window.</p>
                 ) : (
-                  <DataTable headers={['Date', 'Orders', 'Revenue']}>
+                  <DataTable
+                    headers={['Date', 'Orders', 'Revenue']}
+                    cards={data.series.map((row) => (
+                      <JobCard key={row.date} title={row.date} meta={`${row.orders} orders · ${formatEur(row.revenueCents)}`} />
+                    ))}
+                  >
                     {data.series.map((row) => (
                       <tr key={row.date} className="hover:bg-ink/5">
                         <Td muted>{row.date}</Td>
@@ -226,7 +249,12 @@ export default function AdminHome() {
                 {data.topSkus.length === 0 ? (
                   <p className="text-sm text-ink/70">No SKU sales yet.</p>
                 ) : (
-                  <DataTable headers={['SKU', 'Style', 'Qty']}>
+                  <DataTable
+                    headers={['SKU', 'Style', 'Qty']}
+                    cards={data.topSkus.map((s) => (
+                      <JobCard key={s.sku} title={s.title} meta={`${s.sku} · ${s._sum.quantity ?? 0}`} />
+                    ))}
+                  >
                     {data.topSkus.map((s) => (
                       <tr key={s.sku} className="hover:bg-ink/5">
                         <Td>

@@ -1,9 +1,10 @@
 'use client';
 
-import Link from 'next/link';
+import { useState } from 'react';
 import { useConsoleQuery } from '@/lib/console-query';
 import { ConsoleSection, PageHeader, StatCard } from '@/components/page-header';
 import { DataTable, IconButton, JobCard, RowActions, Td } from '@/components/dashboard-ui';
+import { OrderDetailModal } from '@/components/order-detail-modal';
 import { formatEur } from '@hijabigift/utils';
 import { ORDER_STATUS_LABEL } from '@hijabigift/config';
 import { seesAllStaffSales } from '@/lib/rbac';
@@ -22,6 +23,7 @@ export default function StaffHome() {
   const take = sales.reduce((sum, row) => sum + row.totalCents, 0);
   const low = levels.filter((l) => l.onHand - l.reserved <= 5).length;
   const recent = sales.slice(0, 8);
+  const [openId, setOpenId] = useState('');
 
   return (
     <div>
@@ -53,9 +55,9 @@ export default function StaffHome() {
               cards={recent.map((order) => (
                 <JobCard
                   key={order.id}
-                  href={`/staff/orders/${order.id}`}
                   title={order.ticket}
                   meta={`${new Date(order.createdAt).toLocaleString('en-IE', { hour12: false })} · ${formatEur(order.totalCents)}`}
+                  actions={<IconButton label="View order" icon="open" onClick={() => setOpenId(order.id)} />}
                 >
                   <p className="mt-2 text-sm">{order.name}</p>
                 </JobCard>
@@ -64,9 +66,13 @@ export default function StaffHome() {
               {recent.map((order) => (
                 <tr key={order.id} className="hover:bg-ink/5">
                   <Td>
-                    <Link href={`/staff/orders/${order.id}`} className="font-mono text-xs">
+                    <button
+                      type="button"
+                      className="font-mono text-xs underline-offset-2 hover:underline"
+                      onClick={() => setOpenId(order.id)}
+                    >
                       {order.ticket}
-                    </Link>
+                    </button>
                     <span className="mt-1 block text-xs text-ink/45">{ORDER_STATUS_LABEL[order.status] ?? order.status}</span>
                   </Td>
                   <Td muted>{new Date(order.createdAt).toLocaleString('en-IE', { hour12: false })}</Td>
@@ -78,7 +84,7 @@ export default function StaffHome() {
                   <Td>{formatEur(order.totalCents)}</Td>
                   <Td nowrap>
                     <RowActions>
-                      <IconButton label="View ticket" icon="open" href={`/staff/orders/${order.id}`} />
+                      <IconButton label="View order" icon="open" onClick={() => setOpenId(order.id)} />
                     </RowActions>
                   </Td>
                 </tr>
@@ -87,6 +93,13 @@ export default function StaffHome() {
           )}
         </div>
       </ConsoleSection>
+      {openId ? (
+        <OrderDetailModal
+          loadPath={`/staff/orders/${openId}`}
+          printPath={`/staff/orders/${openId}/print`}
+          onClose={() => setOpenId('')}
+        />
+      ) : null}
     </div>
   );
 }

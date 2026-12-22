@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Cormorant_Garamond, Source_Sans_3 } from 'next/font/google';
 import './globals.css';
 import { AppChrome } from '@/components/app-chrome';
+import { PwaRegister } from '@/components/pwa-register';
 import { SessionProvider } from '@/components/session-provider';
 import { BRAND, shopPriceBlurb } from '@hijabigift/config';
 
@@ -21,6 +22,15 @@ export const metadata: Metadata = {
     images: [{ url: '/brand/og.jpg', width: 1200, height: 630, alt: BRAND.name }],
   },
   twitter: { card: 'summary_large_image', images: ['/brand/og.jpg'] },
+  applicationName: BRAND.name,
+  appleWebApp: { capable: true, title: BRAND.name, statusBarStyle: 'default' },
+  formatDetection: { telephone: false },
+};
+
+export const viewport = {
+  themeColor: '#5e2c8f',
+  width: 'device-width',
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -28,6 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en-IE">
       <body className={`${serif.variable} ${sans.variable} font-sans`}>
         <SessionProvider>
+          <PwaRegister />
           <AppChrome>{children}</AppChrome>
         </SessionProvider>
       </body>
