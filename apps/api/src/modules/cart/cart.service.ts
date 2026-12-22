@@ -43,7 +43,9 @@ export class CartService {
       });
       if (existing) {
         await this.assertAccess(existing, { ...opts, internal: opts.internal || opts.channel === SalesChannel.WHATSAPP });
-        return await this.toDto(existing);
+        const attached = await this.attachOwner(existing, opts.userId);
+        const recovered = await this.recoverOwnedCart(attached, opts);
+        return await this.toDto(recovered);
       }
     }
     if (opts.sessionKey) {
@@ -52,7 +54,23 @@ export class CartService {
         include: CART_INCLUDE,
         orderBy: { updatedAt: 'desc' },
       });
-      if (bySession) return await this.toDto(bySession);
+      if (bySession) {
+        const attached = await this.attachOwner(bySession, opts.userId);
+        const recovered = await this.recoverOwnedCart(attached, opts);
+        return await this.toDto(recovered);
+      }
+    }
+    if (opts.userId) {
+      const owned = await this.prisma.cart.findFirst({
+        where: {
+          userId: opts.userId,
+          channel: opts.channel ?? SalesChannel.WEB,
+          items: { some: {} },
+        },
+        include: CART_INCLUDE,
+        orderBy: { updatedAt: 'desc' },
+      });
+      if (owned) return await this.toDto(owned);
     }
     const cart = await this.prisma.cart.create({
       data: {
@@ -182,6 +200,30 @@ export class CartService {
       }
     }
     return { released: stale.length };
+  }
+
+  private async attachOwner<T extends { id: string; userId: string | null }>(cart: T, userId?: string) {
+    if (!userId || cart.userId) return cart;
+    await this.prisma.cart.update({ where: { id: cart.id }, data: { userId } });
+    return { ...cart, userId };
+  }
+
+  private async recoverOwnedCart<T extends { id: string; items: unknown[] }>(
+    cart: T,
+    opts: { userId?: string; channel?: SalesChannel },
+  ) {
+    if (!opts.userId || cart.items.length > 0) return cart;
+    const owned = await this.prisma.cart.findFirst({
+      where: {
+        userId: opts.userId,
+        channel: opts.channel ?? SalesChannel.WEB,
+        id: { not: cart.id },
+        items: { some: {} },
+      },
+      include: CART_INCLUDE,
+      orderBy: { updatedAt: 'desc' },
+    });
+    return owned ?? cart;
   }
 
   private assertAccess(

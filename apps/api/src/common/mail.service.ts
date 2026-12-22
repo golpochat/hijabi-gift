@@ -1,10 +1,25 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SalesChannel } from '@prisma/client';
-import { BRAND, PALETTE, carrierLabel, carrierTrackUrl } from '@hijabigift/config';
+import { BRAND, carrierLabel, carrierTrackUrl } from '@hijabigift/config';
 import { brandMarkPng } from './brand-assets';
-import { orderPaidHtml, orderPaidText, orderStatusUpdateHtml, orderStatusUpdateText } from './receipt-html';
+import {
+  contactEnquiryHtml,
+  noticeEmailHtml,
+  orderPaidHtml,
+  orderPaidText,
+  orderStatusUpdateHtml,
+  orderStatusUpdateText,
+} from './receipt-html';
 import { buildReceiptPdf } from './receipt-pdf';
 import { receiptFilename, toReceiptOrder, type ReceiptOrder } from './receipt';
+
+type MailAttachment = {
+  filename: string;
+  content: string;
+  content_type: string;
+  content_id?: string;
+  content_disposition?: 'inline' | 'attachment';
+};
 
 @Injectable()
 export class MailService {
@@ -25,13 +40,7 @@ export class MailService {
     const html = orderPaidHtml(receipt, { inlineLogo: Boolean(mark) });
     const text = orderPaidText(receipt);
 
-    const attachments: Array<{
-      filename: string;
-      content: string;
-      content_type: string;
-      content_id?: string;
-      content_disposition?: 'inline' | 'attachment';
-    }> = [];
+    const attachments: MailAttachment[] = [];
 
     try {
       const pdf = await buildReceiptPdf(receipt);
@@ -43,16 +52,6 @@ export class MailService {
       });
     } catch (err) {
       this.log.error(`Receipt PDF failed for ${receipt.id}: ${err instanceof Error ? err.message : err}`);
-    }
-
-    if (mark) {
-      attachments.push({
-        filename: 'hijabi-gift-mark.png',
-        content: mark.toString('base64'),
-        content_type: 'image/png',
-        content_id: 'brand-mark',
-        content_disposition: 'inline',
-      });
     }
 
     return this.send(to, 'Order confirmed · Hijabi Gift', html, { text, attachments });
@@ -94,13 +93,14 @@ export class MailService {
   }
 
   async sendPasswordReset(to: string, url: string) {
-    const safe = url.replace(/&/g, '&amp;');
-    const html = brandedNoticeHtml(
-      'Reset your password',
-      'Use this link to choose a new Hijabi Gift password. It expires in one hour. If you did not ask for this, ignore the email.',
-      safe,
-      'Choose a new password',
-    );
+    const html = noticeEmailHtml({
+      kicker: 'Account',
+      heading: 'Reset your password',
+      body: 'Use this button to choose a new Hijabi Gift password. It expires in one hour. If you did not ask for this, ignore the email.',
+      href: url,
+      cta: 'Choose a new password',
+      inlineLogo: Boolean(brandMarkPng()),
+    });
     const text = `Assalamu alaikum.\n\nChoose a new Hijabi Gift password (expires in one hour):\n${url}\n\nIf you did not ask for this, ignore this email.`;
     const result = await this.send(to, 'Reset your password · Hijabi Gift', html, { text });
     if (result && 'skipped' in result && result.skipped) {
@@ -110,13 +110,14 @@ export class MailService {
   }
 
   async sendEmailVerification(to: string, url: string) {
-    const safe = url.replace(/&/g, '&amp;');
-    const html = brandedNoticeHtml(
-      'Verify your email',
-      'Confirm this email for your Hijabi Gift account. The link expires in 24 hours. If you did not create an account, ignore this email.',
-      safe,
-      'Verify email',
-    );
+    const html = noticeEmailHtml({
+      kicker: 'Account',
+      heading: 'Verify your email',
+      body: 'Confirm this email for your Hijabi Gift account. The link expires in 24 hours. If you did not create an account, ignore this email.',
+      href: url,
+      cta: 'Verify email',
+      inlineLogo: Boolean(brandMarkPng()),
+    });
     const text = `Assalamu alaikum.\n\nConfirm this email for your Hijabi Gift account (expires in 24 hours):\n${url}\n\nIf you did not create an account, ignore this email.`;
     const result = await this.send(to, 'Verify your email · Hijabi Gift', html, { text });
     if (result && 'skipped' in result && result.skipped) {
@@ -129,12 +130,14 @@ export class MailService {
     const origin = (process.env.WEB_ORIGIN ?? 'http://localhost:3000').replace(/\/$/, '');
     const href = `${origin}/product/${slug}`;
     const piece = variantLabel ? `${title} (${variantLabel})` : title;
-    const html = brandedNoticeHtml(
-      'We will write when it is in Dublin',
-      `${escapeHtml(piece)} is coming soon. This is a queue place, not a hold. We saved ${escapeHtml(to)} and will email you when leftover stock is ready to buy.`,
+    const html = noticeEmailHtml({
+      kicker: 'Coming soon',
+      heading: 'We will write when it is in Dublin',
+      body: `${piece} is coming soon. This is a queue place, not a hold. We saved ${to} and will email you when leftover stock is ready to buy.`,
       href,
-      'View the piece',
-    );
+      cta: 'View the piece',
+      inlineLogo: Boolean(brandMarkPng()),
+    });
     const text = `Assalamu alaikum.\n\n${piece} is coming soon. This is a queue place, not a hold. We will email ${to} when leftover stock is ready to buy:\n${href}\n`;
     return this.send(to, `${title} · coming soon · Hijabi Gift`, html, { text });
   }
@@ -142,20 +145,55 @@ export class MailService {
   async sendComingSoonReady(to: string, title: string, slug: string) {
     const origin = (process.env.WEB_ORIGIN ?? 'http://localhost:3000').replace(/\/$/, '');
     const href = `${origin}/product/${slug}`;
-    const html = brandedNoticeHtml(
-      'Now in Dublin',
-      `${escapeHtml(title)} is ready to buy.`,
+    const html = noticeEmailHtml({
+      kicker: 'Now in Dublin',
+      heading: 'Ready to buy',
+      body: `${title} is ready to buy.`,
       href,
-      'Shop this piece',
-    );
+      cta: 'Shop this piece',
+      inlineLogo: Boolean(brandMarkPng()),
+    });
     const text = `Assalamu alaikum.\n\n${title} is ready to buy:\n${href}\n`;
     return this.send(to, `${title} is ready · Hijabi Gift`, html, { text });
   }
 
+  async sendAbandonedCheckout(to: string, input: { name: string; href: string; pieces: string }) {
+    const first = input.name.trim().split(/\s+/)[0] || 'there';
+    const body = input.pieces
+      ? `Assalamu alaikum ${first}. You started checkout and payment was not completed. ${input.pieces}. The 15-minute hold has ended, so finish payment if you still want these pieces.`
+      : `Assalamu alaikum ${first}. You started checkout and payment was not completed. Finish payment if you still want this order.`;
+    const html = noticeEmailHtml({
+      kicker: 'Checkout',
+      heading: 'Your order is waiting',
+      body,
+      href: input.href,
+      cta: 'Finish checkout',
+      inlineLogo: Boolean(brandMarkPng()),
+    });
+    const text = `Assalamu alaikum ${first}.\n\nYou started a Hijabi Gift checkout and payment was not completed.\n${input.pieces ? `${input.pieces}\n` : ''}\nFinish checkout:\n${input.href}\n`;
+    return this.send(to, 'Your checkout is waiting · Hijabi Gift', html, { text });
+  }
+
+  async sendAbandonedCart(to: string, input: { name: string; href: string; pieces: string }) {
+    const first = input.name.trim().split(/\s+/)[0] || 'there';
+    const body = input.pieces
+      ? `Assalamu alaikum ${first}. You left pieces in your Hijabi Gift cart: ${input.pieces}. Sign in and open your cart to finish. You can turn off email updates in your account.`
+      : `Assalamu alaikum ${first}. You left pieces in your Hijabi Gift cart. Sign in and open your cart to finish. You can turn off email updates in your account.`;
+    const html = noticeEmailHtml({
+      kicker: 'Your bag',
+      heading: 'Pieces are still in your cart',
+      body,
+      href: input.href,
+      cta: 'Return to cart',
+      inlineLogo: Boolean(brandMarkPng()),
+    });
+    const text = `Assalamu alaikum ${first}.\n\nYou left pieces in your Hijabi Gift cart.\n${input.pieces ? `${input.pieces}\n` : ''}\nReturn to cart:\n${input.href}\n\nYou can turn off email updates in your account.`;
+    return this.send(to, 'Your cart is waiting · Hijabi Gift', html, { text });
+  }
+
   async sendContactEnquiry(input: { name: string; email: string; phone?: string; message: string }) {
     const to = process.env.CONTACT_TO ?? process.env.EMAIL_REPLY_TO ?? BRAND.supportEmail;
-    const phone = input.phone ? `<p>Phone: ${escapeHtml(input.phone)}</p>` : '';
-    const html = `<p>Storefront message from ${escapeHtml(input.name)}.</p><p>Email: ${escapeHtml(input.email)}</p>${phone}<p>${escapeHtml(input.message).replace(/\n/g, '<br/>')}</p>`;
+    const html = contactEnquiryHtml(input);
     const text = `Storefront message from ${input.name}.\nEmail: ${input.email}\n${input.phone ? `Phone: ${input.phone}\n` : ''}\n${input.message}`;
     const result = await this.send(to, `Contact · ${input.name} · Hijabi Gift`, html, {
       text,
@@ -174,13 +212,7 @@ export class MailService {
     extras?: {
       text?: string;
       replyTo?: string;
-      attachments?: Array<{
-        filename: string;
-        content: string;
-        content_type: string;
-        content_id?: string;
-        content_disposition?: 'inline' | 'attachment';
-      }>;
+      attachments?: MailAttachment[];
     },
   ) {
     const key = process.env.RESEND_API_KEY;
@@ -188,6 +220,7 @@ export class MailService {
       this.log.log(`Email skipped (RESEND_API_KEY unset): ${subject} → ${to}`);
       return { skipped: true };
     }
+    const attachments = withBrandMark(html, extras?.attachments);
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
@@ -201,7 +234,7 @@ export class MailService {
         subject,
         html,
         text: extras?.text,
-        attachments: extras?.attachments?.length ? extras.attachments : undefined,
+        attachments: attachments.length ? attachments : undefined,
       }),
     });
     if (!res.ok) {
@@ -212,21 +245,21 @@ export class MailService {
   }
 }
 
-function brandedNoticeHtml(heading: string, body: string, href: string, cta: string) {
-  return `<!doctype html><html><body style="margin:0;background:${PALETTE.cream};padding:24px">
-  <div style="max-width:480px;margin:0 auto;background:#ffffff;padding:32px;font-family:Georgia,serif;color:${PALETTE.ink}">
-    <p style="letter-spacing:.18em;font-size:11px;text-transform:uppercase;color:${PALETTE.primary}">Hijabi Gift · Dublin</p>
-    <h1 style="font-size:28px;font-weight:normal">${heading}</h1>
-    <p style="line-height:1.5">${body}</p>
-    <p><a href="${href}" style="color:${PALETTE.primary}">${cta}</a></p>
-    <p style="font-size:12px;color:${PALETTE.primary}">${BRAND.supportEmail}</p>
-  </div></body></html>`;
-}
-
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+function withBrandMark(html: string, attachments?: MailAttachment[]) {
+  const existing = attachments ?? [];
+  if (!html.includes('cid:brand-mark') || existing.some((item) => item.content_id === 'brand-mark')) {
+    return existing;
+  }
+  const mark = brandMarkPng();
+  if (!mark) return existing;
+  return [
+    ...existing,
+    {
+      filename: 'hijabi-gift-mark.png',
+      content: mark.toString('base64'),
+      content_type: 'image/png',
+      content_id: 'brand-mark',
+      content_disposition: 'inline',
+    },
+  ];
 }

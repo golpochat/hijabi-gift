@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { Queue, Worker } from 'bullmq';
 import IORedis from 'ioredis';
 import { CartService } from '../modules/cart/cart.service';
+import { AbandonedCartService } from '../modules/cart/abandoned-cart.service';
 import { StockService } from '../modules/inventory/stock.service';
 import { fireAlert } from '../common/alerts';
 
@@ -18,6 +19,7 @@ export class JobsService implements OnModuleDestroy {
 
   constructor(
     @Inject(CartService) private readonly carts: CartService,
+    @Inject(AbandonedCartService) private readonly abandoned: AbandonedCartService,
     @Inject(StockService) private readonly stock: StockService,
   ) {}
 
@@ -32,6 +34,7 @@ export class JobsService implements OnModuleDestroy {
   async scheduleRepeating() {
     const queue = this.ensureQueue();
     await queue.upsertJobScheduler('expire-carts', { every: 60_000 }, { name: 'expire-carts' });
+    await queue.upsertJobScheduler('recover-abandoned', { every: 5 * 60_000 }, { name: 'recover-abandoned' });
     await queue.upsertJobScheduler('low-stock', { every: 6 * 60 * 60 * 1000 }, { name: 'low-stock' });
   }
 
@@ -41,6 +44,7 @@ export class JobsService implements OnModuleDestroy {
       'hijabi-gift-jobs',
       async (job) => {
         if (job.name === 'expire-carts') return this.carts.expireStale();
+        if (job.name === 'recover-abandoned') return this.abandoned.recover();
         if (job.name === 'low-stock') {
           const rows = await this.stock.restockSuggestions();
           if (rows.length) this.log.log(`Low stock SKUs: ${rows.length}`);

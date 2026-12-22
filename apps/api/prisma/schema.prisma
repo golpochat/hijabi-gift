@@ -420,6 +420,7 @@ model Cart {
   channel    SalesChannel @default(WEB)
   sessionKey String?
   expiresAt  DateTime?
+  recoveryEmailSentAt DateTime?
   createdAt  DateTime     @default(now())
   updatedAt  DateTime     @updatedAt
   items      CartItem[]
@@ -482,6 +483,7 @@ model Order {
   totalCents      Int
   trackingToken   String             @unique
   stripeSessionId String?            @unique
+  recoveryEmailSentAt DateTime?
   createdAt       DateTime           @default(now())
   updatedAt       DateTime           @updatedAt
 

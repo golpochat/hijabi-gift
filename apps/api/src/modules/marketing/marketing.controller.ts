@@ -9,12 +9,16 @@ import {
   calendarItemPatchSchema,
 } from '@hijabigift/validation';
 import { writeAudit } from '../../common/audit';
+import { AbandonedCartService } from '../cart/abandoned-cart.service';
 
 @Controller('admin/marketing')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
 @RequirePermissions('marketing.write')
 export class MarketingController {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(AbandonedCartService) private readonly abandonedCarts: AbandonedCartService,
+  ) {}
 
   @Get('campaigns')
   campaigns() {
@@ -171,7 +175,7 @@ export class MarketingController {
 
   @Post('email/abandoned-cart')
   abandoned() {
-    return { queued: false, flow: 'abandoned_cart', message: 'Email provider is not wired' };
+    return this.abandonedCarts.recover();
   }
 }
 

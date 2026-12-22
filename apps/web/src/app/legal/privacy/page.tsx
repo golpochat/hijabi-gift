@@ -20,8 +20,10 @@ export default function PrivacyPage() {
         orders. Email is sent through Resend when configured.
       </p>
       <p className="text-ink/70">
-        Marketing email and WhatsApp require opt-in (Art. 6(1)(a)). You can withdraw consent at any time. Essential
-        cookies (cart session, login) are required for the shop to work. Analytics stay off unless you accept them.
+        Marketing email and WhatsApp require opt-in (Art. 6(1)(a)). You can withdraw consent at any time. If you start
+        checkout and do not pay, we may send one reminder to finish that order. If you are signed in and opted in to
+        email updates, we may send one reminder when pieces sit in your cart. Essential cookies (cart session, login)
+        are required for the shop to work. Analytics stay off unless you accept them.
       </p>
       <p className="text-ink/70">
         You can export or delete your account from <a href="/user/privacy">Account</a>. Deletion keeps order rows needed for
