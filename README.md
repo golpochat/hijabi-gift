@@ -43,10 +43,10 @@ Readiness (Postgres + Redis): `GET http://localhost:4000/api/v1/health/ready`
 
 Demo logins after seed (emails are already verified; MFA is off):
 
-- Super-admin `superadmin@hijabigift.com` / `MotiveSuper!2026` → `/super-admin`
-- Admin `admin@hijabigift.com` / `MotiveAdmin!2026` → `/admin`
-- Staff `staff@hijabigift.com` / `MotiveStaff!2026` → `/staff`
-- Customer `guest@hijabigift.com` / `MotiveUser!2026` → `/user`
+- Super-admin `superadmin@hijabigift.com` / `HijabiSuper!2026` → `/super-admin`
+- Admin `admin@hijabigift.com` / `HijabiAdmin!2026` → `/admin`
+- Staff `staff@hijabigift.com` / `HijabiStaff!2026` → `/staff`
+- Customer `guest@hijabigift.com` / `HijabiUser!2026` → `/user`
 
 New customer accounts must verify email before they can sign in. If `RESEND_API_KEY` is empty, the API logs the verification link. Authenticator (TOTP) is optional under `/user/profile`. Failed sign-ins lock the email for 15 minutes after 5 attempts when Redis is up.
 

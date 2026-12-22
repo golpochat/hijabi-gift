@@ -1,32 +1,32 @@
-name: motive-fashion
+name: hijabi-gift
 
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: motive-fashion-postgres
+    container_name: hijabi-gift-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: motive
-      POSTGRES_PASSWORD: motive
-      POSTGRES_DB: motive_fashion
+      POSTGRES_USER: hijabi
+      POSTGRES_PASSWORD: hijabi
+      POSTGRES_DB: hijabi_gift
     ports:
       - "5435:5432"
     volumes:
-      - motive_pg:/var/lib/postgresql/data
+      - hijabi_pg:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U motive -d motive_fashion"]
+      test: ["CMD-SHELL", "pg_isready -U hijabi -d hijabi_gift"]
       interval: 5s
       timeout: 5s
       retries: 10
 
   redis:
     image: redis:7-alpine
-    container_name: motive-fashion-redis
+    container_name: hijabi-gift-redis
     restart: unless-stopped
     ports:
       - "6379:6379"
     volumes:
-      - motive_redis:/data
+      - hijabi_redis:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -38,7 +38,7 @@ services:
     build:
       context: ../..
       dockerfile: infra/docker/Dockerfile.api
-    container_name: motive-fashion-api
+    container_name: hijabi-gift-api
     restart: unless-stopped
     depends_on:
       postgres:
@@ -47,7 +47,7 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgresql://motive:motive@postgres:5432/motive_fashion?schema=public
+      DATABASE_URL: postgresql://hijabi:hijabi@postgres:5432/hijabi_gift?schema=public
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:-}
       ALLOW_MOCK_PAYMENTS: "false"
@@ -61,7 +61,7 @@ services:
     ports:
       - "4000:4000"
     volumes:
-      - motive_uploads:/app/apps/api/uploads
+      - hijabi_uploads:/app/apps/api/uploads
     healthcheck:
       test:
         [
@@ -79,7 +79,7 @@ services:
     build:
       context: ../..
       dockerfile: infra/docker/Dockerfile.api
-    container_name: motive-fashion-worker
+    container_name: hijabi-gift-worker
     restart: unless-stopped
     depends_on:
       postgres:
@@ -88,7 +88,7 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: production
-      DATABASE_URL: postgresql://motive:motive@postgres:5432/motive_fashion?schema=public
+      DATABASE_URL: postgresql://hijabi:hijabi@postgres:5432/hijabi_gift?schema=public
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:-}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
@@ -99,12 +99,12 @@ services:
       ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
     command: ["node", "dist/worker.js"]
     volumes:
-      - motive_uploads:/app/apps/api/uploads
+      - hijabi_uploads:/app/apps/api/uploads
 
 volumes:
-  motive_pg:
-    name: motive-fashion-pg
-  motive_redis:
-    name: motive-fashion-redis
-  motive_uploads:
-    name: motive-fashion-uploads
+  hijabi_pg:
+    name: hijabi-gift-pg
+  hijabi_redis:
+    name: hijabi-gift-redis
+  hijabi_uploads:
+    name: hijabi-gift-uploads

@@ -12,13 +12,13 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: motive
-          POSTGRES_PASSWORD: motive
-          POSTGRES_DB: motive_fashion
+          POSTGRES_USER: hijabi
+          POSTGRES_PASSWORD: hijabi
+          POSTGRES_DB: hijabi_gift
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U motive -d motive_fashion"
+          --health-cmd "pg_isready -U hijabi -d hijabi_gift"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -32,7 +32,7 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     env:
-      DATABASE_URL: postgresql://motive:motive@localhost:5432/motive_fashion?schema=public
+      DATABASE_URL: postgresql://hijabi:hijabi@localhost:5432/hijabi_gift?schema=public
       REDIS_URL: redis://localhost:6379
       JWT_SECRET: ci-jwt-secret-not-a-placeholder-value
       STRIPE_WEBHOOK_SECRET: whsec_ci_smoke

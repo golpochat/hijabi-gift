@@ -24,7 +24,7 @@ export class JobsService implements OnModuleDestroy {
   private ensureQueue() {
     if (!this.queue) {
       this.conn = connection();
-      this.queue = new Queue('motive-jobs', { connection: this.conn });
+      this.queue = new Queue('hijabi-gift-jobs', { connection: this.conn });
     }
     return this.queue;
   }
@@ -38,7 +38,7 @@ export class JobsService implements OnModuleDestroy {
   async startWorker() {
     const conn = connection();
     this.worker = new Worker(
-      'motive-jobs',
+      'hijabi-gift-jobs',
       async (job) => {
         if (job.name === 'expire-carts') return this.carts.expireStale();
         if (job.name === 'low-stock') {

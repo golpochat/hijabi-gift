@@ -22,7 +22,7 @@ describe('mock payments gate', () => {
 
 const productionEnv = {
   NODE_ENV: 'production',
-  DATABASE_URL: 'postgresql://motive:motive@127.0.0.1:5432/motive',
+  DATABASE_URL: 'postgresql://hijabi:hijabi@127.0.0.1:5432/hijabi_gift',
   REDIS_URL: 'redis://127.0.0.1:6379',
   JWT_SECRET: 'a'.repeat(32),
   STRIPE_SECRET_KEY: 'sk_test_liveenough',

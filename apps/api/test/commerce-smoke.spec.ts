@@ -201,7 +201,7 @@ describe('commerce HTTP smoke', { timeout: 120_000 }, () => {
 
     const adminLogin = await json(base, '/api/v1/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email: 'admin@hijabigift.com', password: 'MotiveAdmin!2026' }),
+      body: JSON.stringify({ email: 'admin@hijabigift.com', password: 'HijabiAdmin!2026' }),
     });
     expect(adminLogin.res.ok).toBe(true);
     const adminToken = (adminLogin.body as Json).accessToken as string;

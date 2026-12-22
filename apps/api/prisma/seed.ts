@@ -543,10 +543,10 @@ async function main() {
   await prisma.user.deleteMany();
 
   const [superHash, adminHash, staffHash, guestHash] = await Promise.all([
-    bcrypt.hash('MotiveSuper!2026', 12),
-    bcrypt.hash('MotiveAdmin!2026', 12),
-    bcrypt.hash('MotiveStaff!2026', 12),
-    bcrypt.hash('MotiveUser!2026', 12),
+    bcrypt.hash('HijabiSuper!2026', 12),
+    bcrypt.hash('HijabiAdmin!2026', 12),
+    bcrypt.hash('HijabiStaff!2026', 12),
+    bcrypt.hash('HijabiUser!2026', 12),
   ]);
   const superAdminUser = await prisma.user.create({
     data: {
