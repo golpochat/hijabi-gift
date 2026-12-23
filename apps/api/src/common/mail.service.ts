@@ -109,6 +109,26 @@ export class MailService {
     return result;
   }
 
+  async sendStaffInvite(to: string, input: { name: string; roleName: string; url: string }) {
+    const first = input.name.trim().split(/\s+/)[0] || 'there';
+    const html = noticeEmailHtml({
+      kicker: 'Invitation',
+      heading: `Join Hijabi Gift as ${input.roleName}`,
+      body: `Assalamu alaikum ${first}. You have been invited to a ${input.roleName} account. Open the link to choose a password. It expires in 7 days. If you were not expecting this, ignore the email.`,
+      href: input.url,
+      cta: 'Accept invitation',
+      inlineLogo: Boolean(brandMarkPng()),
+    });
+    const text = `Assalamu alaikum ${first}.\n\nYou have been invited to a Hijabi Gift ${input.roleName} account. Choose a password (expires in 7 days):\n${input.url}\n\nIf you were not expecting this, ignore this email.`;
+    const result = await this.send(to, `You're invited · Hijabi Gift`, html, { text });
+    if (result && 'skipped' in result && result.skipped) {
+      this.log.log(`Staff invite link (email skipped): ${input.url}`);
+    } else if (result && 'ok' in result && result.ok === false && process.env.NODE_ENV !== 'production') {
+      this.log.log(`Staff invite link (email failed): ${input.url}`);
+    }
+    return result;
+  }
+
   async sendEmailVerification(to: string, url: string) {
     const html = noticeEmailHtml({
       kicker: 'Account',

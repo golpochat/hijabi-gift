@@ -18,14 +18,24 @@ export function Code128Mark({ value, label }: { value: string; label?: string })
   );
 }
 
-export function QrMark({ value, label }: { value: string; label?: string }) {
+export function QrMark({ value, label, className }: { value: string; label?: string; className?: string }) {
   const grid = qrModules(value);
   const n = grid.length;
+  const quiet = 4;
+  const size = n + quiet * 2;
   return (
-    <svg viewBox={`0 0 ${n} ${n}`} className="h-24 w-24" role="img" aria-label={label ?? 'QR code'}>
+    <svg
+      viewBox={`0 0 ${size} ${size}`}
+      className={className ?? 'h-24 w-24'}
+      role="img"
+      aria-label={label ?? 'QR code'}
+    >
+      <rect width={size} height={size} className="fill-white" />
       {grid.flatMap((row, r) =>
         row.map((on, c) =>
-          on ? <rect key={`${r}-${c}`} x={c} y={r} width={1} height={1} className="fill-ink" /> : null,
+          on ? (
+            <rect key={`${r}-${c}`} x={c + quiet} y={r + quiet} width={1} height={1} className="fill-ink" />
+          ) : null,
         ),
       )}
     </svg>

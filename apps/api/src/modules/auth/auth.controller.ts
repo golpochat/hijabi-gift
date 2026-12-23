@@ -11,8 +11,11 @@ import {
   mfaCodeSchema,
   mfaVerifySchema,
   mfaDisableSchema,
+  staffInviteAcceptSchema,
+  staffInviteTokenSchema,
 } from '@hijabigift/validation';
 import { CurrentUser, JwtAuthGuard } from '../../common/auth';
+import { RbacService } from '../rbac/rbac.service';
 
 function isSession(
   result: unknown,
@@ -22,7 +25,10 @@ function isSession(
 
 @Controller('auth')
 export class AuthController {
-  constructor(@Inject(AuthService) private readonly auth: AuthService) {}
+  constructor(
+    @Inject(AuthService) private readonly auth: AuthService,
+    @Inject(RbacService) private readonly rbac: RbacService,
+  ) {}
 
   @Post('register')
   async register(@Body() body: unknown) {
@@ -84,6 +90,21 @@ export class AuthController {
     const dto = resendVerificationSchema.parse(body);
     await this.auth.resendVerification(dto.email);
     return { ok: true };
+  }
+
+  @Post('invite/preview')
+  previewInvite(@Body() body: unknown) {
+    const dto = staffInviteTokenSchema.parse(body);
+    return this.rbac.previewInvite(dto.token);
+  }
+
+  @Post('invite/accept')
+  async acceptInvite(@Body() body: unknown, @Res({ passthrough: true }) res: Response) {
+    const dto = staffInviteAcceptSchema.parse(body);
+    const user = await this.rbac.acceptInvite(dto);
+    const session = await this.auth.issue(user.id, user.email, user.role, user.name);
+    this.auth.setAuthCookies(res, session.accessToken, session.refreshToken);
+    return session;
   }
 
   @Post('mfa/setup')

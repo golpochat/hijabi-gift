@@ -2,6 +2,15 @@ import Link from 'next/link';
 import { ProductTile } from '@/components/product-tile';
 import type { ProductCard } from '@/lib/api';
 
+export function StorefrontLoading({ title }: { title?: string }) {
+  return (
+    <div aria-busy="true" aria-label="Loading">
+      {title ? <h1 className="font-serif text-4xl">{title}</h1> : null}
+      <p className={`${title ? 'mt-4' : ''} text-sm text-ink/70`}>Loading…</p>
+    </div>
+  );
+}
+
 export function CatalogError({
   title = 'The shop could not load',
   body = 'We could not reach the catalog. Check your connection and try again.',

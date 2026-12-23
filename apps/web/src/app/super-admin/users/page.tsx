@@ -16,6 +16,7 @@ import {
   fieldClass,
   IconButton,
   RowActions,
+  Select,
 } from '@/components/dashboard-ui';
 import { API, apiErrorMessage } from '@/lib/api';
 
@@ -35,16 +36,32 @@ type Person = {
   emailVerified?: boolean;
   memberships: { role: Role }[];
 };
+type Invite = {
+  id: string;
+  email: string;
+  name: string;
+  roleSlug: string;
+  roleName: string;
+  expiresAt: string;
+  expired: boolean;
+};
 
 export default function SuperAdminUsers() {
   const [people, setPeople] = useState<Person[]>([]);
+  const [invites, setInvites] = useState<Invite[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [perms, setPerms] = useState<Perm[]>([]);
   const [query, setQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
   const [editing, setEditing] = useState<Person | null>(null);
+  const [inviting, setInviting] = useState(false);
+  const [inviteName, setInviteName] = useState('');
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteRole, setInviteRole] = useState('admin');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [error, setError] = useState('');
+  const [inviteError, setInviteError] = useState('');
+  const [inviteNote, setInviteNote] = useState('');
   const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -53,18 +70,21 @@ export default function SuperAdminUsers() {
     setLoading(true);
     Promise.all([
       fetch(`${API}/rbac/users`, { credentials: 'include' }),
+      fetch(`${API}/rbac/invites`, { credentials: 'include' }),
       fetch(`${API}/rbac/roles`, { credentials: 'include' }),
       fetch(`${API}/rbac/permissions`, { credentials: 'include' }),
     ])
-      .then(async ([usersRes, rolesRes, permsRes]) => {
-        if (!usersRes.ok || !rolesRes.ok || !permsRes.ok) {
+      .then(async ([usersRes, invitesRes, rolesRes, permsRes]) => {
+        if (!usersRes.ok || !invitesRes.ok || !rolesRes.ok || !permsRes.ok) {
           setLoadError('Could not load people');
           return;
         }
         const u = (await usersRes.json()) as Person[];
+        const i = (await invitesRes.json()) as Invite[];
         const r = (await rolesRes.json()) as Role[];
         const p = (await permsRes.json()) as Perm[];
         setPeople(Array.isArray(u) ? u : []);
+        setInvites(Array.isArray(i) ? i : []);
         setRoles(Array.isArray(r) ? r : []);
         setPerms(Array.isArray(p) ? p : []);
         setLoadError('');
@@ -134,6 +154,64 @@ export default function SuperAdminUsers() {
     reload();
   }
 
+  function openInvite() {
+    setInviteError('');
+    setInviteNote('');
+    setInviteName('');
+    setInviteEmail('');
+    setInviteRole('admin');
+    setInviting(true);
+  }
+
+  async function sendInvite(e: FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setInviteError('');
+    const res = await fetch(`${API}/rbac/invites`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: inviteName, email: inviteEmail, roleSlug: inviteRole }),
+    });
+    const payload = await res.json().catch(() => null);
+    setSaving(false);
+    if (!res.ok) {
+      setInviteError(apiErrorMessage(payload, 'Could not send the invitation.'));
+      return;
+    }
+    const sent = payload as { emailSent?: boolean; email?: string };
+    setInviting(false);
+    setInviteNote(
+      sent.emailSent === false
+        ? `Invitation saved for ${sent.email ?? inviteEmail}, but the email did not send. Use Resend.`
+        : `Invitation sent to ${sent.email ?? inviteEmail}.`,
+    );
+    reload();
+  }
+
+  async function resendInvite(id: string) {
+    setInviteNote('');
+    const res = await fetch(`${API}/rbac/invites/${id}/resend`, { method: 'POST', credentials: 'include' });
+    const payload = await res.json().catch(() => null);
+    if (!res.ok) {
+      setLoadError(apiErrorMessage(payload, 'Could not resend the invitation.'));
+      return;
+    }
+    setInviteNote('Invitation sent again.');
+    reload();
+  }
+
+  async function revokeInvite(id: string) {
+    setInviteNote('');
+    const res = await fetch(`${API}/rbac/invites/${id}/revoke`, { method: 'POST', credentials: 'include' });
+    const payload = await res.json().catch(() => null);
+    if (!res.ok) {
+      setLoadError(apiErrorMessage(payload, 'Could not revoke the invitation.'));
+      return;
+    }
+    reload();
+  }
+
   const roleTabs = [{ id: 'all', label: 'All' }, ...roles.map((role) => ({ id: role.slug, label: role.name }))];
 
   return (
@@ -141,9 +219,53 @@ export default function SuperAdminUsers() {
       <div>
         <PageHeader
           title="Access"
-          description="Assign roles to people. Permissions are the union of every role they hold."
+          description="Invite Admin and Staff by email. Customer accounts appear after they register. Permissions are the union of every role a person holds."
+          actions={
+            <PrimaryButton type="button" onClick={openInvite}>
+              Invite
+            </PrimaryButton>
+          }
         />
         <AccessTabs current="/super-admin/users" />
+        {inviteNote ? <p className="mb-4 text-sm text-ink/70">{inviteNote}</p> : null}
+        {invites.length ? (
+          <div className="mb-6">
+            <h2 className="mb-3 text-sm font-medium">Pending invitations</h2>
+            <DataTable
+              headers={['Person', 'Role', 'Expires', 'Action']}
+              cards={invites.map((invite) => (
+                <JobCard
+                  key={invite.id}
+                  title={invite.name}
+                  meta={`${invite.email} · ${invite.roleName}${invite.expired ? ' · expired' : ''}`}
+                  actions={
+                    <RowActions>
+                      <IconButton label="Resend invitation" icon="mail" onClick={() => void resendInvite(invite.id)} />
+                      <IconButton label="Revoke invitation" icon="trash" tone="danger" onClick={() => void revokeInvite(invite.id)} />
+                    </RowActions>
+                  }
+                />
+              ))}
+            >
+              {invites.map((invite) => (
+                <tr key={invite.id} className="hover:bg-ink/[0.02]">
+                  <Td>
+                    <span className="block font-medium">{invite.name}</span>
+                    <span className="text-ink/55">{invite.email}</span>
+                  </Td>
+                  <Td>{invite.roleName}</Td>
+                  <Td muted>{invite.expired ? 'Expired' : new Date(invite.expiresAt).toLocaleDateString('en-IE')}</Td>
+                  <Td nowrap>
+                    <RowActions>
+                      <IconButton label="Resend invitation" icon="mail" onClick={() => void resendInvite(invite.id)} />
+                      <IconButton label="Revoke invitation" icon="trash" tone="danger" onClick={() => void revokeInvite(invite.id)} />
+                    </RowActions>
+                  </Td>
+                </tr>
+              ))}
+            </DataTable>
+          </div>
+        ) : null}
         <div className="mb-4 max-w-sm">
           <Field label="Find a person">
             <input
@@ -164,7 +286,7 @@ export default function SuperAdminUsers() {
           onRetry={reload}
           empty={visible.length === 0}
           emptyTitle="No people"
-          emptyBody="Accounts you can assign roles to will appear here."
+          emptyBody="Invite an Admin or Staff member. Customer accounts appear here after they register."
         >
           <DataTable
             headers={['Person', 'Roles', 'MFA', 'Action']}
@@ -198,6 +320,58 @@ export default function SuperAdminUsers() {
             ))}
           </DataTable>
         </ConsoleSection>
+        {inviting ? (
+          <Modal title="Invite a person" onClose={() => setInviting(false)}>
+            <form onSubmit={(e) => void sendInvite(e)} className="space-y-4">
+              {inviteError ? (
+                <p className="text-sm text-red-700" role="alert">
+                  {inviteError}
+                </p>
+              ) : null}
+              <Field label="Name">
+                <input
+                  value={inviteName}
+                  onChange={(e) => setInviteName(e.target.value)}
+                  className={fieldClass}
+                  autoComplete="name"
+                  required
+                />
+              </Field>
+              <Field label="Email">
+                <input
+                  type="email"
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                  className={fieldClass}
+                  autoComplete="email"
+                  required
+                />
+              </Field>
+              <Field label="Role">
+                <Select
+                  value={inviteRole}
+                  onChange={setInviteRole}
+                  className={fieldClass}
+                  options={[
+                    { value: 'admin', label: 'Admin' },
+                    { value: 'staff', label: 'Staff' },
+                  ]}
+                />
+              </Field>
+              <p className="text-xs text-ink/50">
+                We will email a branded Hijabi Gift invitation. The link expires in 7 days.
+              </p>
+              <div className="flex gap-2">
+                <PrimaryButton type="submit" disabled={saving}>
+                  {saving ? 'Sending…' : 'Send invitation'}
+                </PrimaryButton>
+                <SecondaryButton type="button" onClick={() => setInviting(false)}>
+                  Cancel
+                </SecondaryButton>
+              </div>
+            </form>
+          </Modal>
+        ) : null}
         {editing ? (
           <Modal title={`Roles for ${editing.name}`} onClose={() => setEditing(null)}>
             <form onSubmit={(e) => void save(e)} className="space-y-4">

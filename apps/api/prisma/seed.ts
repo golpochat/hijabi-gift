@@ -595,6 +595,7 @@ async function main() {
   await prisma.refreshToken.deleteMany();
   await prisma.pushToken.deleteMany();
   await prisma.address.deleteMany();
+  await prisma.staffInvite.deleteMany();
   await prisma.userMembership.deleteMany();
   await prisma.rolePermission.deleteMany();
   await prisma.role.deleteMany();

@@ -1,9 +1,13 @@
-import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
+import bcrypt from 'bcryptjs';
+import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { writeAudit, listAuditLogs, exportAuditCsv } from '../../common/audit';
+import { MailService } from '../../common/mail.service';
 import { CATALOG_KEYS, hasAll, HIDDEN_ROLE_SLUG, isCommerceAdminKeys, isLockedPermission, lastCommerceAdminBlocked, LOCKED_PERMISSION_KEYS, PERMISSION_CATALOG, ROLE_PERMISSIONS, slugifyRole, SYSTEM_ROLE_SLUGS, systemRoleRequiredKeys } from './permissions';
 import { mixedConsoleMessage } from '@hijabigift/utils';
+import type { StaffInviteAcceptInput, StaffInviteInput } from '@hijabigift/validation';
 
 const SYSTEM_ROLE_NAMES: Record<(typeof SYSTEM_ROLE_SLUGS)[number], string> = {
   'super-admin': 'Super admin',
@@ -12,9 +16,23 @@ const SYSTEM_ROLE_NAMES: Record<(typeof SYSTEM_ROLE_SLUGS)[number], string> = {
   customer: 'Customer',
 };
 
+const INVITE_MS = 7 * 24 * 60 * 60 * 1000;
+const INVITE_ROLES = new Set(['admin', 'staff']);
+
+function hashInviteToken(token: string) {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+function inviteInvalid() {
+  return new BadRequestException('This invitation link is invalid or has expired.');
+}
+
 @Injectable()
 export class RbacService implements OnModuleInit {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(MailService) private readonly mail: MailService,
+  ) {}
 
   async onModuleInit() {
     await this.syncCatalog();
@@ -244,6 +262,162 @@ export class RbacService implements OnModuleInit {
     return { ok: true };
   }
 
+  async listInvites() {
+    const rows = await this.prisma.staffInvite.findMany({
+      where: { acceptedAt: null, revokedAt: null },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      email: row.email,
+      name: row.name,
+      roleSlug: row.roleSlug,
+      roleName: SYSTEM_ROLE_NAMES[row.roleSlug as 'admin' | 'staff'] ?? row.roleSlug,
+      expiresAt: row.expiresAt.toISOString(),
+      expired: row.expiresAt.getTime() <= Date.now(),
+      createdAt: row.createdAt.toISOString(),
+    }));
+  }
+
+  async createInvite(input: StaffInviteInput, actorId: string) {
+    const email = input.email.toLowerCase();
+    const roleSlug = input.roleSlug;
+    if (!INVITE_ROLES.has(roleSlug)) throw new BadRequestException('Invite Admin or Staff only.');
+    const existing = await this.prisma.user.findUnique({ where: { email } });
+    if (existing && !existing.deletedAt) {
+      throw new ConflictException('That email already has an account. Assign a role on Users instead.');
+    }
+    const role = await this.prisma.role.findUnique({ where: { slug: roleSlug } });
+    if (!role) throw new BadRequestException('That role is not available.');
+    await this.prisma.staffInvite.updateMany({
+      where: { email, acceptedAt: null, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    const token = randomBytes(32).toString('hex');
+    const invite = await this.prisma.staffInvite.create({
+      data: {
+        email,
+        name: input.name.trim(),
+        roleSlug,
+        tokenHash: hashInviteToken(token),
+        invitedById: actorId,
+        expiresAt: new Date(Date.now() + INVITE_MS),
+      },
+    });
+    const mail = await this.sendInviteMail(invite.email, invite.name, role.name, token);
+    await writeAudit(this.prisma, {
+      actorId,
+      action: 'rbac.invite.create',
+      entity: 'StaffInvite',
+      entityId: invite.id,
+      meta: { email, roleSlug },
+    });
+    return { ...this.inviteDto(invite, role.name), emailSent: mail !== false };
+  }
+
+  async resendInvite(id: string, actorId: string) {
+    const invite = await this.prisma.staffInvite.findUnique({ where: { id } });
+    if (!invite || invite.acceptedAt || invite.revokedAt) throw new NotFoundException();
+    const existing = await this.prisma.user.findUnique({ where: { email: invite.email } });
+    if (existing && !existing.deletedAt) {
+      throw new ConflictException('That email already has an account. Assign a role on Users instead.');
+    }
+    const role = await this.prisma.role.findUnique({ where: { slug: invite.roleSlug } });
+    if (!role) throw new BadRequestException('That role is not available.');
+    const token = randomBytes(32).toString('hex');
+    const updated = await this.prisma.staffInvite.update({
+      where: { id },
+      data: {
+        tokenHash: hashInviteToken(token),
+        expiresAt: new Date(Date.now() + INVITE_MS),
+      },
+    });
+    const mail = await this.sendInviteMail(updated.email, updated.name, role.name, token);
+    await writeAudit(this.prisma, {
+      actorId,
+      action: 'rbac.invite.resend',
+      entity: 'StaffInvite',
+      entityId: id,
+      meta: { email: updated.email, roleSlug: updated.roleSlug },
+    });
+    return { ...this.inviteDto(updated, role.name), emailSent: mail !== false };
+  }
+
+  async revokeInvite(id: string, actorId: string) {
+    const invite = await this.prisma.staffInvite.findUnique({ where: { id } });
+    if (!invite || invite.acceptedAt || invite.revokedAt) throw new NotFoundException();
+    await this.prisma.staffInvite.update({ where: { id }, data: { revokedAt: new Date() } });
+    await writeAudit(this.prisma, {
+      actorId,
+      action: 'rbac.invite.revoke',
+      entity: 'StaffInvite',
+      entityId: id,
+      meta: { email: invite.email, roleSlug: invite.roleSlug },
+    });
+    return { ok: true as const };
+  }
+
+  async previewInvite(token: string) {
+    const invite = await this.openInvite(token);
+    const role = await this.prisma.role.findUnique({ where: { slug: invite.roleSlug } });
+    return {
+      name: invite.name,
+      email: invite.email,
+      roleSlug: invite.roleSlug,
+      roleName: role?.name ?? SYSTEM_ROLE_NAMES[invite.roleSlug as 'admin' | 'staff'] ?? invite.roleSlug,
+      expiresAt: invite.expiresAt.toISOString(),
+    };
+  }
+
+  async acceptInvite(input: StaffInviteAcceptInput) {
+    const invite = await this.openInvite(input.token);
+    if (!INVITE_ROLES.has(invite.roleSlug)) throw inviteInvalid();
+    const existing = await this.prisma.user.findUnique({ where: { email: invite.email } });
+    if (existing && !existing.deletedAt) {
+      throw new ConflictException('That email already has an account. Sign in instead.');
+    }
+    const role = await this.prisma.role.findUnique({ where: { slug: invite.roleSlug } });
+    if (!role) throw inviteInvalid();
+    const passwordHash = await bcrypt.hash(input.password, 12);
+    const user = await this.prisma.$transaction(async (tx) => {
+      const created = existing
+        ? await tx.user.update({
+            where: { id: existing.id },
+            data: {
+              name: invite.name,
+              passwordHash,
+              emailVerified: true,
+              deletedAt: null,
+              gdprConsentAt: new Date(),
+              role: invite.roleSlug === 'admin' ? UserRole.ADMIN : UserRole.STAFF,
+            },
+          })
+        : await tx.user.create({
+            data: {
+              email: invite.email,
+              name: invite.name,
+              passwordHash,
+              emailVerified: true,
+              gdprConsentAt: new Date(),
+              role: invite.roleSlug === 'admin' ? UserRole.ADMIN : UserRole.STAFF,
+            },
+          });
+      await tx.userMembership.deleteMany({ where: { userId: created.id } });
+      await tx.userMembership.create({ data: { userId: created.id, roleId: role.id } });
+      await tx.staffInvite.update({ where: { id: invite.id }, data: { acceptedAt: new Date() } });
+      return created;
+    });
+    await writeAudit(this.prisma, {
+      actorId: user.id,
+      action: 'rbac.invite.accept',
+      entity: 'StaffInvite',
+      entityId: invite.id,
+      meta: { email: user.email, roleSlug: invite.roleSlug },
+    });
+    return { id: user.id, email: user.email, role: user.role, name: user.name };
+  }
+
   async listUsers() {
     return this.prisma.user.findMany({
       where: {
@@ -398,6 +572,38 @@ export class RbacService implements OnModuleInit {
     await this.prisma.permission.delete({ where: { id } });
     await writeAudit(this.prisma, { actorId, action: 'rbac.permission.delete', entity: 'Permission', entityId: id });
     return { ok: true };
+  }
+
+  private inviteDto(
+    invite: { id: string; email: string; name: string; roleSlug: string; expiresAt: Date; createdAt: Date },
+    roleName: string,
+  ) {
+    return {
+      id: invite.id,
+      email: invite.email,
+      name: invite.name,
+      roleSlug: invite.roleSlug,
+      roleName,
+      expiresAt: invite.expiresAt.toISOString(),
+      expired: invite.expiresAt.getTime() <= Date.now(),
+      createdAt: invite.createdAt.toISOString(),
+    };
+  }
+
+  private async sendInviteMail(email: string, name: string, roleName: string, token: string) {
+    const origin = (process.env.WEB_ORIGIN ?? 'http://localhost:3000').replace(/\/$/, '');
+    const url = `${origin}/auth/invite?token=${encodeURIComponent(token)}`;
+    const result = await this.mail.sendStaffInvite(email, { name, roleName, url });
+    if (!result || ('skipped' in result && result.skipped) || ('ok' in result && result.ok === false)) return false;
+    return true;
+  }
+
+  private async openInvite(token: string) {
+    const invite = await this.prisma.staffInvite.findUnique({ where: { tokenHash: hashInviteToken(token) } });
+    if (!invite || invite.acceptedAt || invite.revokedAt || invite.expiresAt.getTime() <= Date.now()) {
+      throw inviteInvalid();
+    }
+    return invite;
   }
 
   private async assignableKeys(keys: string[]) {

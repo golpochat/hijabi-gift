@@ -2,7 +2,14 @@ import { Body, Controller, Delete, Get, Header, Inject, Param, Patch, Post, Put,
 import type { Response } from 'express';
 import { CurrentUser, JwtAuthGuard, PermissionsGuard, RequirePermissions, RequireWorkspace } from '../../common/auth';
 import { RbacService } from './rbac.service';
-import { permissionCreateSchema, permissionUpdateSchema, roleCreateSchema, roleUpdateSchema, userRolesSchema } from '@hijabigift/validation';
+import {
+  permissionCreateSchema,
+  permissionUpdateSchema,
+  roleCreateSchema,
+  roleUpdateSchema,
+  staffInviteSchema,
+  userRolesSchema,
+} from '@hijabigift/validation';
 
 @Controller('rbac')
 @UseGuards(JwtAuthGuard, PermissionsGuard)
@@ -86,6 +93,30 @@ export class RbacController {
   @RequirePermissions('rbac.users.assign')
   users() {
     return this.rbac.listUsers();
+  }
+
+  @Get('invites')
+  @RequirePermissions('rbac.users.assign')
+  invites() {
+    return this.rbac.listInvites();
+  }
+
+  @Post('invites')
+  @RequirePermissions('rbac.users.assign')
+  createInvite(@Body() body: unknown, @CurrentUser() user: { sub: string }) {
+    return this.rbac.createInvite(staffInviteSchema.parse(body), user.sub);
+  }
+
+  @Post('invites/:id/resend')
+  @RequirePermissions('rbac.users.assign')
+  resendInvite(@Param('id') id: string, @CurrentUser() user: { sub: string }) {
+    return this.rbac.resendInvite(id, user.sub);
+  }
+
+  @Post('invites/:id/revoke')
+  @RequirePermissions('rbac.users.assign')
+  revokeInvite(@Param('id') id: string, @CurrentUser() user: { sub: string }) {
+    return this.rbac.revokeInvite(id, user.sub);
   }
 
   @Put('users/:id/roles')

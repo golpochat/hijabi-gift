@@ -281,6 +281,20 @@ export const openapiSpec = {
         responses: { '200': { description: 'Always OK (does not reveal whether the email exists)' } },
       },
     },
+    '/auth/invite/preview': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Preview a pending Admin or Staff invitation',
+        responses: { '200': { description: 'OK' }, '400': { description: 'Invalid or expired invitation' } },
+      },
+    },
+    '/auth/invite/accept': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Accept an Admin or Staff invitation and set a password',
+        responses: { '200': { description: 'Sets cookies' }, '400': { description: 'Invalid or expired invitation' } },
+      },
+    },
     '/auth/mfa/setup': {
       post: {
         tags: ['Auth'],
@@ -763,6 +777,38 @@ export const openapiSpec = {
         tags: ['Access'],
         security: [{ bearer: [] }, { cookieAuth: [] }],
         summary: 'List users and role memberships (platform super-admin omitted)',
+        responses: { '200': { description: 'OK' } },
+      },
+    },
+    '/rbac/invites': {
+      get: {
+        tags: ['Access'],
+        security: [{ bearer: [] }, { cookieAuth: [] }],
+        summary: 'List pending Admin and Staff invitations',
+        responses: { '200': { description: 'OK' } },
+      },
+      post: {
+        tags: ['Access'],
+        security: [{ bearer: [] }, { cookieAuth: [] }],
+        summary: 'Invite an Admin or Staff member by branded email',
+        responses: { '200': { description: 'OK' } },
+      },
+    },
+    '/rbac/invites/{id}/resend': {
+      post: {
+        tags: ['Access'],
+        security: [{ bearer: [] }, { cookieAuth: [] }],
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        summary: 'Resend a pending invitation with a new link',
+        responses: { '200': { description: 'OK' } },
+      },
+    },
+    '/rbac/invites/{id}/revoke': {
+      post: {
+        tags: ['Access'],
+        security: [{ bearer: [] }, { cookieAuth: [] }],
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        summary: 'Revoke a pending invitation',
         responses: { '200': { description: 'OK' } },
       },
     },

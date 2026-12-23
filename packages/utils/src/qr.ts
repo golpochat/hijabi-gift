@@ -1,6 +1,6 @@
 /**
- * Byte-mode QR, ECC M, versions 1–6. Enough for a product URL on a hang tag.
- * No npm barcode library — scanners read this the same as any other QR.
+ * Byte-mode QR, ECC M, versions 1–13. Hang tags use the small versions;
+ * authenticator setup links need the larger ones. Drawn locally — no public QR host.
  */
 
 const GF_EXP = new Uint8Array(512);
@@ -29,11 +29,18 @@ const VERSIONS: { data: number; groups: [number, number][]; ec: number }[] = [
   { data: 64, ec: 18, groups: [[2, 32]] },
   { data: 86, ec: 24, groups: [[2, 43]] },
   { data: 108, ec: 16, groups: [[4, 27]] },
+  { data: 124, ec: 18, groups: [[4, 31]] },
+  { data: 154, ec: 22, groups: [[2, 38], [2, 39]] },
+  { data: 182, ec: 22, groups: [[3, 36], [2, 37]] },
+  { data: 216, ec: 26, groups: [[4, 43], [1, 44]] },
+  { data: 254, ec: 30, groups: [[1, 50], [4, 51]] },
+  { data: 290, ec: 22, groups: [[6, 36], [2, 37]] },
+  { data: 334, ec: 22, groups: [[8, 37], [1, 38]] },
 ];
 
-const ALIGN = [[], [18], [22], [26], [30], [34]];
-const REMAINDER = [0, 7, 7, 7, 7, 7];
-const BYTE_CAP = [14, 26, 42, 62, 84, 106];
+const ALIGN = [[], [18], [22], [26], [30], [34], [22, 38], [24, 42], [26, 46], [28, 50], [30, 54], [32, 58], [34, 62]];
+const REMAINDER = [0, 7, 7, 7, 7, 7, 0, 0, 0, 0, 0, 0, 0];
+const BYTE_CAP = [14, 26, 42, 62, 84, 106, 122, 152, 180, 213, 251, 287, 331];
 
 function rsGenerator(ecCount: number) {
   let poly = [1];
@@ -66,7 +73,7 @@ function rsEncode(data: number[], ecCount: number) {
 
 function chooseVersion(bytes: number) {
   const index = BYTE_CAP.findIndex((cap) => cap >= bytes);
-  if (index < 0) throw new Error('QR payload is too long for hang-tag versions');
+  if (index < 0) throw new Error('QR payload is too long');
   return index + 1;
 }
 
@@ -78,7 +85,7 @@ function encodeData(text: string, version: number) {
     for (let i = length - 1; i >= 0; i -= 1) bits.push((value >>> i) & 1);
   };
   push(0b0100, 4);
-  push(bytes.length, 8);
+  push(bytes.length, version >= 10 ? 16 : 8);
   for (const byte of bytes) push(byte, 8);
   const capacity = spec.data * 8;
   const term = Math.min(4, capacity - bits.length);
@@ -126,6 +133,10 @@ function errorBlocks(data: number[], version: number) {
 
 function sizeOf(version: number) {
   return 21 + 4 * (version - 1);
+}
+
+function nDark(version: number) {
+  return 4 * version + 9;
 }
 
 function setFinder(grid: number[][], reserved: boolean[][], row: number, col: number) {
@@ -197,10 +208,33 @@ function formatBits(mask: number) {
   return ((data << 10) | (d & 0x3ff)) ^ 0x5412;
 }
 
+function versionBits(version: number) {
+  let rem = version;
+  for (let i = 0; i < 12; i += 1) {
+    rem = (rem << 1) ^ (((rem >>> 11) & 1) * 0x1f25);
+  }
+  return (version << 12) | rem;
+}
+
+function setVersionInfo(grid: number[][], reserved: boolean[][], version: number) {
+  if (version < 7) return;
+  const bits = versionBits(version);
+  const n = grid.length;
+  for (let i = 0; i < 18; i += 1) {
+    const bit = (bits >>> i) & 1;
+    const a = n - 11 + (i % 3);
+    const b = Math.floor(i / 3);
+    grid[b]![a] = bit;
+    reserved[b]![a] = true;
+    grid[a]![b] = bit;
+    reserved[a]![b] = true;
+  }
+}
+
 function placeFormat(grid: number[][], reserved: boolean[][], mask: number) {
   const bits = formatBits(mask);
   const n = grid.length;
-  const bit = (i: number) => (bits >>> i) & 1;
+  const bit = (i: number) => (bits >>> (14 - i)) & 1;
   const set = (row: number, col: number, i: number) => {
     grid[row]![col] = bit(i);
     reserved[row]![col] = true;
@@ -210,8 +244,8 @@ function placeFormat(grid: number[][], reserved: boolean[][], mask: number) {
   set(8, 8, 7);
   set(7, 8, 8);
   for (let i = 9; i <= 14; i += 1) set(14 - i, 8, i);
-  for (let i = 0; i <= 7; i += 1) set(n - 1 - i, 8, i);
-  for (let i = 8; i <= 14; i += 1) set(8, n - 15 + i, i);
+  for (let i = 0; i <= 7; i += 1) set(8, n - 1 - i, i);
+  for (let i = 8; i <= 14; i += 1) set(n - 15 + i, 8, i);
 }
 
 function penalty(grid: number[][]) {
@@ -287,6 +321,7 @@ function buildReserved(version: number) {
   grid[n - 8]![8] = 1;
   reserved[n - 8]![8] = true;
   placeFormat(grid, reserved, 0);
+  setVersionInfo(grid, reserved, version);
   return { grid, reserved };
 }
 
@@ -331,6 +366,7 @@ export function qrModules(text: string) {
     const { grid, reserved } = buildReserved(version);
     placeData(grid, reserved, bits, mask);
     placeFormat(grid, reserved, mask);
+    grid[nDark(version)]![8] = 1;
     const score = penalty(grid);
     if (score < bestScore) {
       bestScore = score;

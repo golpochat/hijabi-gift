@@ -53,6 +53,20 @@ describe('product QR', () => {
       }
     }
   });
+
+  it('fits an authenticator setup link on a larger local matrix', () => {
+    const uri =
+      'otpauth://totp/Hijabi%20Gift%3Asuperadmin%40hijabigift.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Hijabi%20Gift&algorithm=SHA1&digits=6&period=30';
+    expect(uri.length).toBeGreaterThan(106);
+    expect(qrVersionFor(uri)).toBeGreaterThanOrEqual(7);
+    const grid = qrModules(uri);
+    expect(grid.length).toBe(grid[0]?.length);
+    expect(grid.length).toBeGreaterThanOrEqual(45);
+    expect(grid[0]![0]).toBe(true);
+    expect(grid[0]![6]).toBe(true);
+    expect(grid[6]![0]).toBe(true);
+    expect(grid[4 * qrVersionFor(uri) + 9]![8]).toBe(true);
+  });
 });
 
 describe('pack scan confirm', () => {

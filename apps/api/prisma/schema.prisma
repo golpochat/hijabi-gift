@@ -156,6 +156,24 @@ model User {
   pushTokens      PushToken[]
   memberships     UserMembership[]
   consents        CookieConsent[]
+  staffInvites    StaffInvite[]    @relation("StaffInvitesSent")
+}
+
+model StaffInvite {
+  id          String    @id @default(uuid())
+  email       String
+  name        String
+  roleSlug    String
+  tokenHash   String    @unique
+  invitedById String
+  invitedBy   User      @relation("StaffInvitesSent", fields: [invitedById], references: [id])
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([email])
 }
 
 model Permission {

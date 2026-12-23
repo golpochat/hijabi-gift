@@ -41,6 +41,14 @@ export async function logoutSession() {
   } catch {
     /* still leave */
   }
+  const stillSignedIn = await fetchMe();
+  if (stillSignedIn) {
+    try {
+      await fetch(`${API}/auth/logout`, { method: 'POST', credentials: 'include' });
+    } catch {
+      /* still leave */
+    }
+  }
   setSnapshot({ me: null, loading: false });
   window.location.replace('/auth/login');
 }

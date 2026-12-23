@@ -69,15 +69,25 @@ export function rateLimit(max: number, windowMs: number) {
   };
 }
 
-export function authCookieOptions(maxAgeMs: number) {
+export function authCookieBase() {
   return {
     httpOnly: true,
     sameSite: 'lax' as const,
     secure: process.env.NODE_ENV === 'production',
     path: '/',
-    maxAge: maxAgeMs,
     ...(process.env.COOKIE_DOMAIN && process.env.COOKIE_DOMAIN !== 'localhost'
       ? { domain: process.env.COOKIE_DOMAIN }
       : {}),
   };
+}
+
+export function authCookieOptions(maxAgeMs: number) {
+  return {
+    ...authCookieBase(),
+    maxAge: maxAgeMs,
+  };
+}
+
+export function authCookieClearOptions() {
+  return authCookieBase();
 }

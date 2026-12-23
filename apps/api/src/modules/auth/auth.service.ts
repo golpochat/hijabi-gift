@@ -14,7 +14,7 @@ import bcrypt from 'bcryptjs';
 import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { LoginInput, RegisterInput } from '@hijabigift/validation';
-import { authCookieOptions } from '../../common/http';
+import { authCookieClearOptions, authCookieOptions } from '../../common/http';
 import { MailService } from '../../common/mail.service';
 import { clearFailedLogins, isLoginLocked, recordFailedLogin } from './login-lockout';
 import {
@@ -293,8 +293,15 @@ export class AuthService {
   }
 
   clearAuthCookies(res: Response) {
-    res.clearCookie('mf_access', { path: '/' });
-    res.clearCookie('mf_refresh', { path: '/' });
+    const scoped = authCookieClearOptions();
+    res.clearCookie('mf_access', scoped);
+    res.clearCookie('mf_refresh', scoped);
+    if (scoped.domain) {
+      const hostOnly = { ...scoped };
+      delete hostOnly.domain;
+      res.clearCookie('mf_access', hostOnly);
+      res.clearCookie('mf_refresh', hostOnly);
+    }
   }
 
   refreshFromRequest(req: Request, body?: { refreshToken?: string }) {

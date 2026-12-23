@@ -4,7 +4,20 @@ import { FormEvent, useState } from 'react';
 import { API, apiErrorMessage } from '@/lib/api';
 import { DataTable, Field, IconButton, JobCard, Modal, PrimaryButton, RowActions, SecondaryButton, Td, fieldClass } from '@/components/dashboard-ui';
 import { PasswordField } from '@/components/password-field';
+import { QrMark } from '@/components/barcode-marks';
 import { refreshSession } from '@/components/session-provider';
+
+function SetupQr({ value }: { value: string }) {
+  try {
+    return (
+      <div className="flex justify-center rounded-2xl border border-ink/10 bg-white p-3">
+        <QrMark value={value} label="Authenticator QR code" className="h-48 w-48" />
+      </div>
+    );
+  } catch {
+    return null;
+  }
+}
 
 export function MfaPanel({ enabled, locked }: { enabled: boolean; locked: boolean }) {
   const [error, setError] = useState('');
@@ -89,7 +102,7 @@ export function MfaPanel({ enabled, locked }: { enabled: boolean; locked: boolea
           ? locked
             ? 'This workspace keeps the authenticator on.'
             : 'Sign-in asks for a code from your authenticator app.'
-          : 'Add a TOTP app such as Google Authenticator. We show the secret here — we do not send it to a public QR service.'}
+          : 'Scan the QR with Google Authenticator, or enter the secret. The QR is drawn here — we do not send it to a public QR service.'}
       </p>
       {error ? (
         <p className="mb-4 text-sm text-red-700" role="alert">
@@ -167,6 +180,8 @@ export function MfaPanel({ enabled, locked }: { enabled: boolean; locked: boolea
       {setup ? (
         <Modal title="Set up authenticator" onClose={() => setSetup(null)}>
           <form onSubmit={(e) => void enable(e)} className="space-y-3">
+            <SetupQr value={setup.otpauth} />
+            <p className="text-xs text-ink/55">Scan this QR, or enter the secret below in your authenticator app.</p>
             <p className="break-all font-mono text-xs">{setup.secret}</p>
             <p className="break-all text-xs text-ink/55">{setup.otpauth}</p>
             <div>

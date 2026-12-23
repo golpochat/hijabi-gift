@@ -29,6 +29,10 @@ Machine-readable spec: `GET /api/v1/openapi.json` (OpenAPI 3.1). Source: `apps/a
 
 `POST /auth/register` `POST /auth/login` `POST /auth/refresh` `POST /auth/logout`
 
+Customer accounts register on the storefront and must verify email. Admin and Staff accounts are created only by invitation.
+
+`POST /auth/invite/preview` `POST /auth/invite/accept`
+
 Access JWTs last 15 minutes. Refresh tokens are hashed at rest, rotated on use, and revoked on logout.
 
 ## Account (JWT)
@@ -47,7 +51,10 @@ The `super-admin` role and its user are omitted from list endpoints. They cannot
 
 `GET|POST /rbac/permissions` `PATCH|DELETE /rbac/permissions/:id`  
 `GET|POST /rbac/roles` `GET|PATCH|DELETE /rbac/roles/:id`  
-`GET /rbac/users` `PUT /rbac/users/:id/roles`
+`GET /rbac/users` `PUT /rbac/users/:id/roles`  
+`GET|POST /rbac/invites` `POST /rbac/invites/:id/resend` `POST /rbac/invites/:id/revoke`
+
+Invitations send a branded Hijabi Gift email. The invitee sets a password from `/auth/invite`. Super-admin cannot be invited.
 
 Requires `rbac.roles.write`. Listing or assigning users also needs `rbac.users.assign`. Super-admin `*` still passes every gate.
 

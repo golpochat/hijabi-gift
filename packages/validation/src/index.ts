@@ -601,6 +601,28 @@ export const userRolesSchema = z.object({
   roleIds: z.array(z.string().uuid()),
 });
 
+export const staffInviteSchema = z.object({
+  name: z.string().trim().min(2, 'Enter the name we should use.').max(80),
+  email: z.string().trim().email('Enter a valid email.'),
+  roleSlug: z.enum(['admin', 'staff']),
+});
+
+export const staffInviteTokenSchema = z.object({
+  token: z.string().min(20),
+});
+
+export const staffInviteAcceptSchema = z
+  .object({
+    token: z.string().min(20),
+    password: z.string().min(PASSWORD_MIN_LENGTH),
+    confirmPassword: z.string().min(PASSWORD_MIN_LENGTH),
+    gdprConsent: z.literal(true),
+  })
+  .refine((d) => d.password === d.confirmPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmPassword'],
+  });
+
 const sizeChartColumnSchema = z.object({
   key: z.string().trim().min(1).max(40),
   label: z.string().trim().min(1).max(40),
@@ -642,6 +664,9 @@ export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>;
 export type MfaCodeInput = z.infer<typeof mfaCodeSchema>;
 export type MfaVerifyInput = z.infer<typeof mfaVerifySchema>;
 export type MfaDisableInput = z.infer<typeof mfaDisableSchema>;
+export type StaffInviteInput = z.infer<typeof staffInviteSchema>;
+export type StaffInviteTokenInput = z.infer<typeof staffInviteTokenSchema>;
+export type StaffInviteAcceptInput = z.infer<typeof staffInviteAcceptSchema>;
 export type ContactInput = z.infer<typeof contactSchema>;
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 export type CheckoutQuoteInput = z.infer<typeof checkoutQuoteSchema>;
