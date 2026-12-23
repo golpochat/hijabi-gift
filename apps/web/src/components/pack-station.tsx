@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { API, apiErrorMessage } from '@/lib/api';
+import { API } from '@/lib/api';
 import { ConsoleSection, PageHeader } from '@/components/page-header';
 import {
   DataTable,
