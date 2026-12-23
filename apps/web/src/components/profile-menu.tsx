@@ -54,6 +54,7 @@ export function ProfileMenu({ variant = 'storefront' }: { variant?: 'storefront'
   const home = accessibleWorkspaces(me)[0];
   const onConsole = variant === 'console';
   const dashboardLabel = home?.id === 'customer' ? 'My account' : home?.label;
+  const profileHref = home?.id === 'customer' ? '/user/profile' : home ? `${home.href}/profile` : '/user/profile';
 
   return (
     <div className="relative" ref={root}>
@@ -90,6 +91,9 @@ export function ProfileMenu({ variant = 'storefront' }: { variant?: 'storefront'
                 {dashboardLabel}
               </Link>
             ) : null}
+            <Link href={profileHref} role="menuitem" className={menuLinkClass} onClick={() => setOpen(false)}>
+              Profile
+            </Link>
             {home && home.id !== 'customer' && !onConsole ? (
               <Link
                 href={mfaSetupPath(me.permissions)}

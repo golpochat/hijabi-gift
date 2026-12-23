@@ -9,6 +9,7 @@ import { ProfileMenu } from '@/components/profile-menu';
 import { useSession } from '@/components/session-provider';
 import { ConsoleFooter } from '@/components/dashboard-ui';
 import { ConsoleSearch } from '@/components/console-search';
+import { MfaReminder } from '@/components/mfa-reminder';
 import { Icon } from '@/components/icons';
 import { SkipLink } from '@/components/skip-link';
 import { BrandMark } from '@/components/brand-logo';
@@ -209,6 +210,7 @@ export function DashboardShell({
                 : 'flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-5 print:overflow-visible md:px-8'
             }
           >
+            {till ? null : <MfaReminder workspace={workspace} />}
             {children}
           </div>
           {till ? null : (

@@ -29,6 +29,10 @@ Machine-readable spec: `GET /api/v1/openapi.json` (OpenAPI 3.1). Source: `apps/a
 
 `POST /auth/register` `POST /auth/login` `POST /auth/refresh` `POST /auth/logout`
 
+`POST /auth/change-password` `POST /auth/change-email` `POST /auth/verify-email`
+
+Signed-in users change password with the current password. An email change needs the current password, a unique new address, and a verification link. The old email stays until the new one is confirmed.
+
 Customer accounts register on the storefront and must verify email. Admin and Staff accounts are created only by invitation.
 
 `POST /auth/invite/preview` `POST /auth/invite/accept`

@@ -101,7 +101,7 @@ export function MfaPanel({ enabled, locked }: { enabled: boolean; locked: boolea
         {enabled
           ? locked
             ? 'This workspace keeps the authenticator on.'
-            : 'Sign-in asks for a code from your authenticator app.'
+            : 'Sign-in asks for a code from your authenticator app. You can turn it off with your password and a current code.'
           : 'Scan the QR with Google Authenticator, or enter the secret. The QR is drawn here — we do not send it to a public QR service.'}
       </p>
       {error ? (

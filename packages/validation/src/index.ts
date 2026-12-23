@@ -43,6 +43,22 @@ export const verifyEmailSchema = z.object({
   token: z.string().min(20),
 });
 
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1),
+    password: z.string().min(PASSWORD_MIN_LENGTH),
+    confirmPassword: z.string().min(PASSWORD_MIN_LENGTH),
+  })
+  .refine((d) => d.password === d.confirmPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmPassword'],
+  });
+
+export const changeEmailSchema = z.object({
+  email: z.string().trim().email(),
+  password: z.string().min(1),
+});
+
 export const resendVerificationSchema = z.object({
   email: z.string().email(),
 });
@@ -660,6 +676,8 @@ export type LoginInput = z.infer<typeof loginSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+export type ChangeEmailInput = z.infer<typeof changeEmailSchema>;
 export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>;
 export type MfaCodeInput = z.infer<typeof mfaCodeSchema>;
 export type MfaVerifyInput = z.infer<typeof mfaVerifySchema>;

@@ -13,6 +13,8 @@ import {
   mfaDisableSchema,
   staffInviteAcceptSchema,
   staffInviteTokenSchema,
+  changePasswordSchema,
+  changeEmailSchema,
 } from '@hijabigift/validation';
 import { CurrentUser, JwtAuthGuard } from '../../common/auth';
 import { RbacService } from '../rbac/rbac.service';
@@ -83,6 +85,26 @@ export class AuthController {
     const result = await this.auth.verifyEmail(dto.token);
     this.auth.setAuthCookies(res, result.accessToken, result.refreshToken);
     return result;
+  }
+
+  @Post('change-password')
+  @UseGuards(JwtAuthGuard)
+  async changePassword(
+    @Body() body: unknown,
+    @CurrentUser() user: { sub: string },
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const dto = changePasswordSchema.parse(body);
+    const result = await this.auth.changePassword(user.sub, dto);
+    this.auth.setAuthCookies(res, result.accessToken, result.refreshToken);
+    return result;
+  }
+
+  @Post('change-email')
+  @UseGuards(JwtAuthGuard)
+  changeEmail(@Body() body: unknown, @CurrentUser() user: { sub: string }) {
+    const dto = changeEmailSchema.parse(body);
+    return this.auth.requestEmailChange(user.sub, dto);
   }
 
   @Post('resend-verification')

@@ -84,10 +84,15 @@ export function noticeEmailHtml(input: {
   kicker: string;
   heading: string;
   body: string;
-  href: string;
-  cta: string;
+  href?: string;
+  cta?: string;
   inlineLogo?: boolean;
 }) {
+  const action =
+    input.href && input.cta
+      ? `${emailButton(input.href, input.cta)}
+        <p style="margin:18px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:${PALETTE.muted};word-break:break-all;">If the button does not open, use this link:<br/><a href="${esc(input.href)}" style="color:${PALETTE.primary};">${esc(input.href)}</a></p>`
+      : '';
   return emailChrome({
     title: input.heading,
     preheader: input.body,
@@ -97,8 +102,7 @@ export function noticeEmailHtml(input: {
         <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:${PALETTE.primary};">${esc(input.kicker)}</p>
         <h1 style="margin:10px 0 0;font-size:32px;line-height:1.15;font-weight:500;color:${PALETTE.ink};">${esc(input.heading)}</h1>
         <p style="margin:16px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:${PALETTE.soft};">${esc(input.body)}</p>
-        ${emailButton(input.href, input.cta)}
-        <p style="margin:18px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:${PALETTE.muted};word-break:break-all;">If the button does not open, use this link:<br/><a href="${esc(input.href)}" style="color:${PALETTE.primary};">${esc(input.href)}</a></p>
+        ${action}
       </td>
     </tr>`,
   });

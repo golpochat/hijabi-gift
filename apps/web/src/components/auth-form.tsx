@@ -55,6 +55,12 @@ function accountError(mode: Mode, message: string) {
   if (message === 'Invalid credentials') {
     return 'Email or password is not recognised.';
   }
+  if (message === 'Current password is not recognised.') {
+    return message;
+  }
+  if (message.includes('verification link') || message.includes('Email already registered')) {
+    return message === 'Email already registered' ? 'That email is already on another account.' : message;
+  }
   if (message === 'Passwords do not match') {
     return 'The two passwords do not match.';
   }
@@ -63,9 +69,6 @@ function accountError(mode: Mode, message: string) {
   }
   if (message.includes('Verify your email')) {
     return 'Verify your email before signing in. Check your inbox, including junk.';
-  }
-  if (message.includes('verification link')) {
-    return message;
   }
   if (message.includes('sign-in step expired')) {
     return 'This sign-in step expired. Sign in again.';

@@ -5,14 +5,11 @@ import { collectionAllowedOnChannel } from '../src/modules/commerce/commerce.ser
 import { SalesChannel } from '@prisma/client';
 
 describe('staff MFA policy', () => {
-  it('is on in production unless explicitly disabled', () => {
-    expect(staffMfaRequired({ NODE_ENV: 'production' })).toBe(true);
-    expect(staffMfaRequired({ NODE_ENV: 'production', REQUIRE_STAFF_MFA: 'false' })).toBe(false);
-  });
-
-  it('is off in development unless explicitly enabled', () => {
+  it('is optional unless explicitly required', () => {
+    expect(staffMfaRequired({ NODE_ENV: 'production' })).toBe(false);
     expect(staffMfaRequired({ NODE_ENV: 'development' })).toBe(false);
-    expect(staffMfaRequired({ NODE_ENV: 'development', REQUIRE_STAFF_MFA: 'true' })).toBe(true);
+    expect(staffMfaRequired({ NODE_ENV: 'production', REQUIRE_STAFF_MFA: 'false' })).toBe(false);
+    expect(staffMfaRequired({ REQUIRE_STAFF_MFA: 'true' })).toBe(true);
   });
 
   it('treats dashboard and till keys as staff workspace', () => {

@@ -146,6 +146,34 @@ export class MailService {
     return result;
   }
 
+  async sendEmailChangeVerification(to: string, url: string) {
+    const html = noticeEmailHtml({
+      kicker: 'Account',
+      heading: 'Confirm your new email',
+      body: 'Use this button to confirm the new email on your Hijabi Gift account. The link expires in 24 hours. Your current email stays in place until you confirm. If you did not ask for this, ignore the email.',
+      href: url,
+      cta: 'Confirm new email',
+      inlineLogo: Boolean(brandMarkPng()),
+    });
+    const text = `Assalamu alaikum.\n\nConfirm the new email on your Hijabi Gift account (expires in 24 hours):\n${url}\n\nYour current email stays in place until you confirm. If you did not ask for this, ignore this email.`;
+    const result = await this.send(to, 'Confirm your new email · Hijabi Gift', html, { text });
+    if (result && 'skipped' in result && result.skipped) {
+      this.log.log(`Email change verification link (email skipped): ${url}`);
+    }
+    return result;
+  }
+
+  async sendEmailChangeNotice(to: string, nextEmail: string) {
+    const html = noticeEmailHtml({
+      kicker: 'Account',
+      heading: 'Email change requested',
+      body: `Someone asked to change this Hijabi Gift account email to ${nextEmail}. The current email stays in place until the new address is confirmed. If this was not you, reset your password.`,
+      inlineLogo: Boolean(brandMarkPng()),
+    });
+    const text = `Assalamu alaikum.\n\nSomeone asked to change this Hijabi Gift account email to ${nextEmail}. The current email stays in place until the new address is confirmed. If this was not you, reset your password.`;
+    return this.send(to, 'Email change requested · Hijabi Gift', html, { text });
+  }
+
   async sendComingSoonWatch(to: string, title: string, slug: string, variantLabel?: string) {
     const origin = (process.env.WEB_ORIGIN ?? 'http://localhost:3000').replace(/\/$/, '');
     const href = `${origin}/product/${slug}`;

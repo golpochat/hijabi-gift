@@ -116,7 +116,7 @@ export function InviteAccept() {
       <div>
         <h1 className="font-serif text-3xl">Join as {preview.roleName}</h1>
         <p className="mt-2 text-sm text-ink/70">
-          Choose a password for {preview.email}. After this, the shop will ask you to set up an authenticator.
+          Choose a password for {preview.email}. You can set up an authenticator later from Security.
         </p>
       </div>
       {error ? (

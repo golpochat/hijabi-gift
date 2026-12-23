@@ -13,7 +13,7 @@ import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
-import type { LoginInput, RegisterInput } from '@hijabigift/validation';
+import type { ChangeEmailInput, ChangePasswordInput, LoginInput, RegisterInput } from '@hijabigift/validation';
 import { authCookieClearOptions, authCookieOptions } from '../../common/http';
 import { MailService } from '../../common/mail.service';
 import { clearFailedLogins, isLoginLocked, recordFailedLogin } from './login-lockout';
@@ -179,12 +179,51 @@ export class AuthService {
     return this.issue(user.id, user.email, user.role, user.name);
   }
 
+  async changePassword(userId: string, dto: ChangePasswordInput) {
+    const user = await this.requireUser(userId);
+    if (!user.passwordHash) throw new UnauthorizedException('Invalid credentials');
+    const ok = await bcrypt.compare(dto.currentPassword, user.passwordHash);
+    if (!ok) throw new UnauthorizedException('Current password is not recognised.');
+    if (dto.currentPassword === dto.password) {
+      throw new BadRequestException('Choose a new password that is different from the current one.');
+    }
+    const passwordHash = await bcrypt.hash(dto.password, 12);
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: user.id }, data: { passwordHash } }),
+      this.prisma.refreshToken.deleteMany({ where: { userId: user.id } }),
+    ]);
+    return this.issue(user.id, user.email, user.role, user.name);
+  }
+
+  async requestEmailChange(userId: string, dto: ChangeEmailInput) {
+    const user = await this.requireUser(userId);
+    if (!user.passwordHash) throw new UnauthorizedException('Invalid credentials');
+    const ok = await bcrypt.compare(dto.password, user.passwordHash);
+    if (!ok) throw new UnauthorizedException('Current password is not recognised.');
+    const email = dto.email.toLowerCase();
+    if (email === user.email) throw new BadRequestException('That is already the email on this account.');
+    const taken = await this.prisma.user.findUnique({ where: { email } });
+    if (taken) throw new ConflictException('Email already registered');
+    const token = this.jwt.sign(
+      { sub: user.id, typ: 'emailchange', email, fp: hashToken(user.email).slice(0, 16) },
+      { expiresIn: '24h' },
+    );
+    const origin = (process.env.WEB_ORIGIN ?? 'http://localhost:3000').replace(/\/$/, '');
+    const url = `${origin}/auth/verify?token=${encodeURIComponent(token)}`;
+    await this.mail.sendEmailChangeVerification(email, url);
+    await this.mail.sendEmailChangeNotice(user.email, email);
+    return { ok: true as const, pendingEmail: email };
+  }
+
   async verifyEmail(token: string) {
-    let payload: { sub?: string; typ?: string };
+    let payload: { sub?: string; typ?: string; email?: string; fp?: string };
     try {
-      payload = this.jwt.verify(token) as { sub?: string; typ?: string };
+      payload = this.jwt.verify(token) as { sub?: string; typ?: string; email?: string; fp?: string };
     } catch {
       throw new BadRequestException('This verification link is invalid or has expired.');
+    }
+    if (payload.typ === 'emailchange') {
+      return this.confirmEmailChange(payload);
     }
     if (payload.typ !== 'emailverify' || !payload.sub) {
       throw new BadRequestException('This verification link is invalid or has expired.');
@@ -198,6 +237,27 @@ export class AuthService {
     }
     await clearFailedLogins(user.email);
     return this.issue(user.id, user.email, user.role, user.name);
+  }
+
+  private async confirmEmailChange(payload: { sub?: string; email?: string; fp?: string }) {
+    if (!payload.sub || !payload.email || !payload.fp) {
+      throw new BadRequestException('This verification link is invalid or has expired.');
+    }
+    const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
+    if (!user || user.deletedAt || hashToken(user.email).slice(0, 16) !== payload.fp) {
+      throw new BadRequestException('This verification link is invalid or has expired.');
+    }
+    const email = payload.email.toLowerCase();
+    if (email !== user.email) {
+      const taken = await this.prisma.user.findUnique({ where: { email } });
+      if (taken) throw new ConflictException('Email already registered');
+      await this.prisma.$transaction([
+        this.prisma.user.update({ where: { id: user.id }, data: { email, emailVerified: true } }),
+        this.prisma.refreshToken.deleteMany({ where: { userId: user.id } }),
+      ]);
+    }
+    await clearFailedLogins(email);
+    return this.issue(user.id, email, user.role, user.name);
   }
 
   async resendVerification(email: string) {

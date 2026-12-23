@@ -270,8 +270,27 @@ export const openapiSpec = {
     '/auth/verify-email': {
       post: {
         tags: ['Auth'],
-        summary: 'Confirm email from a verification token',
+        summary: 'Confirm email from a verification or email-change token',
         responses: { '200': { description: 'Sets cookies' }, '400': { description: 'Invalid or expired token' } },
+      },
+    },
+    '/auth/change-password': {
+      post: {
+        tags: ['Auth'],
+        security: [{ bearer: [] }, { cookieAuth: [] }],
+        summary: 'Change password while signed in; current password required',
+        responses: { '200': { description: 'Sets cookies' }, '401': { description: 'Current password is not recognised' } },
+      },
+    },
+    '/auth/change-email': {
+      post: {
+        tags: ['Auth'],
+        security: [{ bearer: [] }, { cookieAuth: [] }],
+        summary: 'Request a unique email change; new address must be verified before it replaces the current email',
+        responses: {
+          '200': { description: 'Verification sent; current email unchanged' },
+          '409': { description: 'Email already registered' },
+        },
       },
     },
     '/auth/resend-verification': {

@@ -81,9 +81,7 @@ export function isStaffWorkspace(keys: string[]) {
   return keys.some((key) => STAFF_WORKSPACE_KEYS.includes(key) || key.startsWith('rbac.'));
 }
 
-/** Privileged roles must use TOTP in production unless REQUIRE_STAFF_MFA=false. */
+/** Console MFA is optional unless REQUIRE_STAFF_MFA=true. Sign-in still asks for a code once it is on. */
 export function staffMfaRequired(env: NodeJS.ProcessEnv = process.env) {
-  if (env.REQUIRE_STAFF_MFA === 'false') return false;
-  if (env.REQUIRE_STAFF_MFA === 'true') return true;
-  return env.NODE_ENV === 'production';
+  return env.REQUIRE_STAFF_MFA === 'true';
 }
