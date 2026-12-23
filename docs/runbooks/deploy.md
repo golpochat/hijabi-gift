@@ -1,6 +1,6 @@
 # Runbook — deploy
 
-Preferred production path: one Ubuntu VPS, deployed from git. Follow [`vps.md`](vps.md).
+Preferred production path: one Ubuntu VPS, deployed from git. Follow [`vps.md`](vps.md). Later deploys: `bash /opt/hijabi-gift/scripts/deploy.sh`.
 
 ## What to host
 

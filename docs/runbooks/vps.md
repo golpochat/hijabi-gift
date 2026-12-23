@@ -62,7 +62,7 @@ git checkout main
 git pull --ff-only
 ```
 
-Later deploys are `git pull --ff-only` of a known commit, then rebuild. Do not `rsync` the Windows working tree.
+Later deploys are `bash /opt/hijabi-gift/scripts/deploy.sh`. Do not `rsync` the Windows working tree.
 
 ## 3. Postgres and Redis
 
@@ -218,18 +218,7 @@ That path is rewritten to the API. Use the live endpoint secret in `STRIPE_WEBHO
 ## Later deploys
 
 ```bash
-cd /opt/hijabi-gift
-git fetch origin
-git checkout main
-git pull --ff-only
-pnpm install --frozen-lockfile
-pnpm --filter "./packages/*" build
-pnpm --filter @hijabigift/api exec prisma generate
-node apps/api/prisma/link-client.cjs
-pnpm --filter @hijabigift/api exec prisma migrate deploy
-pnpm --filter @hijabigift/api build
-pnpm --filter @hijabigift/web build
-sudo systemctl restart hijabi-api hijabi-worker hijabi-web
+bash /opt/hijabi-gift/scripts/deploy.sh
 ```
 
 ## Backups
