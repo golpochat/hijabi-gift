@@ -24,7 +24,7 @@ export function PasswordField({
   onChange: (value: string) => void;
   error?: string;
   showRules?: boolean;
-  accessory?: JSX.Element | null;
+  accessory?: React.ReactNode;
 }) {
   const id = useId();
   const helpId = `${id}-help`;
