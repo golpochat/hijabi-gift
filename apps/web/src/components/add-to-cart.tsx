@@ -1,14 +1,25 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { addCartItem } from '@/lib/cart-store';
 import { canShop } from '@/lib/rbac';
 import { useSession } from '@/components/session-provider';
 import { BRAND, priceTaxSuffix } from '@hijabigift/config';
-import { catalogSizeLabel, formatEur, sizeHintForCategory, uniqueColors, uniqueSizes } from '@hijabigift/utils';
+import {
+  catalogSizeLabel,
+  formatEur,
+  chartHint,
+  selectedChartCopy,
+  sizeGuideHref,
+  uniqueColors,
+  uniqueSizes,
+} from '@hijabigift/utils';
 import { variantPriceRange } from '@/lib/catalog';
 import { ChoiceChip } from '@/components/dashboard-ui';
+import { MeasureUnitToggle } from '@/components/measure-unit-toggle';
+import { useMeasureUnit } from '@/lib/measure-unit';
+import { useSizeChart } from '@/lib/size-chart';
 
 type Variant = {
   id: string;
@@ -23,17 +34,28 @@ type Variant = {
 export function AddToCart({
   variants,
   categorySlug,
+  audience = 'ADULT',
+  onColorChange,
   children,
 }: {
   variants: Variant[];
   categorySlug?: string;
+  audience?: 'ADULT' | 'KIDS';
+  onColorChange?: (color: string) => void;
   children?: React.ReactNode;
 }) {
   const { me } = useSession();
+  const { unit, setUnit } = useMeasureUnit();
+  const chart = useSizeChart(categorySlug, audience);
   const inStock = variants.filter((row) => row.available > 0);
   const initial = inStock[0] ?? variants[0];
   const [size, setSize] = useState(initial?.size ?? '');
   const [color, setColor] = useState(initial?.color ?? '');
+  const sizeCopy = selectedChartCopy(chart, size, unit);
+
+  useEffect(() => {
+    onColorChange?.(color);
+  }, [color, onColorChange]);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -112,7 +134,6 @@ export function AddToCart({
                   <ChoiceChip
                     key={item}
                     selected={color === item}
-                    disabled={!available}
                     onClick={() => setColor(item)}
                   >
                     {item}
@@ -128,9 +149,17 @@ export function AddToCart({
             ? 'This combination is sold out.'
             : `${selected?.available ?? 0} in Dublin · SKU ${selected?.sku ?? '—'}`}
         </p>
+        {sizeCopy ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-sm text-ink/70">{sizeCopy}</p>
+            <MeasureUnitToggle unit={unit} onChange={setUnit} />
+          </div>
+        ) : chart ? (
+          <MeasureUnitToggle unit={unit} onChange={setUnit} />
+        ) : null}
         <p className="text-sm text-ink/70">
-          {sizeHintForCategory(categorySlug, BRAND.returnDays)}{' '}
-          <Link href="/size-guide">Full size guide</Link>
+          {chartHint(chart, BRAND.returnDays)}{' '}
+          <Link href={sizeGuideHref(categorySlug, audience)}>Full size guide</Link>
         </p>
         {me && !canShop(me) ? (
           <p className="text-sm text-ink/70">Only a customer account can add to cart. Take a sale on the till, or sign out to shop as a guest.</p>

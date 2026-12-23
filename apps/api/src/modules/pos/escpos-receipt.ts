@@ -234,8 +234,8 @@ export function buildEscPosReceipt(order: EscPosOrder) {
   ];
   if (track) footer.push(...padCenter('Scan to view this order'));
 
-  let logo: Buffer | null = null;
-  let wordmark: Buffer | null = null;
+  let logo: Buffer | null;
+  let wordmark: Buffer | null;
   try {
     const mark = brandMarkPng();
     logo = mark ? pngToEscPosRaster(mark, 192) : null;

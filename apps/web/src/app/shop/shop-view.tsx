@@ -1,19 +1,15 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { CATALOG_COLORS, CATALOG_SIZES, catalogSizeLabel } from '@hijabigift/utils';
+import { CATALOG_COLORS, CATALOG_SIZES } from '@hijabigift/utils';
 import { shopPriceBlurb } from '@hijabigift/config';
 import { CatalogEmpty, CatalogError, ProductGrid } from '@/components/catalog-state';
-import { ShopSearch } from '@/components/shop-search';
+import { ShopFiltersBar } from '@/components/shop-filters';
 import { loadCatalog, loadCatalogPage, type Category } from '@/lib/catalog';
+import { shopHref, type ShopFilters } from '@/lib/shop';
+import type { ProductCard } from '@/lib/api';
 
-export type ShopFilters = {
-  category?: string;
-  q?: string;
-  size?: string;
-  color?: string;
-  inStock?: string;
-  after?: string;
-};
+export type { ShopFilters };
+export { shopHref };
 
 function chipClass(active: boolean) {
   return `inline-flex min-h-11 items-center rounded-full border px-4 py-2.5 text-sm no-underline ${
@@ -21,17 +17,42 @@ function chipClass(active: boolean) {
   }`;
 }
 
-export function shopHref(filters: ShopFilters, patch: Partial<ShopFilters> = {}) {
-  const next = { ...filters, ...patch };
-  const params = new URLSearchParams();
-  if (next.q) params.set('q', next.q);
-  if (next.size) params.set('size', next.size);
-  if (next.color) params.set('color', next.color);
-  if (next.inStock) params.set('inStock', next.inStock);
-  if (next.after) params.set('after', next.after);
-  const path = next.category ? `/shop/${next.category}` : '/shop';
-  const qs = params.toString();
-  return qs ? `${path}?${qs}` : path;
+function orderedOptions(values: Iterable<string>, preferred: readonly string[]) {
+  const remaining = new Set([...values].filter(Boolean));
+  const ordered = preferred.filter((item) => remaining.delete(item));
+  return [...ordered, ...[...remaining].sort((a, b) => a.localeCompare(b, 'en-IE'))];
+}
+
+async function loadShopFacets(category?: string, q?: string) {
+  const sizes = new Set<string>();
+  const colors = new Set<string>();
+  let cursor: string | undefined;
+  for (let page = 0; page < 5; page += 1) {
+    const qs = new URLSearchParams();
+    if (category) qs.set('category', category);
+    if (q) qs.set('q', q);
+    qs.set('limit', '48');
+    if (cursor) qs.set('cursor', cursor);
+    const result = await loadCatalogPage(`/catalog/products?${qs.toString()}`);
+    if (!result.ok) {
+      return {
+        sizes: [...CATALOG_SIZES],
+        colors: [...CATALOG_COLORS],
+      };
+    }
+    for (const product of result.data.items as ProductCard[]) {
+      for (const variant of product.variants) {
+        if (variant.size) sizes.add(variant.size);
+        if (variant.color) colors.add(variant.color);
+      }
+    }
+    if (!result.data.nextCursor) break;
+    cursor = result.data.nextCursor;
+  }
+  return {
+    sizes: orderedOptions(sizes, CATALOG_SIZES),
+    colors: orderedOptions(colors, CATALOG_COLORS),
+  };
 }
 
 export async function ShopView(filters: ShopFilters) {
@@ -44,9 +65,10 @@ export async function ShopView(filters: ShopFilters) {
   if (inStock === '1' || inStock === 'true') qs.set('inStock', '1');
   if (after) qs.set('cursor', after);
   const query = qs.toString();
-  const [productsResult, categoriesResult] = await Promise.all([
+  const [productsResult, categoriesResult, facets] = await Promise.all([
     loadCatalogPage(`/catalog/products${query ? `?${query}` : ''}`),
     loadCatalog<Category[]>('/catalog/categories'),
+    loadShopFacets(category, q),
   ]);
 
   const categories = categoriesResult.ok ? categoriesResult.data : [];
@@ -55,18 +77,16 @@ export async function ShopView(filters: ShopFilters) {
   }
 
   const currentName = categories.find((c) => c.slug === category)?.name;
-  const searchAction = category ? `/shop/${category}` : '/shop';
-  const hidden = {
-    ...(size ? { size } : {}),
-    ...(color ? { color } : {}),
-    ...(inStock === '1' || inStock === 'true' ? { inStock: '1' } : {}),
-  };
+  const sizes = filters.size && !facets.sizes.includes(filters.size) ? [...facets.sizes, filters.size] : facets.sizes;
+  const colors =
+    filters.color && !facets.colors.some((item) => item.toLowerCase() === filters.color?.toLowerCase())
+      ? [...facets.colors, filters.color]
+      : facets.colors;
 
   return (
     <div>
       <h1 className="font-serif text-4xl">{currentName ?? 'Shop'}</h1>
       <p className="mt-2 text-sm text-ink/70">{shopPriceBlurb()}</p>
-      <ShopSearch action={searchAction} defaultQuery={q ?? ''} hidden={hidden} />
       <div className="mt-6 flex flex-wrap gap-2">
         <Link href={shopHref({ ...filters, after: undefined }, { category: undefined })} className={chipClass(!category)}>
           All
@@ -81,42 +101,7 @@ export async function ShopView(filters: ShopFilters) {
           </Link>
         ))}
       </div>
-      <div className="mt-4">
-        <p className="text-xs uppercase tracking-wider text-ink/45">Size</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {CATALOG_SIZES.map((item) => (
-            <Link
-              key={item}
-              href={shopHref({ ...filters, after: undefined }, { size: size === item ? undefined : item })}
-              className={chipClass(size === item)}
-            >
-              {catalogSizeLabel(item)}
-            </Link>
-          ))}
-        </div>
-      </div>
-      <div className="mt-4">
-        <p className="text-xs uppercase tracking-wider text-ink/45">Colour</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {CATALOG_COLORS.map((item) => (
-            <Link
-              key={item}
-              href={shopHref({ ...filters, after: undefined }, { color: color === item ? undefined : item })}
-              className={chipClass(color === item)}
-            >
-              {item}
-            </Link>
-          ))}
-        </div>
-      </div>
-      <div className="mt-4">
-        <Link
-          href={shopHref({ ...filters, after: undefined }, { inStock: inStock === '1' ? undefined : '1' })}
-          className={chipClass(inStock === '1')}
-        >
-          In stock only
-        </Link>
-      </div>
+      <ShopFiltersBar filters={filters} sizes={sizes} colors={colors} />
       {!productsResult.ok ? (
         <CatalogError />
       ) : productsResult.data.items.length === 0 ? (

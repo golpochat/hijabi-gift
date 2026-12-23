@@ -1,15 +1,19 @@
 # Runbook — deploy
 
+Preferred production path: one Ubuntu VPS, deployed from git. Follow [`vps.md`](vps.md).
+
 ## What to host
 
-| Piece | Suggested | Notes |
+| Piece | VPS | Notes |
 | --- | --- | --- |
-| `apps/web` | Vercel | Set `NEXT_PUBLIC_API_URL=/api/v1`, `API_ORIGIN` to the public API URL, rewrite `/api/v1` or call the API directly with CORS + credentials. |
-| `apps/api` | Fly.io / Railway / Render | `node apps/api/dist/main.js`. Health: `/api/v1/health/ready`. |
-| Worker | Same image, second process | `node apps/api/dist/worker.js`. Needs Redis. |
-| Postgres 16 | Managed EU region | Run `pnpm db:migrate` against it. Never use the Docker desktop volume in production. |
-| Redis 7 | Managed | BullMQ. |
-| Images | Cloudflare R2 / S3 `eu-west-1` | Until then, `apps/web/public/products`. |
+| `apps/web` | Same VPS, behind Caddy | `NEXT_PUBLIC_API_URL=/api/v1`, `API_ORIGIN=http://127.0.0.1:4000`. Next rewrites `/api/v1` to the API. |
+| `apps/api` | Same VPS | `node apps/api/dist/main.js`. Health: `/api/v1/health/ready`. |
+| Worker | Same VPS, second process | `node apps/api/dist/worker.js`. Needs Redis. Cart expiry and abandoned-cart mail run here. |
+| Postgres 16 | Docker on the VPS, localhost only | Run `prisma migrate deploy`. Never use the Docker desktop volume in production. |
+| Redis 7 | Docker on the VPS, localhost only | BullMQ. |
+| Images | `apps/web/public/products` until R2 / S3 `eu-west-1` | |
+
+Split hosting (Vercel + a separate API host) is optional. The VPS runbook keeps web, API, worker, Postgres, and Redis together.
 
 ## Build
 
@@ -21,6 +25,12 @@ pnpm --filter "./packages/*" build
 pnpm --filter @hijabigift/api exec prisma generate
 pnpm --filter @hijabigift/api build
 pnpm --filter @hijabigift/web build
+```
+
+On the VPS, apply migrations with:
+
+```bash
+pnpm --filter @hijabigift/api exec prisma migrate deploy
 ```
 
 Docker (API):

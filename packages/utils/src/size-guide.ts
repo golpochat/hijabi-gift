@@ -7,8 +7,46 @@ export function catalogSizeLabel(size: string) {
   return size === 'OS' ? 'One size' : size;
 }
 
+export type MeasureUnit = 'cm' | 'in';
+
+export function cmToInches(value: number) {
+  return Math.round((value / 2.54) * 10) / 10;
+}
+
+export function formatMeasure(value: number, unit: MeasureUnit = 'cm') {
+  return unit === 'in' ? `${cmToInches(value)} in` : `${value} cm`;
+}
+
+export function formatMeasureRange(range: string, unit: MeasureUnit = 'cm') {
+  const parts = range.split('–');
+  const start = Number(parts[0]);
+  const end = Number(parts[1]);
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return unit === 'in' ? `${range} in` : `${range} cm`;
+  return unit === 'in' ? `${cmToInches(start)}–${cmToInches(end)} in` : `${range} cm`;
+}
+
+/** Body height in inches uses feet and inches, e.g. 5'3". Garment lengths stay in inches. */
+export function cmToFeetInches(value: number) {
+  const totalInches = Math.round(value / 2.54);
+  const feet = Math.floor(totalInches / 12);
+  const inches = totalInches % 12;
+  return `${feet}'${inches}"`;
+}
+
+export function formatHeight(value: number, unit: MeasureUnit = 'cm') {
+  return unit === 'in' ? cmToFeetInches(value) : `${value} cm`;
+}
+
+export function formatHeightRange(range: string, unit: MeasureUnit = 'cm') {
+  const parts = range.split('–');
+  const start = Number(parts[0]);
+  const end = Number(parts[1]);
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return unit === 'in' ? range : `${range} cm`;
+  return unit === 'in' ? `${cmToFeetInches(start)}–${cmToFeetInches(end)}` : `${range} cm`;
+}
+
 export function cm(value: number) {
-  return `${value} cm`;
+  return formatMeasure(value, 'cm');
 }
 
 export type OverlaySizeRow = {
@@ -52,20 +90,73 @@ export const DRESS_CHART: DressSizeRow[] = [
 ];
 
 export const HIJAB_SPECS = [
-  { name: 'Everyday chiffon', detail: '180 × 70 cm rectangle.' },
-  { name: 'Satin square', detail: '90 × 90 cm.' },
-  { name: 'Jersey instant', detail: 'One size; stretch cap fits a 54–60 cm head.' },
+  { name: 'Everyday chiffon', kind: 'rectangle' as const, width: 180, height: 70 },
+  { name: 'Satin square', kind: 'square' as const, size: 90 },
+  { name: 'Jersey instant', kind: 'head' as const, min: 54, max: 60 },
 ] as const;
+
+export function hijabSpecDetail(item: (typeof HIJAB_SPECS)[number], unit: MeasureUnit = 'cm') {
+  if (item.kind === 'rectangle') {
+    return `${formatMeasure(item.width, unit)} × ${formatMeasure(item.height, unit)} rectangle.`;
+  }
+  if (item.kind === 'square') {
+    return `${formatMeasure(item.size, unit)} × ${formatMeasure(item.size, unit)}.`;
+  }
+  return `One size; stretch cap fits a ${formatMeasureRange(`${item.min}–${item.max}`, unit)} head.`;
+}
+
+export const SIZE_GUIDE_SECTIONS = [
+  { id: 'abayas', label: 'Abayas and jilbabs' },
+  { id: 'dresses', label: 'Dresses' },
+  { id: 'hijabs', label: 'Hijabs' },
+  { id: 'one-size', label: 'One size' },
+] as const;
+
+export type SizeGuideSection = (typeof SIZE_GUIDE_SECTIONS)[number]['id'];
 
 export const SIZE_GUIDE_INTRO =
-  'These are Hijabi Gift house garment measurements in centimetres, not EU clothing body sizes. Abayas and jilbabs are modest overlays, so garment bust is larger than a fitted dress. If you are between sizes, take the larger.';
+  'House garment measurements, not EU clothing body sizes. Abayas and jilbabs are modest overlays, so garment bust is larger than a fitted dress. If you are between sizes, take the larger.';
 
-export const SIZE_GUIDE_MEASURE_STEPS = [
-  'Bust: around the fullest part of the chest, tape level and not tight. Compare that to the garment bust column — the number is already doubled from a laid-flat measure.',
-  'Hip (dresses): around the fullest part of the hips, over the underwear you would wear with the piece.',
-  'Height (abayas and jilbabs): stand in flats. Choose a size whose height range matches yours so the hem sits near the floor without pooling.',
-  'Sleeve: shoulder seam to cuff. Modest sleeves are long; if you have a longer arm, take the larger size.',
+export const SIZE_GUIDE_GUIDANCE =
+  'These charts are general house guidance. Height helps with length on abayas and jilbabs. If your bust or hip is larger than the garment measurement, or you prefer a looser modest fit, choose the larger size. When unsure, visit Dublin collection or use the return window.';
+
+export const SIZE_GUIDE_HEIGHT_NOTE =
+  'When a chart lists a height range, start with your height in flats. Then confirm the garment measurements. If those point to different sizes, take the larger. If you sit between two height ranges, take the larger.';
+
+export const SIZE_GUIDE_MEASURE_TILES = [
+  {
+    id: 'length',
+    number: 1,
+    title: 'Garment length',
+    body: 'Shoulder seam to the hem. This is the abaya or jilbab size on the chart.',
+  },
+  {
+    id: 'height',
+    number: 2,
+    title: 'Height',
+    body: 'Top of the head to the floor, standing in flats. First guide for overlay length.',
+  },
+  {
+    id: 'bust',
+    number: 3,
+    title: 'Bust',
+    body: 'Fullest part of the chest. Tape level, not tight. Compare with garment bust.',
+  },
+  {
+    id: 'hip',
+    number: 4,
+    title: 'Hip',
+    body: 'Dresses: fullest part of the hips, over the underwear you will wear.',
+  },
+  {
+    id: 'sleeve',
+    number: 5,
+    title: 'Sleeve',
+    body: 'Shoulder seam to cuff. Longer arm? Take the larger size.',
+  },
 ] as const;
+
+export const SIZE_GUIDE_MEASURE_STEPS = SIZE_GUIDE_MEASURE_TILES.map((tile) => `${tile.title}: ${tile.body}`);
 
 export const ONE_SIZE_COPY =
   'Niqabs, khimars, prayer sets, undercaps, magnets, and pins are one size (shown as OS on SKUs). Khimars have a snug cap; if you wear a large bun, choose the long khimar.';
@@ -74,15 +165,59 @@ export function sizeGuideReturnsCopy(city: string, days: number) {
   return `${city} collection: try on in person. Ireland delivery: keep tags on for the ${days}-day return window.`;
 }
 
-export function sizeHintForCategory(categorySlug?: string, returnDays = 14) {
-  if (categorySlug === 'hijabs') {
-    return 'One size. Chiffon 180 × 70 cm; satin square 90 cm. Instant jersey fits a 54–60 cm head.';
+export function sizeGuideSectionForCategory(categorySlug?: string | null): SizeGuideSection {
+  if (categorySlug === 'dresses') return 'dresses';
+  if (categorySlug === 'hijabs') return 'hijabs';
+  if (
+    categorySlug === 'niqabs' ||
+    categorySlug === 'khimars' ||
+    categorySlug === 'prayer-sets' ||
+    categorySlug === 'undercaps' ||
+    categorySlug === 'accessories' ||
+    categorySlug === 'one-size'
+  ) {
+    return 'one-size';
   }
+  return 'abayas';
+}
+
+export function parseSizeGuideSection(value?: string | null): SizeGuideSection {
+  if (SIZE_GUIDE_SECTIONS.some((item) => item.id === value)) return value as SizeGuideSection;
+  return sizeGuideSectionForCategory(value);
+}
+
+export function sizeGuideHref(categorySlug?: string | null, audience?: string | null) {
+  const params = new URLSearchParams();
+  if (categorySlug) params.set('category', categorySlug);
+  if (audience === 'KIDS') params.set('audience', 'kids');
+  const query = params.toString();
+  return query ? `/size-guide?${query}` : '/size-guide';
+}
+
+export function selectedSizeGuideCopy(categorySlug?: string, size?: string, unit: MeasureUnit = 'cm') {
+  if (!size || size === 'OS') return null;
   if (categorySlug === 'abayas' || categorySlug === 'jilbabs') {
-    return 'Cut modest and slightly generous. Between sizes? Take the larger. Full measurements are in the size guide.';
+    const row = ABAYA_JILBAB_CHART.find((item) => item.size === size);
+    if (!row) return null;
+    return `Recommended height ${formatHeightRange(row.height, unit)} · garment bust ${formatMeasure(row.bust, unit)} · length ${formatMeasure(row.length, unit)}.`;
   }
   if (categorySlug === 'dresses') {
-    return 'Modest calf length with ease through the hip. Between sizes? Take the larger. Full measurements are in the size guide.';
+    const row = DRESS_CHART.find((item) => item.size === size);
+    if (!row) return null;
+    return `Garment bust ${formatMeasure(row.bust, unit)} · hip ${formatMeasure(row.hip, unit)} · length ${formatMeasure(row.length, unit)}.`;
+  }
+  return null;
+}
+
+export function sizeHintForCategory(categorySlug?: string, returnDays = 14, unit: MeasureUnit = 'cm') {
+  if (categorySlug === 'hijabs') {
+    return `One size. Chiffon ${formatMeasure(180, unit)} × ${formatMeasure(70, unit)}; satin square ${formatMeasure(90, unit)}. Instant jersey fits a ${formatMeasureRange('54–60', unit)} head.`;
+  }
+  if (categorySlug === 'abayas' || categorySlug === 'jilbabs') {
+    return 'Cut modest and slightly generous. Start with height, then confirm bust. Between sizes? Take the larger.';
+  }
+  if (categorySlug === 'dresses') {
+    return 'Modest calf length with ease through the hip. Between sizes? Take the larger.';
   }
   return `One size. Try on in Dublin if you are unsure; keep tags on for ${returnDays}-day returns.`;
 }

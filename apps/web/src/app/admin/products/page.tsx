@@ -1,23 +1,21 @@
 'use client';
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { API, apiErrorMessage } from '@/lib/api';
 import { useConsoleQuery } from '@/lib/console-query';
 import { ConsoleSection, PageHeader } from '@/components/page-header';
 import {
   DataTable,
-  Field,
   FilterTabs,
   IconButton,
   JobCard,
   Modal,
   PrimaryButton,
   RowActions,
-  SecondaryButton,
   Td,
   Toggle,
-  fieldClass,
 } from '@/components/dashboard-ui';
+import { ProductPhotos } from '@/components/product-photos';
 import {
   ProductEditor,
   type AdminCategory,
@@ -30,10 +28,11 @@ import { ProductHub } from '@/components/product-hub';
 import { catalogPriceLabel } from '@/lib/catalog';
 import { uniqueColors, uniqueSizes } from '@hijabigift/utils';
 import { hasPerm } from '@/lib/rbac';
+import { prepareProductImage, prepareProductVideo } from '@/lib/product-image';
 import { useSession } from '@/components/session-provider';
 
-type ProductImage = { id: string; url: string; alt: string };
-type Product = AdminProduct & { images?: ProductImage[] };
+type ProductImage = { id: string; url: string; alt: string; color?: string | null };
+type Product = AdminProduct & { images?: ProductImage[]; videoUrl?: string | null };
 
 export default function AdminProducts() {
   const { me } = useSession();
@@ -106,6 +105,7 @@ export default function AdminProducts() {
         description: payload.description,
         categoryId: payload.categoryId,
         occasion: payload.occasion,
+        audience: payload.audience,
         comingSoon: payload.comingSoon,
         releaseAt: payload.releaseAt,
       }),
@@ -173,25 +173,52 @@ export default function AdminProducts() {
     reload();
   }
 
-  async function addPhoto(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function addPhotos(files: File[]) {
+    if (!photosFor || !files.length) return;
+    setFormError('');
+    setBusy(true);
+    try {
+      for (const file of files) {
+        const prepared = await prepareProductImage(file);
+        const data = new FormData();
+        data.append('file', prepared);
+        data.append('alt', photosFor.title);
+        const res = await fetch(`${API}/admin/products/${photosFor.id}/images`, {
+          method: 'POST',
+          credentials: 'include',
+          body: data,
+        });
+        const payload = await res.json().catch(() => null);
+        if (!res.ok) {
+          setFormError(apiErrorMessage(payload, 'Could not upload this photo.'));
+          reload();
+          return;
+        }
+      }
+      reload();
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Could not upload this photo.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function setPhotoColor(imageId: string, color: string) {
     if (!photosFor) return;
     setFormError('');
     setBusy(true);
-    const form = e.currentTarget;
-    const data = new FormData(form);
-    const res = await fetch(`${API}/admin/products/${photosFor.id}/images`, {
-      method: 'POST',
+    const res = await fetch(`${API}/admin/products/${photosFor.id}/images/${imageId}`, {
+      method: 'PATCH',
       credentials: 'include',
-      body: data,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ color: color || null }),
     });
     const payload = await res.json().catch(() => null);
     setBusy(false);
     if (!res.ok) {
-      setFormError(apiErrorMessage(payload, 'Could not upload this photo.'));
+      setFormError(apiErrorMessage(payload, 'Could not tag this photo.'));
       return;
     }
-    form.reset();
     reload();
   }
 
@@ -209,6 +236,74 @@ export default function AdminProducts() {
       setFormError(apiErrorMessage(payload, 'Could not remove this photo.'));
       return;
     }
+    reload();
+  }
+
+  async function addVideo(file: File) {
+    if (!photosFor) return;
+    setFormError('');
+    setBusy(true);
+    try {
+      const prepared = await prepareProductVideo(file);
+      const data = new FormData();
+      data.append('file', prepared);
+      const res = await fetch(`${API}/admin/products/${photosFor.id}/video`, {
+        method: 'POST',
+        credentials: 'include',
+        body: data,
+      });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok) {
+        setFormError(apiErrorMessage(payload, 'Could not upload this video.'));
+        return;
+      }
+      reload();
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Could not upload this video.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeVideo() {
+    if (!photosFor) return;
+    if (!window.confirm('Remove the video from this style?')) return;
+    setFormError('');
+    setBusy(true);
+    const res = await fetch(`${API}/admin/products/${photosFor.id}/video`, {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+    const payload = await res.json().catch(() => null);
+    setBusy(false);
+    if (!res.ok) {
+      setFormError(apiErrorMessage(payload, 'Could not remove this video.'));
+      return;
+    }
+    reload();
+  }
+
+  async function removeAllPhotos() {
+    if (!photosFor) return;
+    const images = photoProduct?.images ?? [];
+    if (!images.length) return;
+    if (!window.confirm('Remove all photos from this style?')) return;
+    setFormError('');
+    setBusy(true);
+    for (const image of images) {
+      const res = await fetch(`${API}/admin/products/${photosFor.id}/images/${image.id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok) {
+        setBusy(false);
+        setFormError(apiErrorMessage(payload, 'Could not remove these photos.'));
+        reload();
+        return;
+      }
+    }
+    setBusy(false);
     reload();
   }
 
@@ -421,35 +516,21 @@ export default function AdminProducts() {
 
       {photoProduct ? (
         <Modal title={`Photos · ${photoProduct.title}`} onClose={() => setPhotosFor(null)} wide>
-          {formError ? <p className="mb-3 text-sm text-red-700">{formError}</p> : null}
-          <p className="mb-3 text-sm text-ink/70">JPEG, PNG, WebP, or GIF up to 4 MB. The first photo is the storefront image.</p>
-          <ul className="mb-4 space-y-2">
-            {(photoProduct.images ?? []).map((image) => (
-              <li key={image.id} className="flex items-center justify-between gap-3 text-sm">
-                <span className="truncate">{image.alt || image.url}</span>
-                <IconButton label="Remove photo" icon="trash" tone="danger" disabled={busy} onClick={() => void removePhoto(image.id)} />
-              </li>
-            ))}
-            {(photoProduct.images ?? []).length === 0 ? (
-              <li className="text-sm text-ink/55">No photos yet.</li>
-            ) : null}
-          </ul>
-          <form onSubmit={(e) => void addPhoto(e)} className="space-y-3">
-            <Field label="File">
-              <input name="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" required className={fieldClass} />
-            </Field>
-            <Field label="Alt text">
-              <input name="alt" className={fieldClass} placeholder={photoProduct.title} />
-            </Field>
-            <div className="flex gap-2">
-              <PrimaryButton type="submit" disabled={busy}>
-                {busy ? 'Uploading…' : 'Upload'}
-              </PrimaryButton>
-              <SecondaryButton type="button" onClick={() => setPhotosFor(null)}>
-                Done
-              </SecondaryButton>
-            </div>
-          </form>
+          <ProductPhotos
+            title={photoProduct.title}
+            images={photoProduct.images ?? []}
+            colors={uniqueColors(photoProduct.variants)}
+            videoUrl={photoProduct.videoUrl}
+            busy={busy}
+            error={formError}
+            onAdd={(files) => void addPhotos(files)}
+            onRemove={(imageId) => void removePhoto(imageId)}
+            onRemoveAll={() => void removeAllPhotos()}
+            onColor={(imageId, color) => void setPhotoColor(imageId, color)}
+            onAddVideo={(file) => void addVideo(file)}
+            onRemoveVideo={() => void removeVideo()}
+            onClose={() => setPhotosFor(null)}
+          />
         </Modal>
       ) : null}
     </div>

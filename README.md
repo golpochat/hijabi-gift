@@ -66,4 +66,4 @@ Mock checkout is on in development until you put a real `sk_test_...` in `apps/a
 stripe listen --forward-to localhost:4000/api/v1/webhooks/stripe
 ```
 
-See [`docs/runbooks/stripe.md`](docs/runbooks/stripe.md). Go-live: [`docs/runbooks/deploy.md`](docs/runbooks/deploy.md).
+See [`docs/runbooks/stripe.md`](docs/runbooks/stripe.md). Go-live: [`docs/runbooks/deploy.md`](docs/runbooks/deploy.md). VPS from git: [`docs/runbooks/vps.md`](docs/runbooks/vps.md).

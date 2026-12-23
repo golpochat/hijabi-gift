@@ -12,11 +12,24 @@ export default tseslint.config(
       'apps/mobile/.expo/**',
       '**/next-env.d.ts',
       '**/*.config.js',
+      '**/*.cjs',
+      'apps/api/generated/**',
     ],
   },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   prettier,
+  {
+    files: ['apps/web/public/sw.js'],
+    languageOptions: {
+      globals: {
+        self: 'readonly',
+        caches: 'readonly',
+        URL: 'readonly',
+        fetch: 'readonly',
+      },
+    },
+  },
   {
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',

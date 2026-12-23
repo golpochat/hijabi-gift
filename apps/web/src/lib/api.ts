@@ -44,9 +44,11 @@ export type ProductCard = {
   description: string;
   categorySlug: string;
   categoryName?: string;
+  audience?: 'ADULT' | 'KIDS';
   comingSoon?: boolean;
   releaseAt?: string | null;
-  images: { url: string; alt: string }[];
+  images: { url: string; alt: string; color?: string | null }[];
+  videoUrl?: string | null;
   variants: {
     id: string;
     sku: string;

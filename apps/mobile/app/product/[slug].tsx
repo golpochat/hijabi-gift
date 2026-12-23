@@ -2,10 +2,21 @@ import Constants from 'expo-constants';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Dimensions, Image, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
-import { catalogSizeLabel, sizeHintForCategory, uniqueColors, uniqueSizes } from '@hijabigift/utils';
+import {
+  catalogSizeLabel,
+  imagesForSelectedColor,
+  chartHint,
+  findSizeChart,
+  selectedChartCopy,
+  starterSizeCharts,
+  type SizeChartDto,
+  uniqueColors,
+  uniqueSizes,
+} from '@hijabigift/utils';
 import { BRAND, priceTaxSuffix } from '@hijabigift/config';
 import { api, formatEur, mediaUrl } from '../../src/api';
 import { addToBag } from '../../src/cart';
+import { useMeasureUnit } from '../../src/measure-unit';
 import { getAccessToken } from '../../src/session';
 import { theme } from '../../src/theme';
 
@@ -26,7 +37,8 @@ type Product = {
   title: string;
   description: string;
   categorySlug?: string;
-  images: { url: string; alt: string }[];
+  audience?: 'ADULT' | 'KIDS';
+  images: { url: string; alt: string; color?: string | null }[];
   variants: Variant[];
   reviews?: { rating: number; body: string; user: { name: string } }[];
   ratingAvg?: number;
@@ -75,6 +87,8 @@ export default function Pdp() {
   const [saved, setSaved] = useState(false);
   const [email, setEmail] = useState('');
   const [photo, setPhoto] = useState(0);
+  const { unit, setUnit } = useMeasureUnit();
+  const [charts, setCharts] = useState<SizeChartDto[]>(starterSizeCharts());
   const width = Dimensions.get('window').width - 48;
 
   useEffect(() => {
@@ -87,6 +101,11 @@ export default function Pdp() {
         setColor(first?.color ?? '');
       })
       .catch(() => null);
+    api<SizeChartDto[]>('/catalog/size-charts')
+      .then((payload) => {
+        if (Array.isArray(payload) && payload.length) setCharts(payload);
+      })
+      .catch(() => undefined);
   }, [slug]);
 
   const sizes = useMemo(() => (product ? uniqueSizes(product.variants) : []), [product]);
@@ -96,7 +115,7 @@ export default function Pdp() {
   );
   const selected = product?.variants.find((row) => row.size === size && row.color === color);
   const soldOut = !selected || selected.available < 1;
-  const images = product?.images ?? [];
+  const images = imagesForSelectedColor(product?.images ?? [], color);
   const canPreorder = Boolean(product?.comingSoon && selected && selected.available > 0);
 
   if (!product) return <Text style={{ padding: 24 }}>Loading…</Text>;
@@ -193,8 +212,10 @@ export default function Pdp() {
                 key={item}
                 label={available ? item : `${item} · sold out`}
                 selected={color === item}
-                disabled={!available && !product.comingSoon}
-                onPress={() => setColor(item)}
+                onPress={() => {
+                  setColor(item);
+                  setPhoto(0);
+                }}
               />
             );
           })}
@@ -259,7 +280,20 @@ export default function Pdp() {
           <Text>
             {soldOut ? 'This combination is sold out.' : `${selected?.available ?? 0} in Dublin · SKU ${selected?.sku ?? '—'}`}
           </Text>
-          <Text>{sizeHintForCategory(product.categorySlug, BRAND.returnDays)}</Text>
+          {selectedChartCopy(findSizeChart(charts, product.categorySlug, product.audience ?? 'ADULT'), size, unit) ? (
+            <Text>{selectedChartCopy(findSizeChart(charts, product.categorySlug, product.audience ?? 'ADULT'), size, unit)}</Text>
+          ) : null}
+          {findSizeChart(charts, product.categorySlug, product.audience ?? 'ADULT') ? (
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Pressable onPress={() => setUnit('cm')}>
+                <Text style={{ color: unit === 'cm' ? theme.primary : theme.muted }}>cm</Text>
+              </Pressable>
+              <Pressable onPress={() => setUnit('in')}>
+                <Text style={{ color: unit === 'in' ? theme.primary : theme.muted }}>in</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          <Text>{chartHint(findSizeChart(charts, product.categorySlug, product.audience ?? 'ADULT'), BRAND.returnDays)}</Text>
           <Pressable onPress={() => router.push('/size-guide')}>
             <Text style={{ textDecorationLine: 'underline' }}>Full size guide</Text>
           </Pressable>

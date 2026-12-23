@@ -35,6 +35,27 @@ export class CatalogService {
     return this.prisma.category.findMany({ orderBy: { sortOrder: 'asc' } });
   }
 
+  async sizeCharts(publishedOnly = true) {
+    const charts = await this.prisma.sizeChart.findMany({
+      where: publishedOnly ? { published: true } : undefined,
+      include: { rows: { orderBy: { sortOrder: 'asc' } } },
+      orderBy: [{ sortOrder: 'asc' }, { title: 'asc' }],
+    });
+    return charts.map((chart) => ({
+      id: chart.id,
+      categorySlug: chart.categorySlug,
+      audience: chart.audience,
+      title: chart.title,
+      intro: chart.intro,
+      guidance: chart.guidance,
+      measurePhoto: chart.measurePhoto,
+      published: chart.published,
+      sortOrder: chart.sortOrder,
+      columns: chart.columns,
+      rows: chart.rows.map((row) => ({ size: row.size, values: row.values })),
+    }));
+  }
+
   collections() {
     return this.prisma.collection.findMany({
       where: { published: true },
@@ -219,12 +240,14 @@ export class CatalogService {
     opacity: string | null;
     hijabStyle: string | null;
     prayerReady: boolean;
+    audience?: 'ADULT' | 'KIDS';
     comingSoon: boolean;
     releaseAt: Date | null;
+    videoUrl?: string | null;
     care: string | null;
     originCountry: string | null;
     category: { slug: string; name: string };
-    images: { url: string; alt: string }[];
+    images: { url: string; alt: string; color?: string | null }[];
     variants: {
       id: string;
       sku: string;
@@ -259,8 +282,10 @@ export class CatalogService {
       opacity: product.opacity,
       hijabStyle: product.hijabStyle,
       prayerReady: product.prayerReady,
+      audience: product.audience ?? 'ADULT',
       comingSoon: product.comingSoon,
       releaseAt: product.releaseAt,
+      videoUrl: product.videoUrl ?? null,
       care: product.care,
       originCountry: product.originCountry,
       categorySlug: product.category.slug,

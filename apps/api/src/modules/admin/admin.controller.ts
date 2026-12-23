@@ -25,13 +25,19 @@ import {
   collectionCreateSchema,
   collectionPatchSchema,
   reviewModerateSchema,
+  sizeChartUpsertSchema,
 } from '@hijabigift/validation';
 import { slugify, styleComboKey, styleDefaultsForCategory } from '@hijabigift/utils';
 import { customerPublicSelect } from '../../common/user-select';
 import { writeAudit, listAuditLogs, exportAuditCsv } from '../../common/audit';
-import { saveProductImage, uploadDir } from '../../common/media';
-import { unlinkSync, existsSync } from 'fs';
-import { join } from 'path';
+import {
+  PRODUCT_IMAGE_MAX,
+  PRODUCT_IMAGE_MAX_BYTES,
+  PRODUCT_VIDEO_MAX_BYTES,
+  removeUploadedMedia,
+  saveProductImage,
+  saveProductVideo,
+} from '../../common/media';
 import type { Response } from 'express';
 import { paidCreatedAt, fillDailySeries, seriesRange } from './analytics-where';
 
@@ -133,11 +139,75 @@ export class AdminController {
     };
   }
 
+  @Get('size-charts')
+  @RequirePermissions('catalog.read')
+  sizeCharts() {
+    return this.catalog.sizeCharts(false);
+  }
+
+  @Post('size-charts')
+  @RequirePermissions('catalog.write')
+  async upsertSizeChart(@Body() body: unknown, @CurrentUser() user: { sub: string }) {
+    const dto = sizeChartUpsertSchema.parse(body);
+    const chart = await this.prisma.$transaction(async (tx) => {
+      const saved = await tx.sizeChart.upsert({
+        where: { categorySlug_audience: { categorySlug: dto.categorySlug, audience: dto.audience } },
+        create: {
+          categorySlug: dto.categorySlug,
+          audience: dto.audience,
+          title: dto.title,
+          intro: dto.intro ?? null,
+          guidance: dto.guidance ?? null,
+          measurePhoto: dto.measurePhoto ?? null,
+          published: dto.published ?? false,
+          sortOrder: dto.sortOrder ?? 0,
+          columns: dto.columns,
+        },
+        update: {
+          title: dto.title,
+          intro: dto.intro ?? null,
+          guidance: dto.guidance ?? null,
+          measurePhoto: dto.measurePhoto ?? null,
+          published: dto.published ?? false,
+          sortOrder: dto.sortOrder ?? 0,
+          columns: dto.columns,
+        },
+      });
+      await tx.sizeChartRow.deleteMany({ where: { chartId: saved.id } });
+      if (dto.rows.length) {
+        await tx.sizeChartRow.createMany({
+          data: dto.rows.map((row, index) => ({
+            chartId: saved.id,
+            size: row.size,
+            sortOrder: index,
+            values: row.values,
+          })),
+        });
+      }
+      return tx.sizeChart.findUniqueOrThrow({
+        where: { id: saved.id },
+        include: { rows: { orderBy: { sortOrder: 'asc' } } },
+      });
+    });
+    await writeAudit(this.prisma, {
+      actorId: user.sub,
+      action: 'sizeChart.upsert',
+      entity: 'SizeChart',
+      entityId: chart.id,
+      meta: { categorySlug: dto.categorySlug, audience: dto.audience },
+    });
+    return chart;
+  }
+
   @Get('products')
   @RequirePermissions('catalog.read')
   products() {
     return this.prisma.product.findMany({
-      include: { category: true, images: true, variants: { include: { inventory: true } } },
+      include: {
+        category: true,
+        images: { orderBy: { sortOrder: 'asc' } },
+        variants: { include: { inventory: true } },
+      },
       orderBy: { title: 'asc' },
     });
   }
@@ -373,21 +443,28 @@ export class AdminController {
 
   @Post('products/:id/images')
   @RequirePermissions('catalog.write')
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 4_000_000 } }))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: PRODUCT_IMAGE_MAX_BYTES } }))
   async addImage(
     @Param('id') productId: string,
     @UploadedFile() file: { buffer?: Buffer; path?: string; mimetype?: string; size?: number; originalname?: string },
-    @Body() body: { alt?: string },
+    @Body() body: { alt?: string; color?: string },
     @CurrentUser() user: { sub: string },
   ) {
-    const product = await this.prisma.product.findUnique({ where: { id: productId }, include: { images: true } });
+    const product = await this.prisma.product.findUnique({
+      where: { id: productId },
+      include: { images: { orderBy: { sortOrder: 'asc' } }, variants: { select: { color: true } } },
+    });
     if (!product) throw new BadRequestException('Product not found');
+    if (product.images.length >= PRODUCT_IMAGE_MAX) {
+      throw new BadRequestException(`A style can have up to ${PRODUCT_IMAGE_MAX} photos.`);
+    }
     const saved = saveProductImage(file);
     const image = await this.prisma.productImage.create({
       data: {
         productId,
         url: saved.url,
         alt: String(body.alt || product.title).slice(0, 120),
+        color: imageColorForVariants(product.variants, body.color),
         sortOrder: product.images.length,
       },
     });
@@ -401,6 +478,34 @@ export class AdminController {
     return image;
   }
 
+  @Patch('products/:id/images/:imageId')
+  @RequirePermissions('catalog.write')
+  async updateImage(
+    @Param('id') productId: string,
+    @Param('imageId') imageId: string,
+    @Body() body: { color?: string | null },
+    @CurrentUser() user: { sub: string },
+  ) {
+    const image = await this.prisma.productImage.findFirst({ where: { id: imageId, productId } });
+    if (!image) throw new BadRequestException('Image not found');
+    const variants = await this.prisma.productVariant.findMany({
+      where: { productId },
+      select: { color: true },
+    });
+    const updated = await this.prisma.productImage.update({
+      where: { id: imageId },
+      data: { color: imageColorForVariants(variants, body.color) },
+    });
+    await writeAudit(this.prisma, {
+      actorId: user.sub,
+      action: 'product.image.update',
+      entity: 'ProductImage',
+      entityId: imageId,
+      meta: { productId, color: updated.color },
+    });
+    return updated;
+  }
+
   @Delete('products/:id/images/:imageId')
   @RequirePermissions('catalog.write')
   async removeImage(
@@ -410,11 +515,7 @@ export class AdminController {
   ) {
     const image = await this.prisma.productImage.findFirst({ where: { id: imageId, productId } });
     if (!image) throw new BadRequestException('Image not found');
-    const filename = image.url.split('/').pop();
-    if (filename && filename.includes('.')) {
-      const path = join(uploadDir(), filename);
-      if (existsSync(path)) unlinkSync(path);
-    }
+    removeUploadedMedia(image.url);
     await this.prisma.productImage.delete({ where: { id: imageId } });
     await writeAudit(this.prisma, {
       actorId: user.sub,
@@ -422,6 +523,49 @@ export class AdminController {
       entity: 'ProductImage',
       entityId: imageId,
       meta: { productId },
+    });
+    return { ok: true as const };
+  }
+
+  @Post('products/:id/video')
+  @RequirePermissions('catalog.write')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: PRODUCT_VIDEO_MAX_BYTES } }))
+  async addVideo(
+    @Param('id') productId: string,
+    @UploadedFile() file: { buffer?: Buffer; path?: string; mimetype?: string; size?: number; originalname?: string },
+    @CurrentUser() user: { sub: string },
+  ) {
+    const product = await this.prisma.product.findUnique({ where: { id: productId } });
+    if (!product) throw new BadRequestException('Product not found');
+    const saved = saveProductVideo(file);
+    if (product.videoUrl) removeUploadedMedia(product.videoUrl);
+    const updated = await this.prisma.product.update({
+      where: { id: productId },
+      data: { videoUrl: saved.url },
+    });
+    await writeAudit(this.prisma, {
+      actorId: user.sub,
+      action: 'product.video.update',
+      entity: 'Product',
+      entityId: productId,
+      meta: { url: saved.url },
+    });
+    return { id: updated.id, videoUrl: updated.videoUrl };
+  }
+
+  @Delete('products/:id/video')
+  @RequirePermissions('catalog.write')
+  async removeVideo(@Param('id') productId: string, @CurrentUser() user: { sub: string }) {
+    const product = await this.prisma.product.findUnique({ where: { id: productId } });
+    if (!product) throw new BadRequestException('Product not found');
+    if (!product.videoUrl) throw new BadRequestException('This style has no video.');
+    removeUploadedMedia(product.videoUrl);
+    await this.prisma.product.update({ where: { id: productId }, data: { videoUrl: null } });
+    await writeAudit(this.prisma, {
+      actorId: user.sub,
+      action: 'product.video.delete',
+      entity: 'Product',
+      entityId: productId,
     });
     return { ok: true as const };
   }
@@ -817,4 +961,12 @@ export class AdminController {
 function csvCell(value: string) {
   if (/[",\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
   return value;
+}
+
+function imageColorForVariants(variants: { color: string }[], color?: string | null) {
+  const value = color?.trim() ?? '';
+  if (!value) return null;
+  const match = variants.find((row) => row.color.toLowerCase() === value.toLowerCase());
+  if (!match) throw new BadRequestException('Choose a colour from this style.');
+  return match.color;
 }

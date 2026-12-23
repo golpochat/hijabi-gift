@@ -8,7 +8,7 @@ import { uploadDir } from './common/media';
 export class MediaController {
   @Get(':filename')
   file(@Param('filename') filename: string, @Res() res: Response) {
-    if (!/^[a-f0-9-]{36}\.(jpg|png|webp|gif)$/i.test(filename)) {
+    if (!/^[a-f0-9-]{36}\.(jpg|png|webp|gif|mp4)$/i.test(filename)) {
       throw new NotFoundException();
     }
     const path = join(uploadDir(), filename);

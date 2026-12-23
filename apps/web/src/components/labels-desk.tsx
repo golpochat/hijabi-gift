@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useConsoleQuery } from '@/lib/console-query';
 import { ConsoleSection, PageHeader } from '@/components/page-header';
-import { Field, PrimaryButton, Select, Toggle, fieldClass } from '@/components/dashboard-ui';
+import { Field, PrimaryButton, SecondaryButton, Select, Toggle, fieldClass } from '@/components/dashboard-ui';
 import { BinCard, HangTag, type LabelSku } from '@/components/sku-labels';
 import { absoluteUrl } from '@/lib/share';
 
@@ -23,10 +23,10 @@ type Level = {
 export function LabelsDesk({ backHref }: { backHref: string }) {
   const inventory = useConsoleQuery<Level[]>('/admin/inventory', 'Could not load labels');
   const [productId, setProductId] = useState('');
-  const [sku, setSku] = useState('all');
   const [copies, setCopies] = useState('1');
   const [showQr, setShowQr] = useState(true);
   const [kind, setKind] = useState<'hang' | 'bin'>('hang');
+  const [picked, setPicked] = useState<string[]>([]);
 
   useEffect(() => {
     const fromQuery = new URLSearchParams(window.location.search).get('product') ?? '';
@@ -77,20 +77,37 @@ export function LabelsDesk({ backHref }: { backHref: string }) {
     return items;
   }, [inventory.data, product]);
 
+  useEffect(() => {
+    setPicked(variants.map((item) => item.sku));
+  }, [variants]);
+
   const copyCount = Math.min(99, Math.max(1, Number.parseInt(copies, 10) || 1));
-  const selected = sku === 'all' ? variants : variants.filter((item) => item.sku === sku);
-  const items = selected.flatMap((item) => Array.from({ length: copyCount }, () => item));
+  const selected = variants.filter((item) => picked.includes(item.sku));
+  const printItems = selected.flatMap((item) => Array.from({ length: copyCount }, () => item));
+  const allSelected = variants.length > 0 && selected.length === variants.length;
+
+  function toggleSku(sku: string) {
+    setPicked((current) => (current.includes(sku) ? current.filter((item) => item !== sku) : [...current, sku]));
+  }
 
   return (
     <div>
       <div className="print:hidden">
         <PageHeader
           title="Labels"
-          description="Print the scan code on hang tags and bin cards. Copies print the same SKU more than once. The optional QR opens the product page."
+          description="Print the scan code on hang tags and bin cards. Tick the labels you need, then print. Copies print each selected SKU more than once. The optional QR opens the product page."
           actions={
-            <PrimaryButton type="button" onClick={() => window.print()}>
-              Print
-            </PrimaryButton>
+            <>
+              <PrimaryButton type="button" disabled={!printItems.length} onClick={() => window.print()}>
+                Print{selected.length ? ` ${selected.length}` : ''}
+              </PrimaryButton>
+              <Link
+                href={backHref}
+                className="inline-flex min-h-11 items-center rounded-lg border border-ink/15 px-3 py-2.5 text-sm no-underline hover:border-ink/40"
+              >
+                Back
+              </Link>
+            </>
           }
         />
         <ConsoleSection loading={inventory.loading} error={inventory.error} onRetry={inventory.reload}>
@@ -99,29 +116,12 @@ export function LabelsDesk({ backHref }: { backHref: string }) {
               <span className="mb-1.5 block text-xs uppercase tracking-wider text-ink/55">Product</span>
               <Select
                 value={product?.id ?? ''}
-                onChange={(value) => {
-                  setProductId(value);
-                  setSku('all');
-                }}
+                onChange={setProductId}
                 placeholder="Select a product"
                 options={products.map((row) => ({
                   value: row.id,
                   label: `${row.title} (${row.count} SKU${row.count === 1 ? '' : 's'})`,
                 }))}
-              />
-            </label>
-            <label className="min-w-[12rem] text-sm">
-              <span className="mb-1.5 block text-xs uppercase tracking-wider text-ink/55">SKU</span>
-              <Select
-                value={sku}
-                onChange={setSku}
-                options={[
-                  { value: 'all', label: 'All SKUs' },
-                  ...variants.map((item) => ({
-                    value: item.sku,
-                    label: `${item.size} · ${item.color}`,
-                  })),
-                ]}
               />
             </label>
             <Field label="Copies">
@@ -132,39 +132,68 @@ export function LabelsDesk({ backHref }: { backHref: string }) {
                 max={99}
                 value={copies}
                 onChange={(event) => setCopies(event.target.value)}
-                aria-label="Copies of each label"
+                aria-label="Copies of each selected label"
               />
             </Field>
-            <Select
-              value={kind}
-              onChange={(value) => setKind(value as 'hang' | 'bin')}
-              options={[
-                { value: 'hang', label: 'Hang tags' },
-                { value: 'bin', label: 'Bin cards' },
-              ]}
-            />
+            <label className="min-w-[10rem] text-sm">
+              <span className="mb-1.5 block text-xs uppercase tracking-wider text-ink/55">Type</span>
+              <Select
+                value={kind}
+                onChange={(value) => setKind(value as 'hang' | 'bin')}
+                options={[
+                  { value: 'hang', label: 'Hang tags' },
+                  { value: 'bin', label: 'Bin cards' },
+                ]}
+              />
+            </label>
             {kind === 'hang' ? <Toggle checked={showQr} onChange={setShowQr} label="Product QR" /> : null}
-            <Link href={backHref} className="text-sm">
-              Back
-            </Link>
+            <SecondaryButton type="button" disabled={!variants.length || allSelected} onClick={() => setPicked(variants.map((item) => item.sku))}>
+              Select all
+            </SecondaryButton>
+            <SecondaryButton type="button" disabled={!selected.length} onClick={() => setPicked([])}>
+              Clear
+            </SecondaryButton>
           </div>
         </ConsoleSection>
       </div>
-      {product && items.length ? (
-        <div className="flex flex-wrap gap-4">
-          {items.map((item, index) =>
-            kind === 'hang' ? (
-              <HangTag
-                key={`${item.sku}-${index}`}
-                item={item}
-                productUrl={absoluteUrl(`/product/${item.slug}`)}
-                showQr={showQr}
-              />
-            ) : (
-              <BinCard key={`${item.sku}-${index}`} item={item} />
-            ),
-          )}
-        </div>
+      {product && variants.length ? (
+        <>
+          <div className="flex flex-wrap gap-4 print:hidden">
+            {variants.map((item) => {
+              const checked = picked.includes(item.sku);
+              return (
+                <label key={item.sku} className={`relative block cursor-pointer ${checked ? '' : 'opacity-45'}`}>
+                  <input
+                    type="checkbox"
+                    className="absolute left-2 top-2 z-10 h-4 w-4"
+                    checked={checked}
+                    onChange={() => toggleSku(item.sku)}
+                    aria-label={`Select ${item.size} ${item.color}`}
+                  />
+                  {kind === 'hang' ? (
+                    <HangTag item={item} productUrl={absoluteUrl(`/product/${item.slug}`)} showQr={showQr} />
+                  ) : (
+                    <BinCard item={item} />
+                  )}
+                </label>
+              );
+            })}
+          </div>
+          <div className="hidden flex-wrap gap-4 print:flex">
+            {printItems.map((item, index) =>
+              kind === 'hang' ? (
+                <HangTag
+                  key={`${item.sku}-${index}`}
+                  item={item}
+                  productUrl={absoluteUrl(`/product/${item.slug}`)}
+                  showQr={showQr}
+                />
+              ) : (
+                <BinCard key={`${item.sku}-${index}`} item={item} />
+              ),
+            )}
+          </div>
+        </>
       ) : !inventory.loading ? (
         <p className="text-sm text-ink/55 print:hidden">Add stock for this product before printing labels.</p>
       ) : null}

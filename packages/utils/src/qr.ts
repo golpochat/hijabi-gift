@@ -189,7 +189,7 @@ function maskBit(mask: number, row: number, col: number) {
 }
 
 function formatBits(mask: number) {
-  let data = mask;
+  const data = mask;
   let d = data << 10;
   for (let i = 14; i >= 10; i -= 1) {
     if ((d >>> i) & 1) d ^= 0x537 << (i - 10);
@@ -325,7 +325,6 @@ export function qrModules(text: string) {
   const data = encodeData(text, version);
   const codewords = errorBlocks(data, version);
   const bits = toBits(codewords, REMAINDER[version - 1]!);
-  const n = sizeOf(version);
   let best: number[][] | null = null;
   let bestScore = Infinity;
   for (let mask = 0; mask < 8; mask += 1) {

@@ -8,7 +8,7 @@ export const metadata = pageMeta(
 
 export default function CookiesPage() {
   return (
-    <article className="max-w-2xl space-y-4">
+    <article className="mx-auto max-w-2xl space-y-4">
       <h1 className="font-serif text-4xl">Cookies</h1>
       <p className="text-ink/70">
         Essential cookies keep your cart (`mf_session`, `mf_cart`) and signed-in session (`mf_access`, `mf_refresh`).

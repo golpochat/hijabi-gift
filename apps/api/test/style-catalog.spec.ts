@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cartesianStyleRows,
   defaultProductDescription,
+  imagesForSelectedColor,
   styleDefaultsForCategory,
   variantSku,
 } from '@hijabigift/utils';
@@ -37,5 +38,19 @@ describe('style defaults', () => {
 
   it('fills a description so the merchant can skip typing one', () => {
     expect(defaultProductDescription('French jilbab', 'Jilbabs')).toBe('French jilbab for the Dublin shop.');
+  });
+
+  it('shows tagged colour photos, then shared photos', () => {
+    const images = [
+      { url: '/black.jpg', color: 'Black' },
+      { url: '/shared.jpg', color: null },
+      { url: '/navy.jpg', color: 'Navy' },
+    ];
+    expect(imagesForSelectedColor(images, 'black').map((row) => row.url)).toEqual(['/black.jpg', '/shared.jpg']);
+    expect(imagesForSelectedColor(images, 'Ivory').map((row) => row.url)).toEqual([
+      '/black.jpg',
+      '/shared.jpg',
+      '/navy.jpg',
+    ]);
   });
 });

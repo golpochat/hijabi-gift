@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text } from 'react-native';
 import { Link } from 'expo-router';
 import { shopPriceBlurb } from '@hijabigift/config';
 import { api } from '../src/api';

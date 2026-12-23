@@ -30,7 +30,8 @@ export interface CatalogProduct {
   occasion: string | null;
   coverage: string | null;
   variants: CatalogVariant[];
-  images: { url: string; alt: string }[];
+  images: { url: string; alt: string; color?: string | null }[];
+  videoUrl?: string | null;
 }
 
 export interface CatalogVariant {

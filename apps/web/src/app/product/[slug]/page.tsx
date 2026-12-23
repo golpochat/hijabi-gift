@@ -4,9 +4,7 @@ import { api, type ProductCard } from '@/lib/api';
 import { BRAND } from '@hijabigift/config';
 import { variantPriceRange } from '@/lib/catalog';
 import { ProductStatusChip } from '@/components/product-status-badge';
-import { AddToCart } from '@/components/add-to-cart';
-import { ComingSoonBuy } from '@/components/coming-soon-buy';
-import { ProductGallery } from '@/components/product-gallery';
+import { ProductPdpColumns } from '@/components/product-pdp-columns';
 import { WishlistButton } from '@/components/wishlist-button';
 import { ShareButton } from '@/components/share-button';
 import { ProductReviews } from '@/components/product-reviews';
@@ -114,72 +112,80 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     });
   }
   return (
-    <div className="grid gap-10 lg:grid-cols-2">
+    <>
+      <nav aria-label="Breadcrumb" className="mb-6 text-sm text-ink/70">
+        <ol className="flex flex-wrap items-center gap-2">
+          <li>
+            <Link href="/shop">Shop</Link>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li>
+            <Link href={`/shop/${product.categorySlug}`}>{categoryLabel}</Link>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page">{product.title}</li>
+        </ol>
+      </nav>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <ProductGallery images={product.images} status={status} />
-      <div>
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-sm uppercase tracking-widest text-accent">
-              <Link href={`/shop/${product.categorySlug}`} className="no-underline">
-                {categoryLabel}
-              </Link>
-            </p>
-            <h1 className="mt-2 font-serif text-4xl">{product.title}</h1>
-            {status ? <ProductStatusChip status={status} detail={comingSoon ? releaseLabel : null} /> : null}
-            {ratingCount && ratingAvg != null ? (
-              <a href="#reviews" className="mt-3 inline-flex items-center gap-2 text-sm text-ink/70 no-underline">
-                <RatingStars value={ratingAvg} />
-                <span>
-                  {ratingAvg.toFixed(1)} · {ratingCount === 1 ? '1 review' : `${ratingCount} reviews`}
-                </span>
-              </a>
-            ) : null}
+      <ProductPdpColumns
+        product={product}
+        status={status}
+        comingSoon={comingSoon}
+        releaseLabel={releaseLabel}
+        header={
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-sm uppercase tracking-widest text-accent">
+                <Link href={`/shop/${product.categorySlug}`} className="no-underline">
+                  {categoryLabel}
+                </Link>
+              </p>
+              <h1 className="mt-2 font-serif text-4xl">{product.title}</h1>
+              {status ? <ProductStatusChip status={status} detail={comingSoon ? releaseLabel : null} /> : null}
+              {ratingCount && ratingAvg != null ? (
+                <a href="#reviews" className="mt-3 inline-flex items-center gap-2 text-sm text-ink/70 no-underline">
+                  <RatingStars value={ratingAvg} />
+                  <span>
+                    {ratingAvg.toFixed(1)} · {ratingCount === 1 ? '1 review' : `${ratingCount} reviews`}
+                  </span>
+                </a>
+              ) : null}
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <ShareButton
+                title={product.title}
+                path={`/product/${product.slug}`}
+                text={product.description}
+                image={product.images[0]?.url}
+              />
+              <WishlistButton productId={product.id} />
+            </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <ShareButton
-              title={product.title}
-              path={`/product/${product.slug}`}
-              text={product.description}
-              image={product.images[0]?.url}
-            />
-            <WishlistButton productId={product.id} />
-          </div>
-        </div>
-        {comingSoon ? (
-          <ComingSoonBuy
-            slug={product.slug}
-            variants={product.variants}
-            categorySlug={product.categorySlug}
-            releaseLabel={releaseLabel}
-          >
-            <p className="mt-4 text-ink/70">{product.description}</p>
-          </ComingSoonBuy>
-        ) : (
-          <AddToCart variants={product.variants} categorySlug={product.categorySlug}>
-            <p className="mt-4 text-ink/70">{product.description}</p>
-          </AddToCart>
-        )}
-        <dl className="mt-8 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-xs uppercase tracking-wider text-ink/55">Coverage</dt>
-            <dd className="mt-1">{product.coverage ?? '—'}</dd>
-          </div>
-          <div>
-            <dt className="text-xs uppercase tracking-wider text-ink/55">Origin</dt>
-            <dd className="mt-1">{product.originCountry ?? '—'}</dd>
-          </div>
-          <div>
-            <dt className="text-xs uppercase tracking-wider text-ink/55">Fabric</dt>
-            <dd className="mt-1">{product.variants[0]?.fabric ?? '—'}</dd>
-          </div>
-          <div className="sm:col-span-2">
-            <dt className="text-xs uppercase tracking-wider text-ink/55">Care</dt>
-            <dd className="mt-1">{product.care ?? '—'}</dd>
-          </div>
-        </dl>
-        <ProductReviews productId={product.id} reviews={product.reviews ?? []} />
-      </div>
-    </div>
+        }
+        footer={
+          <>
+            <dl className="mt-8 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-xs uppercase tracking-wider text-ink/55">Coverage</dt>
+                <dd className="mt-1">{product.coverage ?? '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-xs uppercase tracking-wider text-ink/55">Origin</dt>
+                <dd className="mt-1">{product.originCountry ?? '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-xs uppercase tracking-wider text-ink/55">Fabric</dt>
+                <dd className="mt-1">{product.variants[0]?.fabric ?? '—'}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-xs uppercase tracking-wider text-ink/55">Care</dt>
+                <dd className="mt-1">{product.care ?? '—'}</dd>
+              </div>
+            </dl>
+            <ProductReviews productId={product.id} reviews={product.reviews ?? []} />
+          </>
+        }
+      />
+    </>
   );
 }

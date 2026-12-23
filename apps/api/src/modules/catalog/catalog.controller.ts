@@ -16,6 +16,11 @@ export class CatalogController {
     return this.catalog.collections();
   }
 
+  @Get('size-charts')
+  sizeCharts() {
+    return this.catalog.sizeCharts(true);
+  }
+
   @Get('products')
   products(
     @Query('category') category?: string,

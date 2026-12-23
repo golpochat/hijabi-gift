@@ -227,6 +227,7 @@ export const productCreateSchema = z
     opacity: z.string().optional(),
     hijabStyle: z.string().optional(),
     prayerReady: z.boolean().optional(),
+    audience: z.enum(['ADULT', 'KIDS']).optional(),
     published: z.boolean().optional(),
     comingSoon: z.boolean().optional(),
     releaseAt: z.string().nullable().optional(),
@@ -247,6 +248,7 @@ export const productPatchSchema = z
     opacity: z.string().nullable().optional(),
     hijabStyle: z.string().nullable().optional(),
     prayerReady: z.boolean().optional(),
+    audience: z.enum(['ADULT', 'KIDS']).optional(),
     published: z.boolean().optional(),
     comingSoon: z.boolean().optional(),
     releaseAt: z.string().nullable().optional(),
@@ -597,6 +599,30 @@ export const permissionUpdateSchema = z.object({
 
 export const userRolesSchema = z.object({
   roleIds: z.array(z.string().uuid()),
+});
+
+const sizeChartColumnSchema = z.object({
+  key: z.string().trim().min(1).max(40),
+  label: z.string().trim().min(1).max(40),
+  kind: z.enum(['measure', 'height', 'text']),
+});
+
+const sizeChartRowSchema = z.object({
+  size: z.string().trim().min(1).max(20),
+  values: z.record(z.union([z.number(), z.string()])),
+});
+
+export const sizeChartUpsertSchema = z.object({
+  categorySlug: z.string().trim().min(2).max(60),
+  audience: z.enum(['ADULT', 'KIDS']),
+  title: z.string().trim().min(2).max(80),
+  intro: z.string().trim().max(600).nullable().optional(),
+  guidance: z.string().trim().max(600).nullable().optional(),
+  measurePhoto: z.string().trim().max(200).nullable().optional(),
+  published: z.boolean().optional(),
+  sortOrder: z.number().int().min(0).max(999).optional(),
+  columns: z.array(sizeChartColumnSchema).min(1).max(8),
+  rows: z.array(sizeChartRowSchema).max(24),
 });
 
 export const contactSchema = z.object({

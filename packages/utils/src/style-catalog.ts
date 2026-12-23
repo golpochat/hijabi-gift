@@ -74,6 +74,13 @@ const CATEGORY_DEFAULTS: Record<string, StyleDefaults> = {
     fabric: 'nida crepe',
     weightGrams: 520,
   },
+  burkas: {
+    ...FALLBACK_DEFAULTS,
+    sizes: ['S', 'M', 'L'],
+    occasion: 'eid',
+    fabric: 'nida crepe',
+    weightGrams: 560,
+  },
   dresses: {
     ...FALLBACK_DEFAULTS,
     sizes: ['S', 'M', 'L'],
@@ -137,6 +144,15 @@ export function defaultProductDescription(title: string, _categoryName?: string 
 
 export function uniqueColors(variants: { color: string }[]) {
   return [...new Set(variants.map((row) => row.color).filter(Boolean))];
+}
+
+export function imagesForSelectedColor<T extends { color?: string | null }>(images: T[], color?: string | null) {
+  const selected = color?.trim().toLowerCase();
+  if (!selected) return images;
+  const tagged = images.filter((image) => image.color?.trim().toLowerCase() === selected);
+  if (!tagged.length) return images;
+  const shared = images.filter((image) => !image.color?.trim());
+  return [...tagged, ...shared];
 }
 
 export function uniqueSizes(variants: { size: string }[]) {

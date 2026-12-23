@@ -1,15 +1,26 @@
 'use client';
 
-import { FormEvent, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { addCartItem } from '@/lib/cart-store';
 import { canShop } from '@/lib/rbac';
 import { useSession } from '@/components/session-provider';
 import { BRAND, priceTaxSuffix } from '@hijabigift/config';
-import { catalogSizeLabel, formatEur, sizeHintForCategory, uniqueColors, uniqueSizes } from '@hijabigift/utils';
+import {
+  catalogSizeLabel,
+  formatEur,
+  chartHint,
+  selectedChartCopy,
+  sizeGuideHref,
+  uniqueColors,
+  uniqueSizes,
+} from '@hijabigift/utils';
 import { variantPriceRange } from '@/lib/catalog';
 import { ChoiceChip, fieldClass } from '@/components/dashboard-ui';
+import { MeasureUnitToggle } from '@/components/measure-unit-toggle';
+import { useMeasureUnit } from '@/lib/measure-unit';
 import { API, apiErrorMessage } from '@/lib/api';
+import { useSizeChart } from '@/lib/size-chart';
 
 type Variant = {
   id: string;
@@ -25,20 +36,31 @@ export function ComingSoonBuy({
   slug,
   variants,
   categorySlug,
+  audience = 'ADULT',
   releaseLabel,
+  onColorChange,
   children,
 }: {
   slug: string;
   variants: Variant[];
   categorySlug?: string;
+  audience?: 'ADULT' | 'KIDS';
   releaseLabel?: string | null;
+  onColorChange?: (color: string) => void;
   children?: React.ReactNode;
 }) {
   const { me } = useSession();
+  const { unit, setUnit } = useMeasureUnit();
+  const chart = useSizeChart(categorySlug, audience);
   const open = variants.filter((row) => row.available > 0);
   const initial = open[0] ?? variants[0];
   const [size, setSize] = useState(initial?.size ?? '');
   const [color, setColor] = useState(initial?.color ?? '');
+  const sizeCopy = selectedChartCopy(chart, size, unit);
+
+  useEffect(() => {
+    onColorChange?.(color);
+  }, [color, onColorChange]);
   const [email, setEmail] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -153,8 +175,15 @@ export function ComingSoonBuy({
             </div>
           </fieldset>
         ) : null}
+        {sizeCopy ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-sm text-ink/70">{sizeCopy}</p>
+            <MeasureUnitToggle unit={unit} onChange={setUnit} />
+          </div>
+        ) : null}
         <p className="text-sm text-ink/70">
-          {sizeHintForCategory(categorySlug, BRAND.returnDays)} <Link href="/size-guide">Full size guide</Link>
+          {chartHint(chart, BRAND.returnDays)}{' '}
+          <Link href={sizeGuideHref(categorySlug, audience)}>Full size guide</Link>
         </p>
         {anyPreorder ? (
           <div className="space-y-2 rounded-2xl border border-ink/10 bg-white p-4">

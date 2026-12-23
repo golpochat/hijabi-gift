@@ -54,6 +54,7 @@ export const WORKSPACES: Workspace[] = [
       { href: '/admin', label: 'Overview', icon: 'overview', exact: true, perm: 'analytics.read', section: 'Commerce' },
       { href: '/admin/products', label: 'Products', icon: 'products', perm: 'catalog.read', section: 'Commerce' },
       { href: '/admin/collections', label: 'Collections', icon: 'products', perm: 'catalog.read', section: 'Commerce' },
+      { href: '/admin/size-charts', label: 'Size charts', icon: 'products', perm: 'catalog.read', section: 'Commerce' },
       { href: '/admin/labels', label: 'Labels', icon: 'barcode', perm: 'inventory.read', section: 'Commerce' },
       { href: '/admin/inventory', label: 'Inventory', icon: 'inventory', perm: 'inventory.read', section: 'Commerce' },
       { href: '/admin/orders', label: 'Orders', icon: 'orders', perm: 'orders.read', section: 'Commerce' },

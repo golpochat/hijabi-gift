@@ -50,6 +50,7 @@ export function Header() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const nav = coreNav;
+  const searchAction = pathname === '/shop' || pathname.startsWith('/shop/') ? pathname : '/shop';
 
   useEffect(() => {
     setMenuOpen(false);
@@ -88,7 +89,7 @@ export function Header() {
         </nav>
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <div className="hidden lg:block">
-            <ShopSearch compact id="header-q" />
+            <ShopSearch compact id="header-q" action={searchAction} />
           </div>
           <ProfileMenu variant="storefront" />
           <HeaderCartButton />
@@ -105,7 +106,7 @@ export function Header() {
       </div>
       {menuOpen ? (
         <div className="border-t border-ink/10 bg-surface px-4 py-4 lg:hidden">
-          <ShopSearch compact id="menu-q" />
+          <ShopSearch compact id="menu-q" action={searchAction} />
           <nav className="mt-3 flex flex-col">
             {nav.map((item) => (
               <Link

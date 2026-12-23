@@ -38,6 +38,11 @@ enum FulfillmentMethod {
   COLLECTION
 }
 
+enum SizeChartAudience {
+  ADULT
+  KIDS
+}
+
 enum PaymentStatus {
   PENDING
   SUCCEEDED
@@ -295,8 +300,10 @@ model Product {
   opacity      String?
   hijabStyle   String?
   prayerReady  Boolean            @default(false)
+  audience     SizeChartAudience  @default(ADULT)
   published    Boolean            @default(true)
   comingSoon   Boolean            @default(false)
+  videoUrl     String?
   releaseAt    DateTime?
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
@@ -341,6 +348,7 @@ model ProductImage {
   product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   url       String
   alt       String
+  color     String?
   sortOrder Int     @default(0)
 }
 
@@ -739,6 +747,35 @@ model AuditLog {
 
   @@index([entity, entityId])
   @@index([createdAt])
+}
+
+model SizeChart {
+  id           String            @id @default(uuid())
+  categorySlug String
+  audience     SizeChartAudience @default(ADULT)
+  title        String
+  intro        String?
+  guidance     String?
+  measurePhoto String?
+  published    Boolean           @default(true)
+  sortOrder    Int               @default(0)
+  columns      Json
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  rows         SizeChartRow[]
+
+  @@unique([categorySlug, audience])
+}
+
+model SizeChartRow {
+  id        String    @id @default(uuid())
+  chartId   String
+  chart     SizeChart @relation(fields: [chartId], references: [id], onDelete: Cascade)
+  size      String
+  sortOrder Int       @default(0)
+  values    Json
+
+  @@unique([chartId, size])
 }
 
 model WebhookEvent {

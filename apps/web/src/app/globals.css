@@ -65,6 +65,11 @@ a {
   touch-action: pan-y;
 }
 
+.pdp-video {
+  object-fit: cover;
+  background: #2e184a;
+}
+
 @media print {
   .label-card {
     break-inside: avoid;

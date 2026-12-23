@@ -10,19 +10,21 @@ import {
   DEFAULT_FREE_SHIP_OVER_CENTS,
   IE_COUNTIES,
 } from '@hijabigift/config';
+import { starterSizeCharts } from '@hijabigift/utils';
 
 const prisma = new PrismaClient();
 
 const CATEGORIES = [
   { slug: 'hijabs', name: 'Hijabs', sortOrder: 1 },
   { slug: 'abayas', name: 'Abayas', sortOrder: 2 },
-  { slug: 'dresses', name: 'Dresses', sortOrder: 3 },
-  { slug: 'jilbabs', name: 'Jilbabs', sortOrder: 4 },
-  { slug: 'niqabs', name: 'Niqabs', sortOrder: 5 },
-  { slug: 'khimars', name: 'Khimars', sortOrder: 6 },
-  { slug: 'prayer-sets', name: 'Prayer sets', sortOrder: 7 },
-  { slug: 'undercaps', name: 'Undercaps', sortOrder: 8 },
-  { slug: 'accessories', name: 'Accessories', sortOrder: 9 },
+  { slug: 'burkas', name: 'Burkas', sortOrder: 3 },
+  { slug: 'dresses', name: 'Dresses', sortOrder: 4 },
+  { slug: 'jilbabs', name: 'Jilbabs', sortOrder: 5 },
+  { slug: 'niqabs', name: 'Niqabs', sortOrder: 6 },
+  { slug: 'khimars', name: 'Khimars', sortOrder: 7 },
+  { slug: 'prayer-sets', name: 'Prayer sets', sortOrder: 8 },
+  { slug: 'undercaps', name: 'Undercaps', sortOrder: 9 },
+  { slug: 'accessories', name: 'Accessories', sortOrder: 10 },
 ];
 
 type ProductSeed = {
@@ -55,7 +57,7 @@ function fabricFor(p: ProductSeed) {
   if (p.slug.includes('cotton') || p.slug.includes('undercap')) return 'cotton';
   if (p.category === 'accessories') return 'metal';
   if (p.category === 'niqabs') return 'crepe';
-  if (p.category === 'abayas' || p.category === 'jilbabs' || p.category === 'khimars')
+  if (p.category === 'abayas' || p.category === 'jilbabs' || p.category === 'khimars' || p.category === 'burkas')
     return 'nida crepe';
   return 'crepe';
 }
@@ -64,6 +66,7 @@ function weightGramsFor(category: string) {
   const weights: Record<string, number> = {
     hijabs: 90,
     abayas: 520,
+    burkas: 560,
     dresses: 420,
     jilbabs: 580,
     niqabs: 45,
@@ -146,6 +149,62 @@ const PRODUCTS: ProductSeed[] = [
     price: 18900,
     sizes: ['S', 'M', 'L'],
     colors: ['Black', 'Deep emerald'],
+    openingQty: 4,
+  },
+  {
+    slug: 'sage-embroidered-burka',
+    title: 'Sage embroidered burka',
+    description: 'Open-front sage burka with cream embroidered panels and a modest drape.',
+    category: 'burkas',
+    occasion: 'eid',
+    coverage: 'full',
+    origin: 'BD',
+    cost: 4200,
+    price: 11900,
+    sizes: ['S', 'M', 'L'],
+    colors: ['Sage'],
+    openingQty: 4,
+  },
+  {
+    slug: 'taupe-panel-burka',
+    title: 'Taupe panel burka',
+    description: 'Open-front taupe burka with a cream centre panel and scattered embroidery.',
+    category: 'burkas',
+    occasion: 'eid',
+    coverage: 'full',
+    origin: 'BD',
+    cost: 3900,
+    price: 10900,
+    sizes: ['S', 'M', 'L'],
+    colors: ['Taupe'],
+    openingQty: 4,
+  },
+  {
+    slug: 'charcoal-layered-burka',
+    title: 'Charcoal layered burka',
+    description: 'Layered charcoal burka with beaded trim and a full modest fall.',
+    category: 'burkas',
+    occasion: 'eid',
+    coverage: 'full',
+    origin: 'BD',
+    cost: 4600,
+    price: 12900,
+    sizes: ['S', 'M', 'L'],
+    colors: ['Charcoal'],
+    openingQty: 4,
+  },
+  {
+    slug: 'black-beaded-burka',
+    title: 'Black beaded burka',
+    description: 'Open-front black burka with vertical beadwork and a quiet occasion finish.',
+    category: 'burkas',
+    occasion: 'eid',
+    coverage: 'full',
+    origin: 'BD',
+    cost: 4200,
+    price: 11900,
+    sizes: ['S', 'M', 'L'],
+    colors: ['Black'],
     openingQty: 4,
   },
   {
@@ -779,6 +838,28 @@ async function main() {
   for (const c of CATEGORIES) {
     const row = await prisma.category.create({ data: c });
     cats.set(c.slug, row.id);
+  }
+
+  for (const chart of starterSizeCharts()) {
+    await prisma.sizeChart.create({
+      data: {
+        categorySlug: chart.categorySlug,
+        audience: chart.audience,
+        title: chart.title,
+        intro: chart.intro,
+        guidance: chart.guidance,
+        published: chart.published ?? true,
+        sortOrder: chart.sortOrder ?? 0,
+        columns: chart.columns,
+        rows: {
+          create: chart.rows.map((row, index) => ({
+            size: row.size,
+            sortOrder: index,
+            values: row.values,
+          })),
+        },
+      },
+    });
   }
 
   const ramadan = await prisma.collection.create({

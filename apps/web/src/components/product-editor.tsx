@@ -44,11 +44,13 @@ export type AdminProduct = {
   published: boolean;
   comingSoon?: boolean;
   releaseAt?: string | null;
+  audience?: 'ADULT' | 'KIDS';
   categoryId: string;
   occasion?: string | null;
   category?: { name: string; slug?: string };
   variants: AdminVariant[];
-  images?: { id: string; url: string; alt: string }[];
+  images?: { id: string; url: string; alt: string; color?: string | null }[];
+  videoUrl?: string | null;
 };
 
 export type StyleVariantInput = {
@@ -64,6 +66,7 @@ export type StyleCreateInput = {
   description: string;
   categoryId: string;
   occasion?: string;
+  audience: 'ADULT' | 'KIDS';
   published: false;
   variants: StyleVariantInput[];
 };
@@ -73,6 +76,7 @@ export type StyleSaveInput = {
   description: string;
   categoryId: string;
   occasion: string | null;
+  audience: 'ADULT' | 'KIDS';
   comingSoon: boolean;
   releaseAt: string | null;
   variants: { id: string; sku: string; costCents: number; priceCents: number; active: boolean; preorderLimit: number }[];
@@ -153,6 +157,7 @@ export function ProductEditor({
     editing?.occasion ?? addingTo?.occasion ?? initialDefaults.occasion,
   );
   const [comingSoon, setComingSoon] = useState(Boolean(editing?.comingSoon));
+  const [audience, setAudience] = useState<'ADULT' | 'KIDS'>(editing?.audience === 'KIDS' ? 'KIDS' : 'ADULT');
   const [releaseAt, setReleaseAt] = useState(editing?.releaseAt ? editing.releaseAt.slice(0, 10) : '');
   const [sizes, setSizes] = useState<string[]>(() => {
     if (mode === 'create') return [];
@@ -274,6 +279,7 @@ export function ProductEditor({
         description: description.trim() || defaultProductDescription(title, category?.name),
         categoryId,
         occasion,
+        audience,
         published: false,
         variants: toVariantPayload(draftRows),
       });
@@ -289,6 +295,7 @@ export function ProductEditor({
       description: description.trim(),
       categoryId,
       occasion,
+      audience,
       comingSoon,
       releaseAt: releaseAt || null,
       variants: variantDrafts.map((row) => ({
@@ -335,6 +342,17 @@ export function ProductEditor({
                   className={fieldClass}
                   options={categories.map((row) => ({ value: row.id, label: row.name }))}
                   placeholder="Category"
+                />
+              </Field>
+              <Field label="Audience">
+                <Select
+                  value={audience}
+                  onChange={(value) => setAudience(value === 'KIDS' ? 'KIDS' : 'ADULT')}
+                  className={fieldClass}
+                  options={[
+                    { value: 'ADULT', label: 'Adult' },
+                    { value: 'KIDS', label: 'Kids' },
+                  ]}
                 />
               </Field>
             </div>
