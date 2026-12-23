@@ -18,7 +18,7 @@ const storefrontLinks = [
 
 export function StorefrontNotFound() {
   return (
-    <article className="mx-auto flex min-h-[min(36rem,70dvh)] max-w-3xl flex-col justify-center py-4">
+    <article className="max-w-3xl">
       <p className="text-sm uppercase tracking-[0.2em] text-accent">404</p>
       <h1 className="mt-3 font-serif text-4xl tracking-tight md:text-5xl">Page not found</h1>
       <p className="mt-4 max-w-xl text-ink/70">

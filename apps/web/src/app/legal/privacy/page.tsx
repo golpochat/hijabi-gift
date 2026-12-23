@@ -8,7 +8,7 @@ export const metadata = pageMeta(
 
 export default function PrivacyPage() {
   return (
-    <article className="mx-auto max-w-2xl space-y-4">
+    <article className="max-w-2xl space-y-4">
       <h1 className="font-serif text-4xl">Privacy</h1>
       <p className="text-ink/70">
         Controller: {legalControllerLine()}. Contact: {BRAND.supportEmail}. We process account, cart, order, and

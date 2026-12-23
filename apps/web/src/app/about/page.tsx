@@ -20,7 +20,7 @@ export default function AboutPage() {
           className="h-auto w-full"
         />
       </div>
-      <article className="mx-auto max-w-2xl space-y-4">
+      <article className="max-w-2xl space-y-4">
         <h1 className="font-serif text-4xl">About Hijabi Gift</h1>
         <p className="text-ink/70">
           Hijabi Gift is a Dublin house for premium modest wear — hijabs, abayas, jilbabs, khimars, prayer sets, and

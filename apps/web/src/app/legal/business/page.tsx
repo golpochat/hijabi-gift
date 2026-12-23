@@ -16,7 +16,7 @@ export default function BusinessPage() {
   const vat = vatNumberDisplay();
   const address = traderAddressDisplay();
   return (
-    <article className="mx-auto max-w-2xl space-y-4">
+    <article className="max-w-2xl space-y-4">
       <h1 className="font-serif text-4xl">Business details</h1>
       <p className="text-ink/70">
         Distance contracts on this site, the app, WhatsApp, and the till are with the sole trader below — not a limited

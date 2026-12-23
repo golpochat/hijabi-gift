@@ -8,7 +8,7 @@ export const metadata = pageMeta(
 
 export default function TermsPage() {
   return (
-    <article className="mx-auto max-w-2xl space-y-4">
+    <article className="max-w-2xl space-y-4">
       <h1 className="font-serif text-4xl">Terms</h1>
       <p className="text-ink/70">
         These terms apply to purchases from Hijabi Gift, Dublin, Ireland, on the website, app, WhatsApp, and in-shop

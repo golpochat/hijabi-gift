@@ -30,7 +30,7 @@ export function CartBoot() {
   return null;
 }
 
-function hideDock(pathname: string) {
+export function hideCartDock(pathname: string) {
   return (
     isAuthPath(pathname) ||
     pathname === '/cart' ||
@@ -47,7 +47,7 @@ export function HeaderCartButton() {
   const pathname = usePathname();
   const { me } = useSession();
   const { count, open } = useCart();
-  if (!canShop(me) || hideDock(pathname)) return null;
+  if (!canShop(me) || hideCartDock(pathname)) return null;
   return (
     <button
       type="button"
@@ -73,7 +73,7 @@ export function MiniCart() {
   const subtotal = cart?.subtotalCents ?? 0;
   const [mounted, setMounted] = useState(isOpen);
   const [shown, setShown] = useState(false);
-  const showDock = canShop(me) && !hideDock(pathname) && !mounted;
+  const showDock = canShop(me) && !hideCartDock(pathname) && !mounted;
 
   useEffect(() => {
     if (isOpen) {

@@ -22,9 +22,9 @@ export function CatalogError({
 
 export function CatalogEmpty({
   title = 'Nothing in this edit yet',
-  body = 'Pieces will appear here when they are in stock. Browse the full shop in the meantime.',
-  href = '/shop',
-  cta = 'Shop all',
+  body = 'Pieces will appear here when they are published and in stock.',
+  href,
+  cta,
 }: {
   title?: string;
   body?: string;
@@ -35,9 +35,11 @@ export function CatalogEmpty({
     <div className="mt-8 rounded-2xl border border-ink/10 bg-white px-6 py-12 text-center">
       <h2 className="font-serif text-2xl">{title}</h2>
       <p className="mx-auto mt-2 max-w-md text-sm text-ink/70">{body}</p>
-      <Link href={href} className="mt-6 inline-block rounded-full bg-primary px-6 py-3 text-cream no-underline">
-        {cta}
-      </Link>
+      {href && cta ? (
+        <Link href={href} className="mt-6 inline-block rounded-full bg-primary px-6 py-3 text-cream no-underline">
+          {cta}
+        </Link>
+      ) : null}
     </div>
   );
 }

@@ -8,7 +8,7 @@ export const metadata = pageMeta(
 
 export default function ReturnsPage() {
   return (
-    <article className="mx-auto max-w-2xl space-y-4">
+    <article className="max-w-2xl space-y-4">
       <h1 className="font-serif text-4xl">Returns</h1>
       <p className="text-ink/70">
         You have {BRAND.returnDays} days from delivery (or from the collection date) to withdraw from an online, app, or

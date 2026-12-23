@@ -88,7 +88,12 @@ export default async function HomePage() {
       {!result.ok ? (
         <CatalogError title="The edit could not load" body="We could not load featured pieces. Open the shop to try again." />
       ) : featured.length === 0 ? (
-        <CatalogEmpty title="Nothing in stock just now" body="New pieces will land here. Browse the shop for the full catalog." />
+        <CatalogEmpty
+          title="Nothing in this edit yet"
+          body="Pieces will appear here when they are published and in stock."
+          href="/shop"
+          cta="Shop all"
+        />
       ) : (
         <ProductGrid products={featured} />
       )}

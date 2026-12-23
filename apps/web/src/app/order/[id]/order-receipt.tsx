@@ -261,7 +261,7 @@ export function OrderReceipt({
   }
 
   return (
-    <div className={account ? 'max-w-3xl' : 'mx-auto max-w-lg'}>
+    <div className={account ? 'max-w-3xl' : 'max-w-lg'}>
       <p className="text-xs uppercase tracking-widest text-ink/45">{account ? 'Order' : paid ? 'Order confirmed' : 'Payment'}</p>
       <h1 className="mt-1 font-serif text-4xl">
         {account ? status : paid ? 'Thank you' : busy ? 'Confirming payment' : 'Awaiting payment'}

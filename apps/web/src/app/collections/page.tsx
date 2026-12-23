@@ -29,8 +29,10 @@ export default async function CollectionsIndexPage() {
       <div>
         <h1 className="font-serif text-4xl">Collections</h1>
         <CatalogEmpty
-          title="No live edits just now"
-          body="Published collections appear here. Browse the shop in the meantime."
+          title="Nothing in this edit yet"
+          body="Published collections appear here when a season is live."
+          href="/shop"
+          cta="Shop all"
         />
       </div>
     );

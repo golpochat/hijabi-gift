@@ -65,7 +65,12 @@ export default async function CollectionPage({ params }: { params: Promise<{ slu
       {!productsResult.ok ? (
         <CatalogError />
       ) : productsResult.data.items.length === 0 ? (
-        <CatalogEmpty title={`Nothing in ${title} yet`} body="This collection has no published pieces right now." />
+        <CatalogEmpty
+          title={`Nothing in ${title} yet`}
+          body="This collection has no published pieces right now."
+          href="/shop"
+          cta="Shop all"
+        />
       ) : (
         <ProductGrid products={productsResult.data.items} />
       )}

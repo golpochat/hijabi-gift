@@ -16,7 +16,7 @@ export default async function OrderPage({
   const { token } = await searchParams;
   if (!token) {
     return (
-      <div className="mx-auto max-w-lg">
+      <div className="max-w-lg">
         <h1 className="font-serif text-4xl">Find my order</h1>
         <p className="mt-4 text-sm text-ink/70">
           Enter the email and order number from your confirmation. We will open the same tracking page as the email

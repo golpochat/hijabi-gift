@@ -52,7 +52,7 @@ export function SizeGuideDesk({
 
   return (
     <article className="w-full space-y-5">
-      <div>
+      <div className="max-w-3xl">
         <h1 className="font-serif text-4xl">Size guide</h1>
         <p className="mt-3 text-ink/70">{SIZE_GUIDE_INTRO}</p>
         <p className="mt-2 text-sm text-ink/70">{SIZE_GUIDE_GUIDANCE}</p>

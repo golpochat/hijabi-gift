@@ -9,7 +9,7 @@ export const metadata = pageMeta(
 
 export default function ContactPage() {
   return (
-    <article className="mx-auto grid max-w-4xl gap-10 lg:grid-cols-2">
+    <article className="grid max-w-4xl gap-10 lg:grid-cols-2">
       <div className="space-y-4">
         <h1 className="font-serif text-4xl">Contact</h1>
         <p className="text-ink/70">

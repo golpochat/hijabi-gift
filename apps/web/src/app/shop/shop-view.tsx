@@ -50,8 +50,8 @@ async function loadShopFacets(category?: string, q?: string) {
     cursor = result.data.nextCursor;
   }
   return {
-    sizes: orderedOptions(sizes, CATALOG_SIZES),
-    colors: orderedOptions(colors, CATALOG_COLORS),
+    sizes: sizes.size ? orderedOptions(sizes, CATALOG_SIZES) : [...CATALOG_SIZES],
+    colors: colors.size ? orderedOptions(colors, CATALOG_COLORS) : [...CATALOG_COLORS],
   };
 }
 
@@ -112,8 +112,8 @@ export async function ShopView(filters: ShopFilters) {
               ? 'Try another size, colour, or spelling — or clear the filters.'
               : 'Pieces will appear here when they are published and in stock.'
           }
-          href="/shop"
-          cta="View all"
+          href={q || size || color || inStock || category ? shopHref({ category }) : undefined}
+          cta={q || size || color || inStock ? 'Clear filters' : undefined}
         />
       ) : (
         <>
