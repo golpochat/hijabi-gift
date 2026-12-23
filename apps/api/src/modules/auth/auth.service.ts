@@ -13,6 +13,7 @@ import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
+import { Prisma } from '../../../generated/prisma';
 import type { ChangeEmailInput, ChangePasswordInput, LoginInput, RegisterInput } from '@hijabigift/validation';
 import { authCookieClearOptions, authCookieOptions } from '../../common/http';
 import { MailService } from '../../common/mail.service';
@@ -60,16 +61,25 @@ export class AuthService {
     const exists = await this.prisma.user.findUnique({ where: { email: dto.email.toLowerCase() } });
     if (exists) throw new ConflictException('Email already registered');
     if (!dto.gdprConsent) throw new BadRequestException('Consent is required');
-    const user = await this.prisma.user.create({
-      data: {
-        email: dto.email.toLowerCase(),
-        name: dto.name,
-        phone: dto.phone,
-        passwordHash: await bcrypt.hash(dto.password, 12),
-        gdprConsentAt: new Date(),
-        emailVerified: false,
-      },
-    });
+    let user;
+    try {
+      user = await this.prisma.user.create({
+        data: {
+          email: dto.email.toLowerCase(),
+          name: dto.name,
+          phone: dto.phone,
+          passwordHash: await bcrypt.hash(dto.password, 12),
+          gdprConsentAt: new Date(),
+          emailVerified: false,
+        },
+      });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        const target = Array.isArray(err.meta?.target) ? err.meta.target.join(',') : String(err.meta?.target ?? '');
+        throw new ConflictException(target.includes('phone') ? 'That phone number is already on another account.' : 'Email already registered');
+      }
+      throw err;
+    }
     const customerRole = await this.prisma.role.findUnique({ where: { slug: 'customer' } });
     if (customerRole) {
       await this.prisma.userMembership.create({ data: { userId: user.id, roleId: customerRole.id } });

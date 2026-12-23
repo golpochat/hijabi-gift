@@ -1,10 +1,10 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { gdprUserSelect } from '../../common/user-select';
 import { RbacService } from '../rbac/rbac.service';
 import { CommerceService } from '../commerce/commerce.service';
 import { addressLabelCode, isValidEircode, normalizeEircode } from '@hijabigift/config';
-import { OrderStatus, PaymentStatus, ReturnStatus, ReviewStatus } from '../../../generated/prisma';
+import { OrderStatus, PaymentStatus, Prisma, ReturnStatus, ReviewStatus } from '../../../generated/prisma';
 import { isStaffWorkspace, staffMfaRequired } from '../../common/security-config';
 import type { AccountPatchInput, AddressCreateInput, AddressPatchInput } from '@hijabigift/validation';
 import { buildReviewEligibility, hasKeptPurchase } from './review-eligibility';
@@ -55,15 +55,22 @@ export class CustomersService {
   }
 
   async patchMe(userId: string, dto: AccountPatchInput) {
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        ...(dto.name !== undefined ? { name: dto.name } : {}),
-        ...(dto.phone !== undefined ? { phone: dto.phone } : {}),
-        ...(dto.marketingOptIn !== undefined ? { marketingOptIn: dto.marketingOptIn } : {}),
-        ...(dto.whatsappOptIn !== undefined ? { whatsappOptIn: dto.whatsappOptIn } : {}),
-      },
-    });
+    try {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: {
+          ...(dto.name !== undefined ? { name: dto.name } : {}),
+          ...(dto.phone !== undefined ? { phone: dto.phone } : {}),
+          ...(dto.marketingOptIn !== undefined ? { marketingOptIn: dto.marketingOptIn } : {}),
+          ...(dto.whatsappOptIn !== undefined ? { whatsappOptIn: dto.whatsappOptIn } : {}),
+        },
+      });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        throw new ConflictException('That phone number is already on another account.');
+      }
+      throw err;
+    }
     return this.me(userId);
   }
 

@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import { API, apiErrorMessage } from '@/lib/api';
+import { fetchAuthed } from '@/lib/auth-fetch';
 import { PageHeader } from '@/components/page-header';
 import {
   DataTable,
@@ -44,9 +45,8 @@ export function AccountProfile({ audience }: { audience: 'customer' | 'console' 
       body.marketingOptIn = form.get('marketingOptIn') === 'on';
       body.whatsappOptIn = form.get('whatsappOptIn') === 'on';
     }
-    const res = await fetch(`${API}/account/me`, {
+    const res = await fetchAuthed(`${API}/account/me`, {
       method: 'PATCH',
-      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
@@ -67,9 +67,8 @@ export function AccountProfile({ audience }: { audience: 'customer' | 'console' 
     setNotice('');
     setBusy(true);
     const form = new FormData(e.currentTarget);
-    const res = await fetch(`${API}/auth/change-password`, {
+    const res = await fetchAuthed(`${API}/auth/change-password`, {
       method: 'POST',
-      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         currentPassword: String(form.get('currentPassword') || ''),
@@ -95,9 +94,8 @@ export function AccountProfile({ audience }: { audience: 'customer' | 'console' 
     setBusy(true);
     const form = new FormData(e.currentTarget);
     const email = String(form.get('email') || '').trim();
-    const res = await fetch(`${API}/auth/change-email`, {
+    const res = await fetchAuthed(`${API}/auth/change-email`, {
       method: 'POST',
-      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         email,
