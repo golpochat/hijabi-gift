@@ -68,6 +68,8 @@ Requires `rbac.roles.write`. Listing or assigning users also needs `rbac.users.a
 
 Products, inventory, orders, customers, locations, promo codes, analytics, procurement, checkout methods / county rates (`commerce.settings`), POS print, WhatsApp broadcast, marketing calendar. Each route uses `RequirePermissions` (for example `analytics.read`, `pos.sale`). Super-admin `*` passes all. `GET /admin/orders/:id` returns one order from any channel. `POST /admin/pos/print/:orderId` sends an ESC/POS receipt for any paid order to `POS_PRINTER_NAME` (Windows USB queue), `POS_PRINTER_PORT` (USB COM), or `POS_PRINTER_HOST:9100` and still returns `preview`.
 
+`GET /admin/products/export?kind=styles|variants` downloads a product CSV. Add `template=1` for headers only. `POST /admin/products/import` `{ kind, csv }` upserts styles or SKUs. Style rows may include up to five optional photo URLs. Stock quantities are not imported.
+
 ## Stock
 
 `POST /stock/adjust` `POST /stock/transfer` `POST /stock/stocktake` `GET /stock/suggestions` `GET /stock/movements`

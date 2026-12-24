@@ -14,7 +14,7 @@ The **buy path works**: catalogue, PDP, reserved bag, Ireland checkout, Stripe, 
 
 The **shop is not yet a finished Irish modest-wear brand site**. Live `/shop` currently shows “Nothing in this edit yet”, so published in-stock pieces are the first production job.
 
-POS multi-location, CRM, gifting, fit help, search-console ops, and any in-product AI are still behind the commerce core. Local indexing, the customer/till PWA split, Expo auth plus `MOBILE` tagging, scan-to-receive, stock movement history, and stocktake landed on 24 Dec 2026; production still needs a deploy. Scan screens use the phone or tablet camera as well as a USB scanner. App Store and Play listing still need Apple and Google accounts.
+POS multi-location, CRM, gifting, fit help, search-console ops, and any in-product AI are still behind the commerce core. Local indexing, the customer/till PWA split, Expo auth plus `MOBILE` tagging, scan-to-receive, stock movement history, stocktake, and product CSV landed on 24 Dec 2026; production still needs a deploy. Scan screens use the phone or tablet camera as well as a USB scanner. App Store and Play listing still need Apple and Google accounts.
 
 | Status | Meaning |
 | --- | --- |
@@ -119,6 +119,7 @@ Until products are published with stock, design and merchandising work will not 
 ### Exists
 
 - Merchandising: products, **categories**, collections, size charts, photos/video, labels
+- Product CSV: export and import styles, or SKUs with size and colour. Style rows may include up to five optional photo URLs. Photos can also be added later on Photos. Stock quantities stay on Receive and Inventory
 - Inventory adjust/transfer/bins, camera or wedge scan. Camera scan works on staff and admin till, inventory, pack, receive, movements, and stocktake, including iPad Safari and Windows Chrome
 - Stock movement history on `/admin/movements` and `/staff/movements`
 - Stocktake on `/admin/stocktake` and `/staff/stocktake`: one location, scan or type counts, blank SKUs stay untouched, post writes `ADJUST`. Count cannot go below reserved stock
@@ -274,6 +275,7 @@ Do these in order. Tick them in this file when done.
 12. ~~Expo auth parity, `MOBILE` tagging, push send, store listing.~~ Done in code 24 Dec 2026. App Store and Play still need Apple and Google accounts, then an EAS production build. Checkout promo and gift note stay web-only for now.
 13. ~~Scan-to-receive on POs; stock movement history.~~ Done in code 24 Dec 2026. Scan a SKU on Receive, or type the quantity. Staff can receive after inbound tracking.
 13a. ~~Stocktake / cycle count.~~ Done in code 24 Dec 2026. Count one location, scan with phone, tablet, or scanner, leave uncounted SKUs blank, then post. Cash-up stays later while the shop opens occasionally. Scan screens follow the phone and tablet camera rule.
+13b. ~~Product CSV import and export.~~ Done in code 24 Dec 2026. Export or import styles, then SKUs. Optional photo URLs, one or several, up to five. Photos can also be added after import. New styles stay unpublished unless the file says otherwise.
 
 ### Later — growth and AI
 
@@ -305,4 +307,5 @@ Do these in order. Tick them in this file when done.
 | 24 Dec 2026 | Expo app: register, verify, reset, MFA, refresh, GDPR. App checkout writes `MOBILE`. Paid, shipped, and ready-to-collect orders send Expo push. Stripe returns through `/app/order` then `hijabigift://`. EAS profiles exist; store accounts are still ops. |
 | 24 Dec 2026 | Scan-to-receive on purchase orders, staff receive desk, and stock movement history. Stocktake stays later. |
 | 24 Dec 2026 | Stocktake / cycle count on staff and admin. Scan uses the phone or tablet camera as well as a USB scanner. Cash-up stays later. |
+| 24 Dec 2026 | Product CSV import and export for styles and SKUs. Optional photo URLs on the style file; photos can also be added later. |
 | 8 Sep 2026 | Older engineering snapshot in `enterprise-readiness.md`. Treat as historical. |

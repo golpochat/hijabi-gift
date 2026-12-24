@@ -15,6 +15,7 @@ import {
   Td,
   Toggle,
 } from '@/components/dashboard-ui';
+import { CatalogCsvButtons } from '@/components/catalog-csv';
 import { ProductPhotos } from '@/components/product-photos';
 import {
   ProductEditor,
@@ -339,11 +340,14 @@ export default function AdminProducts() {
         title="Products"
         description="Add a style, tap sizes and colours, and SKUs fill in. Publish when it is ready to sell. Print hang tags from Labels. Stock is on Inventory."
         actions={
-          canWrite ? (
-            <PrimaryButton type="button" onClick={() => { setFormError(''); setCreating(true); }}>
-              Add product
-            </PrimaryButton>
-          ) : null
+          <>
+            <CatalogCsvButtons canWrite={canWrite} onImported={() => void reload()} />
+            {canWrite ? (
+              <PrimaryButton type="button" onClick={() => { setFormError(''); setCreating(true); }}>
+                Add product
+              </PrimaryButton>
+            ) : null}
+          </>
         }
       />
       {formError && !creating && !editing && !variantFor && !photosFor && !hubFor ? (

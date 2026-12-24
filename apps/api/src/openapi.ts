@@ -729,6 +729,22 @@ export const openapiSpec = {
       get: { tags: ['Admin'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'List products', responses: { '200': { description: 'OK' } } },
       post: { tags: ['Admin'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'Create product', responses: { '200': { description: 'OK' } } },
     },
+    '/admin/products/export': {
+      get: {
+        tags: ['Admin'],
+        security: [{ bearer: [] }, { cookieAuth: [] }],
+        summary: 'Export product styles or SKUs as CSV. Optional photo URL columns are on the style file.',
+        responses: { '200': { description: 'CSV' } },
+      },
+    },
+    '/admin/products/import': {
+      post: {
+        tags: ['Admin'],
+        security: [{ bearer: [] }, { cookieAuth: [] }],
+        summary: 'Import product styles or SKUs from CSV. Photo URLs are optional. Stock is not imported.',
+        responses: { '200': { description: 'OK' }, '400': { description: 'Invalid CSV' } },
+      },
+    },
     '/admin/categories': {
       get: { tags: ['Admin'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'List catalog categories', responses: { '200': { description: 'OK' } } },
       post: { tags: ['Admin'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'Create a category with a unique name', responses: { '200': { description: 'OK' }, '400': { description: 'Invalid' } } },

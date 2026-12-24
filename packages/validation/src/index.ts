@@ -196,6 +196,13 @@ export const stocktakeSchema = z.object({
     .max(500),
 });
 
+export const catalogCsvKindSchema = z.enum(['styles', 'variants']);
+
+export const catalogImportSchema = z.object({
+  kind: catalogCsvKindSchema,
+  csv: z.string().min(1).max(1_500_000),
+});
+
 export const variantCreateSchema = z.object({
   sku: z.string().min(2).max(40),
   barcode: z.string().min(2).max(64).optional(),
@@ -745,3 +752,5 @@ export type AccountPatchInput = z.infer<typeof accountPatchSchema>;
 export type OrderLookupInput = z.infer<typeof orderLookupSchema>;
 export type StockMovementQueryInput = z.infer<typeof stockMovementQuerySchema>;
 export type StocktakeInput = z.infer<typeof stocktakeSchema>;
+export type CatalogCsvKind = z.infer<typeof catalogCsvKindSchema>;
+export type CatalogImportInput = z.infer<typeof catalogImportSchema>;

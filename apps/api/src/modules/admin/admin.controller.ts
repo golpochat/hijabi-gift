@@ -28,7 +28,10 @@ import {
   categoryPatchSchema,
   reviewModerateSchema,
   sizeChartUpsertSchema,
+  catalogCsvKindSchema,
+  catalogImportSchema,
 } from '@hijabigift/validation';
+import { exportCatalogCsv, importCatalogCsv } from './catalog-csv';
 import { slugify, styleComboKey, styleDefaultsForCategory } from '@hijabigift/utils';
 import { customerPublicSelect } from '../../common/user-select';
 import { writeAudit, listAuditLogs, exportAuditCsv } from '../../common/audit';
@@ -199,6 +202,28 @@ export class AdminController {
       meta: { categorySlug: dto.categorySlug, audience: dto.audience },
     });
     return chart;
+  }
+
+  @Get('products/export')
+  @RequirePermissions('catalog.read')
+  async exportProducts(
+    @Query('kind') kind: string | undefined,
+    @Query('template') template: string | undefined,
+    @Res() res: Response,
+  ) {
+    const parsed = catalogCsvKindSchema.parse(kind ?? 'styles');
+    const csv = await exportCatalogCsv(this.prisma, parsed, template === '1');
+    const filename = parsed === 'variants' ? 'product-skus.csv' : 'product-styles.csv';
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(csv);
+  }
+
+  @Post('products/import')
+  @RequirePermissions('catalog.write')
+  async importProducts(@Body() body: unknown, @CurrentUser() user: { sub: string }) {
+    const dto = catalogImportSchema.parse(body);
+    return importCatalogCsv(this.prisma, { ...dto, actorId: user.sub });
   }
 
   @Get('products')
