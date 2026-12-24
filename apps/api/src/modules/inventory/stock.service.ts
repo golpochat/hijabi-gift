@@ -334,6 +334,63 @@ export class StockService {
       .filter((row) => row.needsRestock);
   }
 
+  async listMovements(query: {
+    sku?: string;
+    type?: StockMovementType;
+    locationId?: string;
+    cursor?: string;
+    limit?: number;
+    changes?: boolean;
+  }) {
+    const limit = query.limit ?? 50;
+    const sku = query.sku?.trim();
+    const where: Prisma.StockMovementWhereInput = {
+      ...(query.type ? { type: query.type } : {}),
+      ...(query.locationId ? { locationId: query.locationId } : {}),
+      ...(query.changes && !query.type
+        ? { type: { notIn: [StockMovementType.RESERVE, StockMovementType.RELEASE, StockMovementType.COMMIT] } }
+        : {}),
+      ...(sku
+        ? {
+            variant: {
+              OR: [
+                { sku: { equals: sku, mode: 'insensitive' } },
+                { barcode: { equals: sku, mode: 'insensitive' } },
+                { sku: { contains: sku, mode: 'insensitive' } },
+              ],
+            },
+          }
+        : {}),
+    };
+    const rows = await this.prisma.stockMovement.findMany({
+      where,
+      include: {
+        variant: { select: { sku: true, barcode: true, product: { select: { title: true } } } },
+        location: { select: { id: true, code: true, name: true } },
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+    });
+    const next = rows.length > limit ? rows[limit] : undefined;
+    const items = (next ? rows.slice(0, limit) : rows).map((row) => ({
+      id: row.id,
+      type: row.type,
+      quantity: row.quantity,
+      channel: row.channel,
+      refId: row.refId,
+      note: row.note,
+      createdAt: row.createdAt.toISOString(),
+      sku: row.variant.sku,
+      barcode: row.variant.barcode,
+      title: row.variant.product.title,
+      locationId: row.location.id,
+      locationCode: row.location.code,
+      locationName: row.location.name,
+    }));
+    return { items, nextCursor: next?.id ?? null };
+  }
+
   private async lockLevel(tx: Prisma.TransactionClient, variantId: string, locationId: string) {
     const rows = await tx.$queryRaw<Array<{ id: string; onHand: number; reserved: number }>>`
       SELECT id, "onHand", reserved

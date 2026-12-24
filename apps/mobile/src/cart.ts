@@ -24,7 +24,7 @@ export type MobileCart = {
 
 async function cartQuery() {
   const sessionKey = getSessionKey();
-  const params = new URLSearchParams({ sessionKey });
+  const params = new URLSearchParams({ sessionKey, channel: 'MOBILE' });
   const id = getCartId();
   if (id) params.set('cartId', id);
   return { sessionKey, params, id };
@@ -46,9 +46,11 @@ export async function ensureCart() {
       /* create */
     }
   }
-  const created = await api<MobileCart>(`/cart?sessionKey=${encodeURIComponent(sessionKey)}`, undefined, {
-    method: 'POST',
-  });
+  const created = await api<MobileCart>(
+    `/cart?sessionKey=${encodeURIComponent(sessionKey)}&channel=MOBILE`,
+    undefined,
+    { method: 'POST' },
+  );
   setCartId(created.id);
   return created;
 }
@@ -57,7 +59,7 @@ export async function addToBag(variantId: string, quantity = 1) {
   const cart = await ensureCart();
   const sessionKey = getSessionKey();
   const next = await api<MobileCart>(
-    `/cart/${cart.id}/items?sessionKey=${encodeURIComponent(sessionKey)}`,
+    `/cart/${cart.id}/items?sessionKey=${encodeURIComponent(sessionKey)}&channel=MOBILE`,
     undefined,
     { method: 'POST', body: JSON.stringify({ variantId, quantity }) },
   );
@@ -69,7 +71,7 @@ export async function setLineQty(itemId: string, quantity: number) {
   const cart = await ensureCart();
   const sessionKey = getSessionKey();
   const next = await api<MobileCart>(
-    `/cart/${cart.id}/items/${itemId}?sessionKey=${encodeURIComponent(sessionKey)}`,
+    `/cart/${cart.id}/items/${itemId}?sessionKey=${encodeURIComponent(sessionKey)}&channel=MOBILE`,
     undefined,
     { method: 'POST', body: JSON.stringify({ quantity }) },
   );
@@ -81,7 +83,7 @@ export async function removeLine(itemId: string) {
   const cart = await ensureCart();
   const sessionKey = getSessionKey();
   const next = await api<MobileCart>(
-    `/cart/${cart.id}/items/${itemId}?sessionKey=${encodeURIComponent(sessionKey)}`,
+    `/cart/${cart.id}/items/${itemId}?sessionKey=${encodeURIComponent(sessionKey)}&channel=MOBILE`,
     undefined,
     { method: 'DELETE' },
   );

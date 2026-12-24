@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { API, apiErrorMessage } from '@/lib/api';
 import { ConsoleSection, EmptyState, PageHeader } from '@/components/page-header';
 import { DataTable, Field, FilterTabs, IconButton, JobCard, Modal, PrimaryButton, RowActions, SecondaryButton, Td, fieldClass, Select } from '@/components/dashboard-ui';
@@ -93,8 +94,10 @@ function BinField({
 
 export function InventoryLedger({
   description = 'Scan a barcode or SKU. Set a bin when the room needs software locations.',
+  movementsHref = '/admin/movements',
 }: {
   description?: string;
+  movementsHref?: string;
 }) {
   const { me } = useSession();
   const canAdjust = hasPerm(me, 'inventory.adjust');
@@ -275,16 +278,24 @@ export function InventoryLedger({
         title="Inventory"
         description={description}
         actions={
-          canAdjust ? (
-            <div className="flex flex-wrap gap-2">
-              <SecondaryButton type="button" onClick={() => openAdjust()}>
-                Adjust
-              </SecondaryButton>
-              <SecondaryButton type="button" onClick={() => openTransfer()}>
-                Transfer
-              </SecondaryButton>
-            </div>
-          ) : undefined
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={movementsHref}
+              className="min-h-11 rounded-lg border border-ink/15 px-4 py-2.5 text-sm no-underline hover:border-ink/40"
+            >
+              Movements
+            </Link>
+            {canAdjust ? (
+              <>
+                <SecondaryButton type="button" onClick={() => openAdjust()}>
+                  Adjust
+                </SecondaryButton>
+                <SecondaryButton type="button" onClick={() => openTransfer()}>
+                  Transfer
+                </SecondaryButton>
+              </>
+            ) : null}
+          </div>
         }
       />
       {error ? <p className="mb-4 text-sm text-red-700">{error}</p> : null}

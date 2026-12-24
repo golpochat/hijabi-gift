@@ -14,7 +14,7 @@ The **buy path works**: catalogue, PDP, reserved bag, Ireland checkout, Stripe, 
 
 The **shop is not yet a finished Irish modest-wear brand site**. Live `/shop` currently shows “Nothing in this edit yet”, so published in-stock pieces are the first production job.
 
-Expo, POS multi-location, CRM, gifting, fit help, search-console ops, and any in-product AI are still behind the commerce core. Local indexing and the customer/till PWA split landed on 24 Dec 2026; production still needs a deploy.
+POS multi-location, CRM, gifting, fit help, search-console ops, and any in-product AI are still behind the commerce core. Local indexing, the customer/till PWA split, Expo auth plus `MOBILE` tagging, scan-to-receive, and stock movement history landed on 24 Dec 2026; production still needs a deploy. App Store and Play listing still need Apple and Google accounts.
 
 | Status | Meaning |
 | --- | --- |
@@ -119,12 +119,13 @@ Until products are published with stock, design and merchandising work will not 
 ### Exists
 
 - Merchandising: products, **categories**, collections, size charts, photos/video, labels
-- Inventory adjust/transfer/bins, camera or wedge scan. Camera scan works on staff and admin till, inventory, and pack, including iPad Safari and Windows Chrome
+- Inventory adjust/transfer/bins, camera or wedge scan. Camera scan works on staff and admin till, inventory, pack, and receive, including iPad Safari and Windows Chrome
+- Stock movement history on `/admin/movements` and `/staff/movements`
 - Orders, pack station, An Post-style ship fields
 - Returns queue, refunds list, review moderation, coupons
 - Staff returns desk: ticket lookup, mark till collection collected, walk-in return, restock, refund. Till returns go back to `dublin_shop`; web, WhatsApp, and app returns go to warehouse
 - Checkout settings, locations
-- Suppliers, POs, partial receive, restock suggestions, procurement calendar
+- Suppliers, POs, partial receive, scan-to-receive, restock suggestions, procurement calendar. Staff receive from `/staff/receive` after admin adds inbound tracking
 - Marketing calendar, WhatsApp inbox + opted-in broadcast
 - Analytics overview + CSV
 - Audit log UI
@@ -137,7 +138,7 @@ Until products are published with stock, design and merchandising work will not 
 - Square webhook logs events and does not take sales; card-present terminal is unused
 - Customers: read-only, newest 200, no notes/tags/LTV, walk-in POS tickets not merged
 - Orders/reviews/refunds lists cap at 200 with no pagination
-- PO receive is typed qty, not scan; stock lands on warehouse
+- PO receive still lands on warehouse; till stock needs a transfer after goods-in
 - Restock suggestions filter warehouse only
 - Staff can refund own till sales from the returns desk; exchange is still a return plus a new sale
 - Low-stock threshold in UI is hardcoded free ≤ 5, not `reorderPoint`
@@ -147,8 +148,7 @@ Until products are published with stock, design and merchandising work will not 
 
 - Cash-up, float, Z-report, till close, cash-drawer kick (later / optional while the shop opens occasionally)
 - Hold/park sale, split tender
-- Barcode receive against PO, stocktake / cycle count
-- Stock movement history screen
+- Stocktake / cycle count
 - Inventory CSV
 - Staff roster / clock-in
 - Supplier portal
@@ -177,10 +177,8 @@ Chrome **Open in app** appears only after that origin’s PWA is installed. Sell
 | Web | Exists | Primary D2C channel |
 | WhatsApp | Partial | Scripted browse/cart/pay; needs Cloud credentials to go live |
 | POS / till PWA | Exists | Local hardware: Epson; Square optional |
-| Expo app | Partial | Prototype. Localhost API. No register/verify/reset/MFA/refresh. Checkout thinner than web. Push tokens stored, never sent. `MOBILE` sales channel is never written |
-| App Store / Play listing | Missing | No EAS production config |
-
-Mobile must tag orders as `MOBILE`, refresh the 15-minute access token, handle MFA, and return from Stripe through the `hijabigift://` scheme.
+| Expo app | Partial | Register, verify, reset, MFA, refresh, logout, and GDPR are in the app. Checkout tags `MOBILE` and returns through `/app/order` then `hijabigift://`. Promo and gift note are still web-only. Local API until an EAS production build |
+| App Store / Play listing | Partial | `eas.json` has preview and production profiles pointed at `https://hijabigift.com`. Apple and Google store accounts, EAS project, and the actual listing are still ops |
 
 ## 7. Plan vs code
 
@@ -191,7 +189,7 @@ Mismatches to keep tracking:
 - WhatsApp cannot sell coming-soon pieces
 - Business plan (21 Dec 2026) says paid pre-order is later and not in the live shop. Code already sells coming-soon pieces when `preorderLimit` is set, and terms mention paid pre-order cancellation.
 - Business plan says the PDP shows opacity, hijab style, and prayer-ready. The storefront now renders those fields. Seed pieces leave opacity and hijab style empty, and the product editor does not expose them.
-- Business plan lists the customer app as built. It is a local prototype, not store-ready.
+- Business plan lists the customer app as built. Local code now has auth, `MOBILE` orders, and push send. Store listing still needs Apple and Google accounts.
 - Features one-pager still lists Redis rate limit as proposed work. The API already rate-limits with Redis, fail-closed in production.
 - Blueprint is a one-page sketch and omits size guide, RBAC, procurement, POS hardware. It still points POS at `/admin/pos`; the till PWA starts at `/staff/pos`.
 - ERD is a core sketch. The 8 Sep engineering audit is stale.
@@ -235,7 +233,7 @@ Search engines do not share one console. Google and Bing have webmaster tools an
 | Cookie banner + consent table | Exists | Policy version `2026-12-24` |
 | Legal pages | Exists | Solicitor review still open |
 | VAT display flag | Partial | Checkout still computes 23% split internally |
-| GDPR on web | Exists | Mobile GDPR missing |
+| GDPR on web | Exists | App profile can export and delete the account |
 | Accessibility pass | Partial | Skip link done; contrast, alt, keyboard still open |
 | VPS / Caddy / systemd runbooks | Exists as docs | See [`../runbooks/seo.md`](../runbooks/seo.md) |
 | Caddyfile in repo | Missing | Documented in the VPS runbook only |
@@ -273,8 +271,8 @@ Do these in order. Tick them in this file when done.
 
 10. ~~Till sells from the shop location after transfer.~~ Done in code 24 Dec 2026. Seed stock stays on the warehouse until staff transfer it. One Dublin till location for now.
 11. ~~Staff returns desk and exchange policy that matches legal copy.~~ Done in code 24 Dec 2026. An exchange is a staff return plus a new till sale. Cash-up stays later while the shop opens occasionally.
-12. Expo auth parity, `MOBILE` tagging, push send, store listing.
-13. Scan-to-receive on POs; stock movement history.
+12. ~~Expo auth parity, `MOBILE` tagging, push send, store listing.~~ Done in code 24 Dec 2026. App Store and Play still need Apple and Google accounts, then an EAS production build. Checkout promo and gift note stay web-only for now.
+13. ~~Scan-to-receive on POs; stock movement history.~~ Done in code 24 Dec 2026. Scan a SKU on Receive, or type the quantity. Staff can receive after inbound tracking. Stocktake stays later.
 
 ### Later — growth and AI
 
@@ -303,4 +301,6 @@ Do these in order. Tick them in this file when done.
 | 24 Dec 2026 | Till sales, refunds, and returns use `dublin_shop` stock. Public catalog still sums every location. |
 | 24 Dec 2026 | Staff returns desk: ticket lookup, mark till collection collected, walk-in return, restock, and refund. Exchange is a return plus a new sale. Cash-up parked as later while the shop opens occasionally. |
 | 24 Dec 2026 | Staff and admin camera scan no longer needs the browser BarcodeDetector. iPad, iPhone, and Windows Chrome can use the camera. HTTPS is still required. |
+| 24 Dec 2026 | Expo app: register, verify, reset, MFA, refresh, GDPR. App checkout writes `MOBILE`. Paid, shipped, and ready-to-collect orders send Expo push. Stripe returns through `/app/order` then `hijabigift://`. EAS profiles exist; store accounts are still ops. |
+| 24 Dec 2026 | Scan-to-receive on purchase orders, staff receive desk, and stock movement history. Stocktake stays later. |
 | 8 Sep 2026 | Older engineering snapshot in `enterprise-readiness.md`. Treat as historical. |

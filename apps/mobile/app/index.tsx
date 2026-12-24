@@ -53,6 +53,9 @@ export default function Home() {
         <Link href="/profile">
           <Text>Profile</Text>
         </Link>
+        <Link href="/login">
+          <Text>Sign in</Text>
+        </Link>
         <Link href="/legal">
           <Text>Legal</Text>
         </Link>

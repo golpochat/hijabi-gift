@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Linking from 'expo-linking';
 import { isValidEircode, normalizeEircode, priceTaxSuffix, BRAND, legalDisplayName } from '@hijabigift/config';
 import { api, formatEur } from '../src/api';
@@ -18,6 +19,8 @@ type Options = {
 };
 
 export default function Checkout() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{ cancelled?: string }>();
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -27,7 +30,7 @@ export default function Checkout() {
   const [city, setCity] = useState('');
   const [county, setCounty] = useState('');
   const [options, setOptions] = useState<Options | null>(null);
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState(params.cancelled ? 'Payment was cancelled. You can try again.' : '');
   const [total, setTotal] = useState('');
 
   useEffect(() => {
@@ -150,6 +153,7 @@ export default function Checkout() {
                 name,
                 phone: phone || undefined,
                 returnPolicyAck: true,
+                channel: 'MOBILE',
                 ...(fulfillment === 'DELIVERY'
                   ? {
                       county,
@@ -169,8 +173,10 @@ export default function Checkout() {
               undefined,
               { method: 'POST' },
             );
-            if (pay.url) await Linking.openURL(pay.url);
-            else setMsg('Payment link unavailable');
+            if (pay.url) {
+              await Linking.openURL(pay.url);
+              router.push(`/order/${order.id}?token=${encodeURIComponent(order.trackingToken)}`);
+            } else setMsg('Payment link unavailable');
           } catch (err) {
             setMsg(err instanceof Error ? err.message : 'Checkout failed');
           }

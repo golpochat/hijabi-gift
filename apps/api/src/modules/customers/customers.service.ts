@@ -280,6 +280,7 @@ export class CustomersService {
 
   async gdprDelete(userId: string) {
     await this.prisma.refreshToken.deleteMany({ where: { userId } });
+    await this.prisma.pushToken.deleteMany({ where: { userId } });
     await this.prisma.user.update({
       where: { id: userId },
       data: {

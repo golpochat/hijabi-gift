@@ -230,6 +230,17 @@ export class ProcurementService {
     });
   }
 
+  listInbound() {
+    return this.prisma.purchaseOrder.findMany({
+      where: {
+        status: { in: [PurchaseOrderStatus.IN_TRANSIT, PurchaseOrderStatus.PARTIALLY_RECEIVED] },
+        shipments: { some: { status: { not: InboundShipmentStatus.RECEIVED } } },
+      },
+      include: { supplier: true, lines: { include: { variant: true } }, shipments: true },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
   async exportPOsCsv() {
     const pos = await this.listPOs();
     const header = ['id', 'createdAt', 'monthBucket', 'status', 'supplier', 'country', 'sku', 'quantity', 'receivedQty', 'tracking'];

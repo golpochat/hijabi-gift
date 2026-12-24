@@ -13,12 +13,12 @@ Machine-readable spec: `GET /api/v1/openapi.json` (OpenAPI 3.1). Source: `apps/a
 | GET | `/catalog/collections` | |
 | GET | `/catalog/products` | Query: category, collection, q, occasion, audience, sort, size, colour, inStock, forSale, sku, cursor, limit. `forSale=1` reports `dublin_shop` availability for the till |
 | GET | `/catalog/products/:slug` | |
-| GET | `/cart` | Query cartId / sessionKey |
-| POST | `/cart` | Create |
+| GET | `/cart` | Query cartId / sessionKey / channel. Expo sends `channel=MOBILE` |
+| POST | `/cart` | Create. Expo sends `channel=MOBILE` |
 | POST | `/cart/:id/items` | Reserve stock |
 | GET | `/checkout/options` | Fulfilment, public payments, county rates |
 | POST | `/checkout/quote` | Shipping, promo, totals |
-| POST | `/checkout/session` | Create order (guest allowed) |
+| POST | `/checkout/session` | Create order (guest allowed). Expo sends `channel: MOBILE` |
 | POST | `/checkout/:orderId/pay` | Stripe session or mock; public web is card-only |
 | GET | `/orders/:id/track` | Tokenised |
 | POST | `/webhooks/stripe` | Raw body |
@@ -41,7 +41,9 @@ Access JWTs last 15 minutes. Refresh tokens are hashed at rest, rotated on use, 
 
 ## Account (JWT)
 
-`GET /account/me` `/account/orders` `/account/wishlist` `/account/addresses` `/account/gdpr-export` `POST /account/gdpr-delete`
+`GET /account/me` `/account/orders` `/account/wishlist` `/account/addresses` `/account/gdpr-export` `POST /account/gdpr-delete` `POST /account/push-tokens`
+
+Paid, shipped, and ready-to-collect orders send Expo push to stored tokens. `EXPO_ACCESS_TOKEN` is optional.
 
 Addresses: `POST /account/addresses` `PATCH /account/addresses/:id` `POST /account/addresses/:id/default` `DELETE /account/addresses/:id`
 
@@ -68,7 +70,9 @@ Products, inventory, orders, customers, locations, promo codes, analytics, procu
 
 ## Stock
 
-`POST /stock/adjust` `POST /stock/transfer` `GET /stock/suggestions`
+`POST /stock/adjust` `POST /stock/transfer` `GET /stock/suggestions` `GET /stock/movements`
+
+Staff goods-in: `GET /staff/procurement/inbound` `POST /staff/procurement/shipments/:id/receive` (`inventory.adjust`). Admin receive uses the same stock path after tracking is added.
 
 Reservations use a single `UPDATE ... WHERE ("onHand" - reserved) >= qty` so two checkouts cannot take the last unit.
 

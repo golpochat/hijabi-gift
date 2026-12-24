@@ -13,6 +13,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { StockService } from '../inventory/stock.service';
 import { PreorderService } from '../inventory/preorder.service';
 import { MailService } from '../../common/mail.service';
+import { PushService } from '../../common/push.service';
 import { splitVatInclusive } from '@hijabigift/utils';
 import type { CheckoutInput } from '@hijabigift/validation';
 import { configuredStripeSecret, isProduction, mockPaymentsAllowed } from '../../common/security-config';
@@ -47,6 +48,7 @@ export class OrdersService {
     @Inject(StockService) private readonly stock: StockService,
     @Inject(PreorderService) private readonly preorder: PreorderService,
     @Inject(MailService) private readonly mail: MailService,
+    @Inject(PushService) private readonly push: PushService,
     @Inject(CommerceService) private readonly commerce: CommerceService,
   ) {}
 
@@ -74,17 +76,19 @@ export class OrdersService {
       throw new BadRequestException('A coming-soon piece in your cart is not open for pre-order.');
     }
     const isPreorder = preorderItems.length > 0;
-    if (channel === SalesChannel.WEB) {
+    const orderChannel =
+      channel === SalesChannel.MOBILE || cart.channel === SalesChannel.MOBILE ? SalesChannel.MOBILE : channel;
+    if (orderChannel === SalesChannel.WEB || orderChannel === SalesChannel.MOBILE) {
       const ownerOk = Boolean(userId && cart.userId === userId);
       const sessionOk = Boolean(input.sessionKey && cart.sessionKey && input.sessionKey === cart.sessionKey);
       if (!ownerOk && !sessionOk) throw new ForbiddenException('Cart does not belong to this session');
     }
-    if (channel === SalesChannel.WEB && input.returnPolicyAck !== true) {
+    if ((orderChannel === SalesChannel.WEB || orderChannel === SalesChannel.MOBILE) && input.returnPolicyAck !== true) {
       throw new BadRequestException('Please confirm the returns policy before paying');
     }
 
-    await this.commerce.assertFulfilment(input.fulfillment, channel);
-    const paymentMethod = await this.commerce.assertPublicPayment(input.paymentMethod, channel);
+    await this.commerce.assertFulfilment(input.fulfillment, orderChannel);
+    const paymentMethod = await this.commerce.assertPublicPayment(input.paymentMethod, orderChannel);
 
     let addressId: string | undefined;
     let county: string | undefined;
@@ -112,7 +116,7 @@ export class OrdersService {
         email: input.email,
         name: input.name,
         phone: input.phone,
-        channel,
+        channel: orderChannel,
         fulfillment: input.fulfillment as FulfillmentMethod,
         addressId,
         giftNote: input.giftNote,
@@ -264,6 +268,15 @@ export class OrdersService {
           await this.mail.sendOrderPaid(paid);
         } catch (err) {
           this.log.error(`Order confirmation email failed for ${paid.id}: ${err instanceof Error ? err.message : err}`);
+        }
+        try {
+          await this.push.notifyUser(paid.userId, {
+            title: 'Order confirmed',
+            body: 'Your Hijabi Gift order is confirmed.',
+            data: { orderId: paid.id, token: paid.trackingToken },
+          });
+        } catch (err) {
+          this.log.error(`Order confirmation push failed for ${paid.id}: ${err instanceof Error ? err.message : err}`);
         }
       }
       return paid;
@@ -532,6 +545,16 @@ export class OrdersService {
         await this.mail.sendOrderStatus(order);
       } catch (err) {
         this.log.error(`Status email failed for ${order.id}: ${err instanceof Error ? err.message : err}`);
+      }
+      try {
+        const ready = status === OrderStatus.READY_FOR_COLLECTION;
+        await this.push.notifyUser(order.userId, {
+          title: ready ? 'Ready to collect' : 'On its way',
+          body: ready ? 'Your Hijabi Gift order is ready to collect in Dublin.' : 'Your Hijabi Gift order has been dispatched.',
+          data: { orderId: order.id, token: order.trackingToken },
+        });
+      } catch (err) {
+        this.log.error(`Status push failed for ${order.id}: ${err instanceof Error ? err.message : err}`);
       }
     }
     return order;

@@ -1,0 +1,30 @@
+{
+  "cli": {
+    "appVersionSource": "local"
+  },
+  "build": {
+    "development": {
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "http://localhost:4000/api/v1",
+        "EXPO_PUBLIC_SITE_URL": "http://localhost:3000"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://hijabigift.com/api/v1",
+        "EXPO_PUBLIC_SITE_URL": "https://hijabigift.com"
+      }
+    },
+    "production": {
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://hijabigift.com/api/v1",
+        "EXPO_PUBLIC_SITE_URL": "https://hijabigift.com"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

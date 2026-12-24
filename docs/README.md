@@ -11,6 +11,6 @@
 | Irish compliance | [compliance/ireland.md](compliance/ireland.md) |
 | Procurement calendar | [business/procurement-calendar.md](business/procurement-calendar.md) |
 | Financial assumptions | [business/financial-assumptions.md](business/financial-assumptions.md) |
-| Runbooks | [runbooks/](runbooks/) (orders, Stripe, WhatsApp, Square, PO receive, deploy, [VPS](runbooks/vps.md), [SEO](runbooks/seo.md)) |
+| Runbooks | [runbooks/](runbooks/) (orders, Stripe, WhatsApp, Square, PO receive, deploy, [VPS](runbooks/vps.md), [SEO](runbooks/seo.md), [app](runbooks/app.md)) |
 
 This repo is a **single-merchant D2C** brand, not a marketplace.

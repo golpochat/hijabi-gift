@@ -35,7 +35,8 @@ export class OrdersController {
   @UseGuards(OptionalJwtGuard, ShopperGuard)
   checkout(@Body() body: unknown, @CurrentUser() user?: { sub: string }) {
     const dto = checkoutSchema.parse(body);
-    return this.orders.checkout(dto, user?.sub, SalesChannel.WEB);
+    const channel = dto.channel === 'MOBILE' ? SalesChannel.MOBILE : SalesChannel.WEB;
+    return this.orders.checkout(dto, user?.sub, channel);
   }
 
   @Get('orders/:id/track')

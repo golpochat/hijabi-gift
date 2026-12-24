@@ -110,6 +110,7 @@ export const checkoutSchema = z.object({
   paymentMethod: z.enum(['CARD', 'CASH']).optional(),
   returnPolicyAck: z.boolean().optional(),
   sessionKey: z.string().min(8).max(80).optional(),
+  channel: z.enum(['WEB', 'MOBILE']).optional(),
 });
 
 export const checkoutQuoteSchema = z.object({
@@ -322,6 +323,17 @@ export const reviewModerateSchema = z.object({
 export const pushTokenSchema = z.object({
   token: z.string().trim().min(8).max(400),
   platform: z.enum(['ios', 'android', 'web']).default('ios'),
+});
+
+export const stockMovementQuerySchema = z.object({
+  sku: z.string().trim().max(80).optional(),
+  type: z
+    .enum(['SALE', 'RETURN', 'RECEIVE', 'ADJUST', 'TRANSFER_OUT', 'TRANSFER_IN', 'RESERVE', 'RELEASE', 'COMMIT'])
+    .optional(),
+  locationId: z.string().uuid().optional(),
+  cursor: z.string().uuid().optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+  changes: z.enum(['1', 'true']).optional(),
 });
 
 export const cookieConsentSchema = z.object({
@@ -718,3 +730,4 @@ export type AddressCreateInput = z.infer<typeof addressCreateSchema>;
 export type AddressPatchInput = z.infer<typeof addressPatchSchema>;
 export type AccountPatchInput = z.infer<typeof accountPatchSchema>;
 export type OrderLookupInput = z.infer<typeof orderLookupSchema>;
+export type StockMovementQueryInput = z.infer<typeof stockMovementQuerySchema>;

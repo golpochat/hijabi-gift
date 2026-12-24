@@ -59,8 +59,15 @@ export class PaymentsService {
     const success =
       order.channel === 'POS'
         ? `${origin}/staff/pos?paid=${order.id}`
-        : `${origin}/order/${order.id}?token=${order.trackingToken}`;
-    const cancel = order.channel === 'POS' ? `${origin}/staff/pos` : `${origin}/checkout?cancelled=1`;
+        : order.channel === 'MOBILE'
+          ? `${origin}/app/order/${order.id}?token=${order.trackingToken}`
+          : `${origin}/order/${order.id}?token=${order.trackingToken}`;
+    const cancel =
+      order.channel === 'POS'
+        ? `${origin}/staff/pos`
+        : order.channel === 'MOBILE'
+          ? `${origin}/app/checkout?cancelled=1`
+          : `${origin}/checkout?cancelled=1`;
 
     if (!this.stripe) {
       if (!mockPaymentsAllowed()) {

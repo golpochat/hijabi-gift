@@ -55,6 +55,7 @@ export const openapiSpec = {
           sessionKey: { type: 'string' },
           giftNote: { type: 'string' },
           address: { type: 'object', additionalProperties: true },
+          channel: { type: 'string', enum: ['WEB', 'MOBILE'] },
         },
       },
     },
@@ -156,10 +157,19 @@ export const openapiSpec = {
         parameters: [
           { name: 'cartId', in: 'query', schema: { type: 'string', format: 'uuid' } },
           { name: 'sessionKey', in: 'query', schema: { type: 'string' } },
+          { name: 'channel', in: 'query', schema: { type: 'string', enum: ['WEB', 'MOBILE'] }, description: 'Expo app sends MOBILE. Website carts stay WEB.' },
         ],
         responses: { '200': { description: 'OK' } },
       },
-      post: { tags: ['Cart'], summary: 'Create cart', responses: { '201': { description: 'Created' }, '200': { description: 'OK' } } },
+      post: {
+        tags: ['Cart'],
+        summary: 'Create cart. Query channel=MOBILE for the Expo app.',
+        parameters: [
+          { name: 'sessionKey', in: 'query', schema: { type: 'string' } },
+          { name: 'channel', in: 'query', schema: { type: 'string', enum: ['WEB', 'MOBILE'] } },
+        ],
+        responses: { '201': { description: 'Created' }, '200': { description: 'OK' } },
+      },
     },
     '/cart/{id}/items': {
       post: {
@@ -207,7 +217,7 @@ export const openapiSpec = {
     '/checkout/session': {
       post: {
         tags: ['Checkout'],
-        summary: 'Create order from cart',
+        summary: 'Create order from cart. Send channel MOBILE from the Expo app; website checkout stays WEB',
         requestBody: { content: { 'application/json': { schema: { $ref: '#/components/schemas/CheckoutSession' } } } },
         responses: { '200': { description: 'OK' } },
       },
@@ -393,7 +403,7 @@ export const openapiSpec = {
       post: {
         tags: ['Account'],
         security: [{ bearer: [] }, { cookieAuth: [] }],
-        summary: 'Register an Expo push token',
+        summary: 'Register an Expo push token. Paid, shipped, and ready-to-collect orders send to stored tokens',
         responses: { '200': { description: 'OK' } },
       },
     },
@@ -472,6 +482,31 @@ export const openapiSpec = {
     '/stock/adjust': { post: { tags: ['Stock'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'Adjust on-hand', responses: { '200': { description: 'OK' } } } },
     '/stock/transfer': { post: { tags: ['Stock'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'Transfer between locations', responses: { '200': { description: 'OK' } } } },
     '/stock/bin': { post: { tags: ['Stock'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'Set warehouse bin code on an inventory level', responses: { '200': { description: 'OK' } } } },
+    '/stock/movements': {
+      get: {
+        tags: ['Stock'],
+        security: [{ bearer: [] }, { cookieAuth: [] }],
+        summary: 'Stock movement history. Query sku, type, locationId, cursor, limit, changes=1',
+        responses: { '200': { description: 'OK' } },
+      },
+    },
+    '/staff/procurement/inbound': {
+      get: {
+        tags: ['Stock'],
+        security: [{ bearer: [] }, { cookieAuth: [] }],
+        summary: 'Inbound purchase orders waiting to be received. Requires inventory.adjust',
+        responses: { '200': { description: 'OK' } },
+      },
+    },
+    '/staff/procurement/shipments/{id}/receive': {
+      post: {
+        tags: ['Stock'],
+        security: [{ bearer: [] }, { cookieAuth: [] }],
+        summary: 'Scan or type receive against an inbound shipment. Requires inventory.adjust',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        responses: { '200': { description: 'OK' } },
+      },
+    },
     '/admin/procurement/suppliers': {
       get: {
         tags: ['Admin'],
@@ -573,6 +608,32 @@ export const openapiSpec = {
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
         summary: 'Cancel a draft purchase order',
         responses: { '200': { description: 'OK' }, '400': { description: 'Not a draft' } },
+      },
+    },
+    '/admin/procurement/purchase-orders/{id}/order': {
+      post: {
+        tags: ['Admin'],
+        security: [{ bearer: [] }, { cookieAuth: [] }],
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        summary: 'Mark a draft purchase order ordered',
+        responses: { '200': { description: 'OK' } },
+      },
+    },
+    '/admin/procurement/shipments': {
+      post: {
+        tags: ['Admin'],
+        security: [{ bearer: [] }, { cookieAuth: [] }],
+        summary: 'Create an inbound shipment with tracking',
+        responses: { '201': { description: 'Created' } },
+      },
+    },
+    '/admin/procurement/shipments/{id}/receive': {
+      post: {
+        tags: ['Admin'],
+        security: [{ bearer: [] }, { cookieAuth: [] }],
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        summary: 'Receive remaining or partial lines onto the warehouse',
+        responses: { '200': { description: 'OK' } },
       },
     },
     '/admin/procurement/suggestions': {

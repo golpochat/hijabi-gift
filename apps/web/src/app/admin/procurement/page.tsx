@@ -12,7 +12,6 @@ import {
   IconButton,
   JobCard,
   Modal,
-  PrimaryButton,
   RowActions,
   SecondaryButton,
   Td,
@@ -20,6 +19,7 @@ import {
 } from '@/components/dashboard-ui';
 import { formatUnits } from '@/lib/supply';
 import { supplierCountryLabel } from '@hijabigift/config';
+import { PoReceiveForm } from '@/components/po-receive';
 
 type Shipment = { id: string; status: string; tracking: string | null };
 type PO = {
@@ -28,7 +28,7 @@ type PO = {
   status: string;
   notes: string | null;
   supplier: { id: string; country: string; name: string; email: string | null };
-  lines: { id: string; quantity: number; receivedQty: number; variant: { sku: string } }[];
+  lines: { id: string; quantity: number; receivedQty: number; variant: { sku: string; barcode?: string | null } }[];
   shipments: Shipment[];
 };
 type Suggestion = {
@@ -71,7 +71,6 @@ export default function AdminProcurement() {
   const [tab, setTab] = useState('ALL');
   const [query, setQuery] = useState('');
   const [receiving, setReceiving] = useState<PO | null>(null);
-  const [recvQty, setRecvQty] = useState<Record<string, string>>({});
   const pos = data ?? [];
   const months = useMemo(() => {
     const map = new Map<string, number>();
@@ -139,23 +138,13 @@ export default function AdminProcurement() {
   }
 
   function openReceive(po: PO) {
-    const qty: Record<string, string> = {};
-    for (const line of po.lines) qty[line.id] = String(Math.max(0, line.quantity - line.receivedQty));
-    setRecvQty(qty);
     setReceiving(po);
   }
 
-  async function submitReceive() {
+  async function submitReceive(lines: { lineId: string; quantity: number }[]) {
     if (!receiving) return;
     const inbound = inboundOf(receiving);
     if (!inbound) return;
-    const lines = receiving.lines
-      .map((line) => ({ lineId: line.id, quantity: Math.floor(Number(recvQty[line.id] || 0)) }))
-      .filter((row) => row.quantity > 0);
-    if (!lines.length) {
-      setActionError('Enter at least one unit to receive.');
-      return;
-    }
     const ok = await post(`/admin/procurement/shipments/${inbound.id}/receive`, { lines }, inbound.id);
     if (ok) setReceiving(null);
   }
@@ -363,32 +352,12 @@ export default function AdminProcurement() {
       </ConsoleSection>
       {receiving ? (
         <Modal title="Receive stock" onClose={() => setReceiving(null)}>
-          <p className="mb-3 text-sm text-ink/70">
-            Enter units that arrived. Leave a line at 0 to keep it open. Remaining lines stay on this inbound.
-          </p>
-          <div className="space-y-3">
-            {receiving.lines.map((line) => {
-              const open = Math.max(0, line.quantity - line.receivedQty);
-              return (
-                <Field key={line.id} label={`${line.variant.sku} · open ${open}`}>
-                  <input
-                    className={fieldClass}
-                    inputMode="numeric"
-                    value={recvQty[line.id] ?? '0'}
-                    onChange={(e) => setRecvQty((prev) => ({ ...prev, [line.id]: e.target.value }))}
-                  />
-                </Field>
-              );
-            })}
-          </div>
-          <div className="mt-4 flex gap-2">
-            <PrimaryButton type="button" disabled={busyId === inboundOf(receiving)?.id} onClick={() => void submitReceive()}>
-              Receive
-            </PrimaryButton>
-            <SecondaryButton type="button" onClick={() => setReceiving(null)}>
-              Cancel
-            </SecondaryButton>
-          </div>
+          <PoReceiveForm
+            lines={receiving.lines}
+            busy={busyId === inboundOf(receiving)?.id}
+            onSubmit={(lines) => void submitReceive(lines)}
+            onCancel={() => setReceiving(null)}
+          />
         </Modal>
       ) : null}
     </div>

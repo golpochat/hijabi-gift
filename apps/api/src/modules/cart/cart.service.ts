@@ -45,7 +45,7 @@ export class CartService {
         await this.assertAccess(existing, { ...opts, internal: opts.internal || opts.channel === SalesChannel.WHATSAPP });
         const attached = await this.attachOwner(existing, opts.userId);
         const recovered = await this.recoverOwnedCart(attached, opts);
-        return await this.toDto(recovered);
+        return await this.toDto(await this.stampShopperChannel(recovered, opts.channel));
       }
     }
     if (opts.sessionKey) {
@@ -57,7 +57,7 @@ export class CartService {
       if (bySession) {
         const attached = await this.attachOwner(bySession, opts.userId);
         const recovered = await this.recoverOwnedCart(attached, opts);
-        return await this.toDto(recovered);
+        return await this.toDto(await this.stampShopperChannel(recovered, opts.channel));
       }
     }
     if (opts.userId) {
@@ -94,6 +94,7 @@ export class CartService {
     const cart = await this.prisma.cart.findUnique({ where: { id: cartId } });
     if (!cart) throw new NotFoundException('Cart not found');
     this.assertAccess(cart, { ...access, channel });
+    await this.stampShopperChannel(cart, channel);
     const sellable = await this.assertSellable(variantId);
     await this.assertCartMix(cartId, sellable.preorder);
     const existing = await this.prisma.cartItem.findFirst({ where: { cartId, variantId } });
@@ -200,6 +201,17 @@ export class CartService {
       }
     }
     return { released: stale.length };
+  }
+
+  private async stampShopperChannel<T extends { id: string; channel: SalesChannel }>(cart: T, channel?: SalesChannel) {
+    if (channel !== SalesChannel.MOBILE) return cart;
+    if (cart.channel !== SalesChannel.WEB) return cart;
+    const updated = await this.prisma.cart.update({
+      where: { id: cart.id },
+      data: { channel: SalesChannel.MOBILE },
+      include: CART_INCLUDE,
+    });
+    return { ...cart, ...updated, channel: SalesChannel.MOBILE };
   }
 
   private async attachOwner<T extends { id: string; userId: string | null }>(cart: T, userId?: string) {

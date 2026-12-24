@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 
 const ACCESS_KEY = 'mf_access';
+const REFRESH_KEY = 'mf_refresh';
 const CART_KEY = 'mf_cart';
 const SESSION_KEY = 'mf_session';
 
@@ -25,6 +26,7 @@ function newSessionKey() {
 }
 
 let accessToken: string | undefined;
+let refreshToken: string | undefined;
 let cartId: string | undefined;
 let sessionKey: string | undefined;
 let hydrated = false;
@@ -58,6 +60,7 @@ async function write(key: string, value: string | undefined) {
 export async function hydrateSession() {
   if (hydrated) return;
   accessToken = await read(ACCESS_KEY);
+  refreshToken = await read(REFRESH_KEY);
   cartId = await read(CART_KEY);
   sessionKey = await read(SESSION_KEY);
   hydrated = true;
@@ -67,9 +70,24 @@ export function getAccessToken() {
   return accessToken;
 }
 
+export function getRefreshToken() {
+  return refreshToken;
+}
+
 export function setAccessToken(token: string | undefined) {
   accessToken = token;
   void write(ACCESS_KEY, token);
+}
+
+export function setSession(next?: { accessToken?: string; refreshToken?: string }) {
+  accessToken = next?.accessToken;
+  refreshToken = next?.refreshToken;
+  void write(ACCESS_KEY, accessToken);
+  void write(REFRESH_KEY, refreshToken);
+}
+
+export function clearSession() {
+  setSession(undefined);
 }
 
 export function getCartId() {
