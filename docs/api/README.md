@@ -70,7 +70,9 @@ Products, inventory, orders, customers, locations, promo codes, analytics, procu
 
 ## Stock
 
-`POST /stock/adjust` `POST /stock/transfer` `GET /stock/suggestions` `GET /stock/movements`
+`POST /stock/adjust` `POST /stock/transfer` `POST /stock/stocktake` `GET /stock/suggestions` `GET /stock/movements`
+
+Stocktake posts counted quantities for one location. Uncounted SKUs stay untouched. A count cannot go below reserved stock.
 
 Staff goods-in: `GET /staff/procurement/inbound` `POST /staff/procurement/shipments/:id/receive` (`inventory.adjust`). Admin receive uses the same stock path after tracking is added.
 

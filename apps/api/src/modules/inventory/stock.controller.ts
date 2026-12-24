@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Inject, Post, Query, UseGuards } from '@nestjs/common';
 import { CurrentUser, JwtAuthGuard, PermissionsGuard, RequirePermissions } from '../../common/auth';
 import { StockService } from './stock.service';
-import { inventoryAdjustSchema, inventoryBinSchema, stockMovementQuerySchema, stockTransferSchema } from '@hijabigift/validation';
+import { inventoryAdjustSchema, inventoryBinSchema, stockMovementQuerySchema, stockTransferSchema, stocktakeSchema } from '@hijabigift/validation';
 import { StockMovementType } from '../../../generated/prisma';
 
 @Controller('stock')
@@ -48,5 +48,12 @@ export class StockController {
   setBin(@Body() body: unknown, @CurrentUser() user: { sub: string }) {
     const dto = inventoryBinSchema.parse(body);
     return this.stock.setBin({ ...dto, actorId: user.sub });
+  }
+
+  @Post('stocktake')
+  @RequirePermissions('inventory.adjust')
+  stocktake(@Body() body: unknown, @CurrentUser() user: { sub: string }) {
+    const dto = stocktakeSchema.parse(body);
+    return this.stock.stocktake({ ...dto, actorId: user.sub });
   }
 }

@@ -183,6 +183,19 @@ export const stockTransferSchema = z.object({
   quantity: z.number().int().min(1),
 });
 
+export const stocktakeSchema = z.object({
+  locationId: z.string().uuid(),
+  lines: z
+    .array(
+      z.object({
+        variantId: z.string().uuid(),
+        counted: z.number().int().min(0).max(100000),
+      }),
+    )
+    .min(1)
+    .max(500),
+});
+
 export const variantCreateSchema = z.object({
   sku: z.string().min(2).max(40),
   barcode: z.string().min(2).max(64).optional(),
@@ -731,3 +744,4 @@ export type AddressPatchInput = z.infer<typeof addressPatchSchema>;
 export type AccountPatchInput = z.infer<typeof accountPatchSchema>;
 export type OrderLookupInput = z.infer<typeof orderLookupSchema>;
 export type StockMovementQueryInput = z.infer<typeof stockMovementQuerySchema>;
+export type StocktakeInput = z.infer<typeof stocktakeSchema>;

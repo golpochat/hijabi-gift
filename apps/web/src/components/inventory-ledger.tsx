@@ -95,9 +95,11 @@ function BinField({
 export function InventoryLedger({
   description = 'Scan a barcode or SKU. Set a bin when the room needs software locations.',
   movementsHref = '/admin/movements',
+  stocktakeHref = '/admin/stocktake',
 }: {
   description?: string;
   movementsHref?: string;
+  stocktakeHref?: string;
 }) {
   const { me } = useSession();
   const canAdjust = hasPerm(me, 'inventory.adjust');
@@ -285,6 +287,14 @@ export function InventoryLedger({
             >
               Movements
             </Link>
+            {canAdjust ? (
+              <Link
+                href={stocktakeHref}
+                className="min-h-11 rounded-lg border border-ink/15 px-4 py-2.5 text-sm no-underline hover:border-ink/40"
+              >
+                Stocktake
+              </Link>
+            ) : null}
             {canAdjust ? (
               <>
                 <SecondaryButton type="button" onClick={() => openAdjust()}>

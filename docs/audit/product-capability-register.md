@@ -14,7 +14,7 @@ The **buy path works**: catalogue, PDP, reserved bag, Ireland checkout, Stripe, 
 
 The **shop is not yet a finished Irish modest-wear brand site**. Live `/shop` currently shows “Nothing in this edit yet”, so published in-stock pieces are the first production job.
 
-POS multi-location, CRM, gifting, fit help, search-console ops, and any in-product AI are still behind the commerce core. Local indexing, the customer/till PWA split, Expo auth plus `MOBILE` tagging, scan-to-receive, and stock movement history landed on 24 Dec 2026; production still needs a deploy. App Store and Play listing still need Apple and Google accounts.
+POS multi-location, CRM, gifting, fit help, search-console ops, and any in-product AI are still behind the commerce core. Local indexing, the customer/till PWA split, Expo auth plus `MOBILE` tagging, scan-to-receive, stock movement history, and stocktake landed on 24 Dec 2026; production still needs a deploy. Scan screens use the phone or tablet camera as well as a USB scanner. App Store and Play listing still need Apple and Google accounts.
 
 | Status | Meaning |
 | --- | --- |
@@ -119,8 +119,9 @@ Until products are published with stock, design and merchandising work will not 
 ### Exists
 
 - Merchandising: products, **categories**, collections, size charts, photos/video, labels
-- Inventory adjust/transfer/bins, camera or wedge scan. Camera scan works on staff and admin till, inventory, pack, and receive, including iPad Safari and Windows Chrome
+- Inventory adjust/transfer/bins, camera or wedge scan. Camera scan works on staff and admin till, inventory, pack, receive, movements, and stocktake, including iPad Safari and Windows Chrome
 - Stock movement history on `/admin/movements` and `/staff/movements`
+- Stocktake on `/admin/stocktake` and `/staff/stocktake`: one location, scan or type counts, blank SKUs stay untouched, post writes `ADJUST`. Count cannot go below reserved stock
 - Orders, pack station, An Post-style ship fields
 - Returns queue, refunds list, review moderation, coupons
 - Staff returns desk: ticket lookup, mark till collection collected, walk-in return, restock, refund. Till returns go back to `dublin_shop`; web, WhatsApp, and app returns go to warehouse
@@ -148,7 +149,6 @@ Until products are published with stock, design and merchandising work will not 
 
 - Cash-up, float, Z-report, till close, cash-drawer kick (later / optional while the shop opens occasionally)
 - Hold/park sale, split tender
-- Stocktake / cycle count
 - Inventory CSV
 - Staff roster / clock-in
 - Supplier portal
@@ -272,7 +272,8 @@ Do these in order. Tick them in this file when done.
 10. ~~Till sells from the shop location after transfer.~~ Done in code 24 Dec 2026. Seed stock stays on the warehouse until staff transfer it. One Dublin till location for now.
 11. ~~Staff returns desk and exchange policy that matches legal copy.~~ Done in code 24 Dec 2026. An exchange is a staff return plus a new till sale. Cash-up stays later while the shop opens occasionally.
 12. ~~Expo auth parity, `MOBILE` tagging, push send, store listing.~~ Done in code 24 Dec 2026. App Store and Play still need Apple and Google accounts, then an EAS production build. Checkout promo and gift note stay web-only for now.
-13. ~~Scan-to-receive on POs; stock movement history.~~ Done in code 24 Dec 2026. Scan a SKU on Receive, or type the quantity. Staff can receive after inbound tracking. Stocktake stays later.
+13. ~~Scan-to-receive on POs; stock movement history.~~ Done in code 24 Dec 2026. Scan a SKU on Receive, or type the quantity. Staff can receive after inbound tracking.
+13a. ~~Stocktake / cycle count.~~ Done in code 24 Dec 2026. Count one location, scan with phone, tablet, or scanner, leave uncounted SKUs blank, then post. Cash-up stays later while the shop opens occasionally. Scan screens follow the phone and tablet camera rule.
 
 ### Later — growth and AI
 
@@ -303,4 +304,5 @@ Do these in order. Tick them in this file when done.
 | 24 Dec 2026 | Staff and admin camera scan no longer needs the browser BarcodeDetector. iPad, iPhone, and Windows Chrome can use the camera. HTTPS is still required. |
 | 24 Dec 2026 | Expo app: register, verify, reset, MFA, refresh, GDPR. App checkout writes `MOBILE`. Paid, shipped, and ready-to-collect orders send Expo push. Stripe returns through `/app/order` then `hijabigift://`. EAS profiles exist; store accounts are still ops. |
 | 24 Dec 2026 | Scan-to-receive on purchase orders, staff receive desk, and stock movement history. Stocktake stays later. |
+| 24 Dec 2026 | Stocktake / cycle count on staff and admin. Scan uses the phone or tablet camera as well as a USB scanner. Cash-up stays later. |
 | 8 Sep 2026 | Older engineering snapshot in `enterprise-readiness.md`. Treat as historical. |

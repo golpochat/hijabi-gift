@@ -391,6 +391,67 @@ export class StockService {
     return { items, nextCursor: next?.id ?? null };
   }
 
+  async stocktake(params: {
+    locationId: string;
+    lines: { variantId: string; counted: number }[];
+    actorId?: string;
+  }) {
+    const seen = new Set<string>();
+    for (const line of params.lines) {
+      if (seen.has(line.variantId)) throw new BadRequestException('Each SKU can be counted once.');
+      seen.add(line.variantId);
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const location = await this.resolveLocation(params.locationId, tx);
+      const applied: { variantId: string; sku: string; counted: number; previous: number; delta: number }[] = [];
+      for (const line of params.lines) {
+        const variant = await tx.productVariant.findUnique({
+          where: { id: line.variantId },
+          select: { sku: true },
+        });
+        if (!variant) throw new BadRequestException('SKU not found');
+        const level = await this.lockLevel(tx, line.variantId, location.id);
+        if (line.counted < level.reserved) {
+          throw new BadRequestException(
+            `${variant.sku} has ${level.reserved} reserved. Count cannot go below reserved stock.`,
+          );
+        }
+        if (line.counted === level.onHand) continue;
+        const delta = line.counted - level.onHand;
+        const updated = await tx.inventoryLevel.update({
+          where: { id: level.id },
+          data: { onHand: line.counted },
+        });
+        await tx.stockMovement.create({
+          data: {
+            variantId: line.variantId,
+            locationId: location.id,
+            type: StockMovementType.ADJUST,
+            quantity: delta,
+            note: `Stocktake ${location.code}: counted ${line.counted}, was ${level.onHand}`,
+          },
+        });
+        await tx.auditLog.create({
+          data: {
+            actorId: params.actorId,
+            action: 'inventory.stocktake',
+            entity: 'InventoryLevel',
+            entityId: updated.id,
+            meta: { counted: line.counted, previous: level.onHand, delta, location: location.code },
+          },
+        });
+        applied.push({
+          variantId: line.variantId,
+          sku: variant.sku,
+          counted: line.counted,
+          previous: level.onHand,
+          delta,
+        });
+      }
+      return { ok: true as const, adjusted: applied.length, unchanged: params.lines.length - applied.length, lines: applied };
+    });
+  }
+
   private async lockLevel(tx: Prisma.TransactionClient, variantId: string, locationId: string) {
     const rows = await tx.$queryRaw<Array<{ id: string; onHand: number; reserved: number }>>`
       SELECT id, "onHand", reserved

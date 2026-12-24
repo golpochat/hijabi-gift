@@ -7,6 +7,7 @@ export default function StaffInventory() {
     <InventoryLedger
       description="Scan a barcode or SKU to look up a row. Adjust and transfer stay on their own tabs."
       movementsHref="/staff/movements"
+      stocktakeHref="/staff/stocktake"
     />
   );
 }

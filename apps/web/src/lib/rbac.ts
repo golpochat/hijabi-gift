@@ -52,6 +52,7 @@ export function adminPathForStaffRoute(pathname: string) {
   if (pathname.startsWith('/staff/inventory')) return '/admin/inventory';
   if (pathname.startsWith('/staff/receive')) return '/admin/receive';
   if (pathname.startsWith('/staff/movements')) return '/admin/movements';
+  if (pathname.startsWith('/staff/stocktake')) return '/admin/stocktake';
   if (pathname.startsWith('/staff/labels')) return '/admin/labels';
   if (pathname.startsWith('/staff/locations')) return '/admin/locations';
   if (pathname.startsWith('/staff/orders')) return '/admin/orders';

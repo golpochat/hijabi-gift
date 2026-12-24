@@ -1,0 +1,16 @@
+---
+description: Staff and admin scan surfaces must work with a phone or tablet camera, not only a USB scanner.
+alwaysApply: true
+---
+
+# Scan on phone and tablet
+
+Wherever the product scans a SKU, barcode, or hang tag, the same screen must work on a phone and a tablet camera when that device is used on the shop floor.
+
+- Reuse `ScanField` from `@/components/scan-field`. Do not add a second scanner widget.
+- Keep the USB or Bluetooth wedge path: the scanner still types into the same box.
+- Camera decode must not depend on native `BarcodeDetector`. Use the shared ponyfill in `@/lib/barcode-scan`.
+- Staff and admin routes must keep `Permissions-Policy: camera=(self)`. Storefront pages stay `camera=()`.
+- Camera scan needs HTTPS, or localhost in development.
+- Current scan surfaces: till, inventory, pack, receive, movements, and stocktake. A new scan screen follows the same rule.
+- A ticket lookup that only types an order reference is not a garment scan. If that screen later scans the piece, it uses `ScanField` too.

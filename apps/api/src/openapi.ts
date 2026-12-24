@@ -482,6 +482,14 @@ export const openapiSpec = {
     '/stock/adjust': { post: { tags: ['Stock'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'Adjust on-hand', responses: { '200': { description: 'OK' } } } },
     '/stock/transfer': { post: { tags: ['Stock'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'Transfer between locations', responses: { '200': { description: 'OK' } } } },
     '/stock/bin': { post: { tags: ['Stock'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'Set warehouse bin code on an inventory level', responses: { '200': { description: 'OK' } } } },
+    '/stock/stocktake': {
+      post: {
+        tags: ['Stock'],
+        security: [{ bearer: [] }, { cookieAuth: [] }],
+        summary: 'Post a cycle count for one location. Uncounted SKUs stay untouched. Requires inventory.adjust',
+        responses: { '200': { description: 'OK' }, '400': { description: 'Count below reserved stock or SKU missing' } },
+      },
+    },
     '/stock/movements': {
       get: {
         tags: ['Stock'],
