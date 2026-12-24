@@ -1,5 +1,5 @@
-import { LoadingState } from '@/components/page-header';
+import { StorefrontLoading } from '@/components/catalog-state';
 
 export default function Loading() {
-  return <LoadingState />;
+  return <StorefrontLoading title="Account" />;
 }

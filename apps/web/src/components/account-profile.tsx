@@ -119,16 +119,30 @@ export function AccountProfile({ audience }: { audience: 'customer' | 'console' 
         title="Profile"
         description="Name, phone, email, and password for this account."
         actions={
-          <PrimaryButton
-            type="button"
-            onClick={() => {
-              setError('');
-              setNotice('');
-              setEditing(true);
-            }}
-          >
-            Edit profile
-          </PrimaryButton>
+          audience === 'customer' ? (
+            <button
+              type="button"
+              className="min-h-11 rounded-full bg-primary px-5 py-2.5 text-sm text-cream"
+              onClick={() => {
+                setError('');
+                setNotice('');
+                setEditing(true);
+              }}
+            >
+              Edit profile
+            </button>
+          ) : (
+            <PrimaryButton
+              type="button"
+              onClick={() => {
+                setError('');
+                setNotice('');
+                setEditing(true);
+              }}
+            >
+              Edit profile
+            </PrimaryButton>
+          )
         }
       />
       {notice ? (
@@ -136,73 +150,112 @@ export function AccountProfile({ audience }: { audience: 'customer' | 'console' 
           {notice}
         </p>
       ) : null}
-      <DataTable
-        headers={['Field', 'Value']}
-        cards={
-          <>
-            <JobCard title="Name" meta={me.name} />
-            <JobCard title="Email" meta={me.email}>
-              {pendingEmail ? <p className="mt-2 text-xs text-ink/45">Waiting to confirm {pendingEmail}.</p> : null}
-            </JobCard>
-            <JobCard title="Phone" meta={me.phone?.trim() ? me.phone : '—'} />
-            {audience === 'customer' ? (
-              <>
-                <JobCard title="Email updates" meta={me.marketingOptIn ? 'On' : 'Off'} />
-                <JobCard title="WhatsApp" meta={me.whatsappOptIn ? 'On' : 'Off'} />
-              </>
-            ) : null}
-          </>
-        }
-      >
-        <tr className="hover:bg-ink/5">
-          <Td muted>Name</Td>
-          <Td>{me.name}</Td>
-        </tr>
-        <tr className="hover:bg-ink/5">
-          <Td muted>Email</Td>
-          <Td>
-            {me.email}
-            {pendingEmail ? <span className="mt-1 block text-xs text-ink/45">Waiting to confirm {pendingEmail}.</span> : null}
-          </Td>
-        </tr>
-        <tr className="hover:bg-ink/5">
-          <Td muted>Phone</Td>
-          <Td>{me.phone?.trim() ? me.phone : '—'}</Td>
-        </tr>
+      {audience === 'customer' ? (
+        <dl className="grid gap-4 md:grid-cols-2">
+          <div className="rounded-2xl border border-ink/10 bg-white p-5">
+            <dt className="text-xs uppercase tracking-wider text-ink/70">Name</dt>
+            <dd className="mt-2">{me.name}</dd>
+          </div>
+          <div className="rounded-2xl border border-ink/10 bg-white p-5">
+            <dt className="text-xs uppercase tracking-wider text-ink/70">Email</dt>
+            <dd className="mt-2">
+              {me.email}
+              {pendingEmail ? <span className="mt-1 block text-xs text-ink/70">Waiting to confirm {pendingEmail}.</span> : null}
+            </dd>
+          </div>
+          <div className="rounded-2xl border border-ink/10 bg-white p-5">
+            <dt className="text-xs uppercase tracking-wider text-ink/70">Phone</dt>
+            <dd className="mt-2">{me.phone?.trim() ? me.phone : '—'}</dd>
+          </div>
+          <div className="rounded-2xl border border-ink/10 bg-white p-5">
+            <dt className="text-xs uppercase tracking-wider text-ink/70">Email updates</dt>
+            <dd className="mt-2">{me.marketingOptIn ? 'On' : 'Off'}</dd>
+          </div>
+          <div className="rounded-2xl border border-ink/10 bg-white p-5">
+            <dt className="text-xs uppercase tracking-wider text-ink/70">WhatsApp</dt>
+            <dd className="mt-2">{me.whatsappOptIn ? 'On' : 'Off'}</dd>
+          </div>
+        </dl>
+      ) : (
+        <DataTable
+          headers={['Field', 'Value']}
+          cards={
+            <>
+              <JobCard title="Name" meta={me.name} />
+              <JobCard title="Email" meta={me.email}>
+                {pendingEmail ? <p className="mt-2 text-xs text-ink/45">Waiting to confirm {pendingEmail}.</p> : null}
+              </JobCard>
+              <JobCard title="Phone" meta={me.phone?.trim() ? me.phone : '—'} />
+            </>
+          }
+        >
+          <tr className="hover:bg-ink/5">
+            <Td muted>Name</Td>
+            <Td>{me.name}</Td>
+          </tr>
+          <tr className="hover:bg-ink/5">
+            <Td muted>Email</Td>
+            <Td>
+              {me.email}
+              {pendingEmail ? <span className="mt-1 block text-xs text-ink/45">Waiting to confirm {pendingEmail}.</span> : null}
+            </Td>
+          </tr>
+          <tr className="hover:bg-ink/5">
+            <Td muted>Phone</Td>
+            <Td>{me.phone?.trim() ? me.phone : '—'}</Td>
+          </tr>
+        </DataTable>
+      )}
+      <div className="mt-4 flex flex-wrap gap-2">
         {audience === 'customer' ? (
           <>
-            <tr className="hover:bg-ink/5">
-              <Td muted>Email updates</Td>
-              <Td>{me.marketingOptIn ? 'On' : 'Off'}</Td>
-            </tr>
-            <tr className="hover:bg-ink/5">
-              <Td muted>WhatsApp</Td>
-              <Td>{me.whatsappOptIn ? 'On' : 'Off'}</Td>
-            </tr>
+            <button
+              type="button"
+              className="min-h-11 rounded-full border border-ink/15 px-5 py-2.5 text-sm"
+              onClick={() => {
+                setError('');
+                setNotice('');
+                setEmailOpen(true);
+              }}
+            >
+              Change email
+            </button>
+            <button
+              type="button"
+              className="min-h-11 rounded-full border border-ink/15 px-5 py-2.5 text-sm"
+              onClick={() => {
+                setError('');
+                setNotice('');
+                setPasswordOpen(true);
+              }}
+            >
+              Change password
+            </button>
           </>
-        ) : null}
-      </DataTable>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <SecondaryButton
-          type="button"
-          onClick={() => {
-            setError('');
-            setNotice('');
-            setEmailOpen(true);
-          }}
-        >
-          Change email
-        </SecondaryButton>
-        <SecondaryButton
-          type="button"
-          onClick={() => {
-            setError('');
-            setNotice('');
-            setPasswordOpen(true);
-          }}
-        >
-          Change password
-        </SecondaryButton>
+        ) : (
+          <>
+            <SecondaryButton
+              type="button"
+              onClick={() => {
+                setError('');
+                setNotice('');
+                setEmailOpen(true);
+              }}
+            >
+              Change email
+            </SecondaryButton>
+            <SecondaryButton
+              type="button"
+              onClick={() => {
+                setError('');
+                setNotice('');
+                setPasswordOpen(true);
+              }}
+            >
+              Change password
+            </SecondaryButton>
+          </>
+        )}
       </div>
       {editing ? (
         <Modal title="Edit profile" onClose={() => setEditing(false)}>

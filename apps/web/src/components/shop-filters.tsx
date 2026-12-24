@@ -20,7 +20,7 @@ function chipClass(active: boolean) {
 }
 
 const selectClass =
-  'min-h-11 min-w-[9.5rem] rounded-full border border-ink/15 bg-white px-4 py-2.5 text-sm outline-none focus:border-accent';
+  'min-h-11 min-w-[9.5rem] rounded-full border border-ink/15 bg-white px-4 py-2.5 text-sm focus:border-accent';
 
 export function ShopFiltersBar({
   filters,

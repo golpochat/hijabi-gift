@@ -9,6 +9,7 @@ import { CartLineRow } from '@/components/cart-line';
 import { useSession } from '@/components/session-provider';
 import { useCart, cartHoldExpired, cartNeedsRecovery } from '@/lib/cart-store';
 import { authHref, canShop, homePath } from '@/lib/rbac';
+import { Icon } from '@/components/icons';
 
 export default function CartPage() {
   const { cart, loading, setQty, removeItem, close } = useCart();
@@ -21,7 +22,7 @@ export default function CartPage() {
   if (me && !canShop(me)) {
     return (
       <div>
-        <h1 className="font-serif text-4xl">Cart</h1>
+        <h1 className="font-serif text-4xl">Bag</h1>
         <p className="mt-4 text-ink/70">Only a customer account can place a shop order. Take a sale on the till, or sign out to shop as a guest.</p>
         <Link href={homePath(me)} className="mt-6 inline-block rounded-full bg-primary px-6 py-3 text-cream no-underline">
           Open your workspace
@@ -32,20 +33,25 @@ export default function CartPage() {
 
   if (loading && !cart) {
     return (
-      <div>
-        <h1 className="font-serif text-4xl">Cart</h1>
-        <p className="mt-4 text-ink/70">Loading…</p>
+      <div aria-busy="true" aria-label="Loading bag">
+        <h1 className="font-serif text-4xl">Bag</h1>
+        <div className="mt-8 space-y-3">
+          <div className="skeleton h-24" />
+          <div className="skeleton h-24" />
+          <div className="skeleton h-24" />
+        </div>
       </div>
     );
   }
 
   if (!cart?.items.length) {
     return (
-      <div>
-        <h1 className="font-serif text-4xl">Cart</h1>
-        <p className="mt-4 text-ink/70">Your cart is empty.</p>
-        <Link href="/shop" className="mt-6 inline-block rounded-full bg-primary px-6 py-3 text-cream no-underline">
-          Continue shopping
+      <div className="rounded-2xl border border-ink/10 bg-white px-6 py-16 text-center">
+        <Icon name="cart" className="mx-auto h-10 w-10 text-ink/30" />
+        <h1 className="mt-4 font-serif text-4xl">Your bag is empty</h1>
+        <p className="mt-2 text-sm text-ink/70">Start with the shop edit.</p>
+        <Link href="/shop" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-primary px-6 py-3 text-cream no-underline">
+          Shop the edit
         </Link>
       </div>
     );
@@ -56,7 +62,7 @@ export default function CartPage() {
 
   return (
     <div>
-      <h1 className="font-serif text-4xl">Cart</h1>
+      <h1 className="font-serif text-4xl">Bag</h1>
       <p className="mt-2 text-sm text-ink/70">
         {cart.items.some((item) => item.preorder)
           ? `Pre-order hold for ${BRAND.reservationMinutes} minutes. Paid pieces are kept for the release date.`
@@ -91,9 +97,9 @@ export default function CartPage() {
             Checkout
           </Link>
           {!me ? (
-            <p className="text-center text-xs text-ink/55">
+            <p className="text-center text-xs text-ink/70">
               Pay as a guest, or{' '}
-              <Link href={authHref('/auth/login', '/checkout')} className="text-ink/70 hover:text-accent">
+              <Link href={authHref('/auth/login', '/checkout')} className="text-ink hover:text-accent">
                 sign in
               </Link>
               .

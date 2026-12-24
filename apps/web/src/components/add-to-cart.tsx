@@ -93,7 +93,7 @@ export function AddToCart({
     setMsg('');
     try {
       await addCartItem(selected.id, 1);
-      setMsg(`Reserved in your cart for ${BRAND.reservationMinutes} minutes.`);
+      setMsg(`Reserved in your bag for ${BRAND.reservationMinutes} minutes.`);
     } catch (err) {
       setMsg(err instanceof Error ? err.message : 'Could not add that piece. Try another size or colour.');
     } finally {
@@ -114,7 +114,7 @@ export function AddToCart({
         )}
         {priceTaxSuffix()}
       </p>
-      {range.mixed ? <p className="mt-1 text-sm text-ink/55">Price depends on size.</p> : null}
+      {range.mixed ? <p className="mt-1 text-sm text-ink/70">Price depends on size.</p> : null}
       {children}
       <div className="mt-6 space-y-4">
         {sizeOptions.length > 1 ? (
@@ -157,7 +157,7 @@ export function AddToCart({
             </div>
           </fieldset>
         ) : null}
-        <p className="text-sm text-ink/55">
+        <p className="text-sm text-ink/70">
           {soldOut
             ? 'This combination is sold out.'
             : `${selected?.available ?? 0} in Dublin`}

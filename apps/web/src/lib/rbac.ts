@@ -130,7 +130,7 @@ export function loginContext(next: string | null) {
   if (path === '/checkout' || path === '/cart') {
     return {
       title: 'Sign in',
-      copy: 'Sign in to use a saved address at checkout. You can still pay as a guest from the cart.',
+      copy: 'Sign in to use a saved address at checkout. You can still pay as a guest from the bag.',
       allowRegister: true,
     };
   }
@@ -142,12 +142,7 @@ export function loginContext(next: string | null) {
 }
 
 export function isWorkspacePath(pathname: string) {
-  return (
-    pathname.startsWith('/super-admin') ||
-    pathname.startsWith('/admin') ||
-    pathname.startsWith('/staff') ||
-    pathname.startsWith('/user')
-  );
+  return pathname.startsWith('/super-admin') || pathname.startsWith('/admin') || pathname.startsWith('/staff');
 }
 
 export function isAuthPath(pathname: string) {

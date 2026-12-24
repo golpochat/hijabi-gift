@@ -65,7 +65,7 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('cancelled')) {
-      setError(`Payment was cancelled. Your cart is still reserved for ${BRAND.reservationMinutes} minutes.`);
+      setError(`Payment was cancelled. Your bag is still reserved for ${BRAND.reservationMinutes} minutes.`);
     }
   }, []);
 
@@ -145,7 +145,7 @@ export default function CheckoutPage() {
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!cart?.id) {
-      setError('Cart is empty');
+      setError('Your bag is empty');
       return;
     }
     if (!ack) {
@@ -248,7 +248,7 @@ export default function CheckoutPage() {
     return (
       <div>
         <h1 className="font-serif text-4xl">Checkout</h1>
-        <p className="mt-4 text-ink/70">Your cart is empty.</p>
+        <p className="mt-4 text-ink/70">Your bag is empty.</p>
         <Link href="/shop" className="mt-6 inline-block rounded-full bg-primary px-6 py-3 text-cream no-underline">
           Continue shopping
         </Link>
@@ -327,12 +327,12 @@ export default function CheckoutPage() {
             <>
               <p className="text-sm">
                 Checking out as <span className="text-ink">{me.name}</span>
-                <span className="text-ink/55"> · {me.email}</span>
+                <span className="text-ink/70"> · {me.email}</span>
               </p>
               <label className="block">
-                <span className="mb-1.5 block text-xs uppercase tracking-wider text-ink/55">Phone</span>
+                <span className="mb-1.5 block text-xs uppercase tracking-wider text-ink/70">Phone</span>
                 <input name="phone" defaultValue={me.phone ?? ''} autoComplete="tel" className={fieldClass} />
-                <span className="mt-1.5 block text-xs text-ink/55">Optional. Used if we need to reach you about this order.</span>
+                <span className="mt-1.5 block text-xs text-ink/70">Optional. Used if we need to reach you about this order.</span>
               </label>
             </>
           ) : (
@@ -345,7 +345,7 @@ export default function CheckoutPage() {
               </Field>
               <Field label="Phone">
                 <input name="phone" autoComplete="tel" className={fieldClass} />
-                <span className="mt-1.5 block text-xs text-ink/55">Optional. Used if we need to reach you about this order.</span>
+                <span className="mt-1.5 block text-xs text-ink/70">Optional. Used if we need to reach you about this order.</span>
               </Field>
             </>
           )}
@@ -407,7 +407,7 @@ export default function CheckoutPage() {
         <section className="space-y-3">
           <h2 className="font-serif text-2xl">Promo</h2>
           <div>
-            <span className="mb-1.5 block text-xs uppercase tracking-wider text-ink/55">Promo code</span>
+            <span className="mb-1.5 block text-xs uppercase tracking-wider text-ink/70">Promo code</span>
             <div className="flex gap-2">
               <input
                 value={promoInput}
@@ -430,7 +430,7 @@ export default function CheckoutPage() {
         <section className="space-y-3">
           <h2 className="font-serif text-2xl">Gift note</h2>
           <textarea name="giftNote" rows={3} aria-label="Gift note" className={fieldClass} />
-          <p className="text-xs text-ink/55">Optional. Printed with the order.</p>
+          <p className="text-xs text-ink/70">Optional. Printed with the order.</p>
         </section>
 
         {options?.returnNotice ? (
@@ -481,8 +481,8 @@ export default function CheckoutPage() {
               {paying ? 'Starting payment…' : 'Pay with card'}
             </button>
           </div>
-          <p className="text-xs text-ink/55">
-            Card payment is processed by Stripe. We never store full card numbers. Your cart is reserved for{' '}
+          <p className="text-xs text-ink/70">
+            Card payment is processed by Stripe. We never store full card numbers. Your bag is reserved for{' '}
             {BRAND.reservationMinutes} minutes.
           </p>
         </div>
@@ -495,9 +495,9 @@ export default function CheckoutPage() {
             <li key={item.id} className="flex justify-between gap-3 py-2">
               <span>
                 {item.title} × {item.quantity}
-                <span className="block text-ink/55">
+                <span className="block text-ink/70">
                   {item.size} / {item.color}
-                  <span className="text-ink/55"> · {formatEur(item.unitPriceCents)} each</span>
+                  <span className="text-ink/70"> · {formatEur(item.unitPriceCents)} each</span>
                 </span>
               </span>
               <span className="shrink-0 tabular-nums">{formatEur(item.unitPriceCents * item.quantity)}</span>
@@ -537,7 +537,7 @@ export default function CheckoutPage() {
           <p className="text-sm text-ink/70">Subtotal {formatEur(cart.subtotalCents)}</p>
         )}
         {fulfillment === 'DELIVERY' && deliveryMethod?.freeOverCents && quote?.countyRateCents != null ? (
-          <p className="text-xs text-ink/55">
+          <p className="text-xs text-ink/70">
             {countyLabel} rate {formatEur(quote.countyRateCents)}. Free over {formatEur(deliveryMethod.freeOverCents)}.
           </p>
         ) : null}

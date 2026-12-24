@@ -6,8 +6,8 @@ import { availableStock, catalogSizeLabel, uniqueColors, uniqueSizes } from '@hi
 import { API, apiErrorMessage } from '@/lib/api';
 import { addCartItem } from '@/lib/cart-store';
 import { useConsoleQuery } from '@/lib/console-query';
-import { ConsoleSection, PageHeader } from '@/components/page-header';
-import { ChoiceChip, DataTable, IconButton, JobCard, PrimaryButton, RowActions, Td } from '@/components/dashboard-ui';
+import { PageHeader } from '@/components/page-header';
+import { ChoiceChip } from '@/components/dashboard-ui';
 import { StorefrontImage } from '@/components/storefront-image';
 
 type WishVariant = {
@@ -134,9 +134,14 @@ export default function UserWishlist() {
             </fieldset>
           ) : null}
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <PrimaryButton type="button" disabled={busy || !selected} onClick={() => void confirmAdd()}>
+            <button
+              type="button"
+              disabled={busy || !selected}
+              onClick={() => void confirmAdd()}
+              className="min-h-11 rounded-full bg-primary px-5 py-2.5 text-sm text-cream disabled:opacity-50"
+            >
               {busy ? 'Adding…' : 'Add to bag'}
-            </PrimaryButton>
+            </button>
             <button type="button" className="min-h-11 text-sm text-ink/70" onClick={() => setPicking(null)}>
               Cancel
             </button>
@@ -147,95 +152,70 @@ export default function UserWishlist() {
           {pickError ? <p className="mt-3 text-sm text-ink/70">{pickError}</p> : null}
         </div>
       ) : null}
-      <ConsoleSection
-        loading={loading}
-        error={error}
-        onRetry={reload}
-        empty={items.length === 0}
-        emptyTitle="Nothing saved"
-        emptyBody="Tap the heart on a product to keep it here."
-      >
-        <DataTable
-          headers={['Piece', 'Stock', 'Action']}
-          cards={items.map((item) => {
-            const image = item.product.images[0];
-            const comingSoon = Boolean(item.product.comingSoon);
-            const inStock = !comingSoon && inStockVariants(item).length > 0;
-            const stockLabel = comingSoon ? 'Coming soon' : inStock ? 'In Dublin' : 'Sold out';
-            return (
-              <JobCard
-                key={item.productId}
-                href={`/product/${item.product.slug}`}
-                title={item.product.title}
-                meta={stockLabel}
-                actions={<WishActions item={item} inStock={inStock} comingSoon={comingSoon} onAdd={startAdd} onRemove={remove} onFail={reload} />}
-              >
-                {image ? (
-                  <div className="relative mt-3 h-24 w-20 overflow-hidden rounded-lg bg-ink/5">
-                    <StorefrontImage src={image.url} alt={image.alt || item.product.title} sizes="80px" />
-                  </div>
-                ) : null}
-              </JobCard>
-            );
-          })}
-        >
+      {loading ? (
+        <div aria-busy="true" aria-label="Loading wishlist" className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 3 }, (_, index) => (
+            <div key={index}>
+              <div className="skeleton aspect-[3/4]" />
+              <div className="skeleton mt-3 h-4 w-3/4" />
+            </div>
+          ))}
+        </div>
+      ) : error ? (
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-5 py-4">
+          <p className="text-sm text-red-800" role="alert">
+            {error}
+          </p>
+          <button type="button" className="mt-3 min-h-11 rounded-full bg-primary px-5 py-2.5 text-sm text-cream" onClick={() => void reload()}>
+            Retry
+          </button>
+        </div>
+      ) : items.length === 0 ? (
+        <div className="rounded-2xl border border-ink/10 bg-white px-6 py-16 text-center">
+          <p className="font-serif text-2xl">Nothing saved</p>
+          <p className="mt-2 text-sm text-ink/70">Tap the heart on a product to keep it here.</p>
+          <Link href="/shop" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-primary px-6 py-3 text-cream no-underline">
+            Shop the edit
+          </Link>
+        </div>
+      ) : (
+        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => {
             const image = item.product.images[0];
             const comingSoon = Boolean(item.product.comingSoon);
             const inStock = !comingSoon && inStockVariants(item).length > 0;
             const stockLabel = comingSoon ? 'Coming soon' : inStock ? 'In Dublin' : 'Sold out';
             return (
-              <tr key={item.productId} className="hover:bg-ink/5">
-                <Td>
-                  <Link href={`/product/${item.product.slug}`} className="flex items-center gap-3 no-underline">
-                    <span className="relative h-14 w-11 shrink-0 overflow-hidden rounded-lg bg-ink/5">
-                      {image ? <StorefrontImage src={image.url} alt={image.alt || item.product.title} sizes="44px" /> : null}
-                    </span>
-                    <span className="font-medium">{item.product.title}</span>
-                  </Link>
-                </Td>
-                <Td muted>{stockLabel}</Td>
-                <Td nowrap>
-                  <WishActions item={item} inStock={inStock} comingSoon={comingSoon} onAdd={startAdd} onRemove={remove} onFail={reload} />
-                </Td>
-              </tr>
+              <li key={item.productId} className="rounded-2xl border border-ink/10 bg-white p-4">
+                <Link href={`/product/${item.product.slug}`} className="block no-underline">
+                  <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-ink/5">
+                    {image ? <StorefrontImage src={image.url} alt={image.alt || item.product.title} sizes="(min-width: 1024px) 30vw, 50vw" /> : null}
+                  </div>
+                  <p className="mt-3 font-medium">{item.product.title}</p>
+                  <p className="mt-1 text-sm text-ink/70">{stockLabel}</p>
+                </Link>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={!inStock}
+                    onClick={() => startAdd(item)}
+                    className="min-h-11 rounded-full bg-primary px-4 py-2.5 text-sm text-cream disabled:opacity-50"
+                  >
+                    {comingSoon ? 'Coming soon' : inStock ? 'Add to bag' : 'Sold out'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void remove(item.productId).catch(() => void reload())}
+                    className="min-h-11 rounded-full border border-ink/15 px-4 py-2.5 text-sm"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </li>
             );
           })}
-        </DataTable>
-      </ConsoleSection>
+        </ul>
+      )}
     </div>
-  );
-}
-
-function WishActions({
-  item,
-  inStock,
-  comingSoon,
-  onAdd,
-  onRemove,
-  onFail,
-}: {
-  item: Wish;
-  inStock: boolean;
-  comingSoon: boolean;
-  onAdd: (item: Wish) => void;
-  onRemove: (productId: string) => Promise<void>;
-  onFail: () => void;
-}) {
-  return (
-    <RowActions>
-      <IconButton
-        label={comingSoon ? 'Coming soon' : inStock ? 'Choose size and colour' : 'Sold out'}
-        icon="cart"
-        disabled={!inStock}
-        onClick={() => onAdd(item)}
-      />
-      <IconButton
-        label="Remove from wishlist"
-        icon="trash"
-        tone="danger"
-        onClick={() => void onRemove(item.productId).catch(onFail)}
-      />
-    </RowActions>
   );
 }

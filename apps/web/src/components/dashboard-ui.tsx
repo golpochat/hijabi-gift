@@ -8,7 +8,7 @@ import { Icon, type IconName } from '@/components/icons';
 export { Select, type SelectOption } from '@/components/select';
 
 export const fieldClass =
-  'w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm outline-none focus:border-accent';
+  'w-full rounded-xl border border-ink/15 bg-white px-3 py-2 text-sm focus:border-accent';
 
 export function Panel({
   title,

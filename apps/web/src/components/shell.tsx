@@ -9,6 +9,8 @@ import { Icon } from '@/components/icons';
 import { BRAND, whatsappChatUrl, whatsappDisplay } from '@hijabigift/config';
 import { HeaderCartButton } from '@/components/mini-cart';
 import { ShopSearch } from '@/components/shop-search';
+import { canShop } from '@/lib/rbac';
+import { useSession } from '@/components/session-provider';
 
 const coreNav = [
   { href: '/shop', label: 'Shop' },
@@ -50,9 +52,11 @@ function pathActive(pathname: string, href: string) {
 
 export function Header() {
   const pathname = usePathname();
+  const { me } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
   const nav = coreNav;
   const searchAction = pathname === '/shop' || pathname.startsWith('/shop/') ? pathname : '/shop';
+  const showWishlist = canShop(me);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -90,9 +94,19 @@ export function Header() {
           ))}
         </nav>
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <div className="hidden lg:block">
+          <div className="hidden md:block">
             <ShopSearch compact id="header-q" action={searchAction} />
           </div>
+          {showWishlist ? (
+            <Link
+              href="/user/wishlist"
+              aria-label="Wishlist"
+              aria-current={pathname.startsWith('/user/wishlist') ? 'page' : undefined}
+              className="flex h-11 w-11 items-center justify-center rounded-full text-ink no-underline hover:text-accent"
+            >
+              <Icon name="wishlist" className="h-5 w-5" />
+            </Link>
+          ) : null}
           <ProfileMenu variant="storefront" />
           <HeaderCartButton />
           <button
@@ -108,7 +122,9 @@ export function Header() {
       </div>
       {menuOpen ? (
         <div className="border-t border-ink/10 bg-surface px-4 py-4 lg:hidden">
-          <ShopSearch compact id="menu-q" action={searchAction} />
+          <div className="md:hidden">
+            <ShopSearch compact id="menu-q" action={searchAction} />
+          </div>
           <nav className="mt-3 flex flex-col">
             {nav.map((item) => (
               <Link
@@ -120,6 +136,15 @@ export function Header() {
                 {item.label}
               </Link>
             ))}
+            {showWishlist ? (
+              <Link
+                href="/user/wishlist"
+                aria-current={pathname.startsWith('/user/wishlist') ? 'page' : undefined}
+                className={chromeLink(pathname.startsWith('/user/wishlist'))}
+              >
+                Wishlist
+              </Link>
+            ) : null}
           </nav>
         </div>
       ) : null}
@@ -128,7 +153,7 @@ export function Header() {
 }
 
 function footerLinkClass() {
-  return 'block min-h-9 py-1.5 text-sm text-cream/70 no-underline transition-colors hover:text-cream';
+  return 'block min-h-9 py-1.5 text-sm text-cream/85 no-underline transition-colors hover:text-cream';
 }
 
 export function Footer() {
@@ -141,7 +166,7 @@ export function Footer() {
           <Link href="/" className="inline-flex text-cream no-underline">
             <BrandLockup tone="light" />
           </Link>
-          <p className="mt-4 max-w-xs text-sm leading-relaxed text-cream/70">
+          <p className="mt-4 max-w-xs text-sm leading-relaxed text-cream/85">
             Premium modest wear from {BRAND.city}. Hijabs, abayas, jilbabs, and prayer sets — collection and Ireland
             delivery.
           </p>
@@ -190,7 +215,7 @@ export function Footer() {
           </ul>
         </div>
       </div>
-      <p className="border-t border-cream/15 px-4 py-4 text-center text-xs text-cream/55">
+      <p className="border-t border-cream/15 px-4 py-4 text-center text-xs text-cream/80">
         © {new Date().getFullYear()} {BRAND.legalName} · {BRAND.country}. All rights reserved.
       </p>
     </footer>

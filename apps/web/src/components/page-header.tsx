@@ -42,11 +42,13 @@ export function EmptyState({ title, body }: { title: string; body: string }) {
   );
 }
 
-export function LoadingState({ label = 'Loading…' }: { label?: string }) {
+export function LoadingState({ label = 'Loading' }: { label?: string }) {
   return (
-    <p className="text-sm text-ink/70" aria-busy="true">
-      {label}
-    </p>
+    <div aria-busy="true" aria-label={label}>
+      <div className="skeleton h-4 w-32" />
+      <div className="skeleton mt-3 h-24" />
+      <div className="skeleton mt-3 h-24" />
+    </div>
   );
 }
 

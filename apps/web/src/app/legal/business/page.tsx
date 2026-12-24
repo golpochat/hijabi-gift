@@ -26,25 +26,25 @@ export default function BusinessPage() {
       </p>
       <dl className="space-y-3 text-sm">
         <div>
-          <dt className="text-xs uppercase tracking-wider text-ink/55">Trading name</dt>
+          <dt className="text-xs uppercase tracking-wider text-ink/70">Trading name</dt>
           <dd className="mt-1">{BRAND.name}</dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wider text-ink/55">Legal name</dt>
+          <dt className="text-xs uppercase tracking-wider text-ink/70">Legal name</dt>
           <dd className="mt-1">{legalDisplayName()}, sole trader</dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wider text-ink/55">Address</dt>
+          <dt className="text-xs uppercase tracking-wider text-ink/70">Address</dt>
           <dd className="mt-1">{address || `${BRAND.city}, ${BRAND.country}`}</dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wider text-ink/55">Email</dt>
+          <dt className="text-xs uppercase tracking-wider text-ink/70">Email</dt>
           <dd className="mt-1">
             <a href={`mailto:${BRAND.supportEmail}`}>{BRAND.supportEmail}</a>
           </dd>
         </div>
         <div>
-          <dt className="text-xs uppercase tracking-wider text-ink/55">VAT</dt>
+          <dt className="text-xs uppercase tracking-wider text-ink/70">VAT</dt>
           <dd className="mt-1">
             {isVatRegistered() && vat ? vat : 'Not VAT-registered. Prices are in euro, not advertised as VAT-inclusive.'}
           </dd>

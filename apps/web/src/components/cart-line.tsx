@@ -58,7 +58,7 @@ export function CartLineRow({
               )}
               <p className={`mt-1 ${compact ? 'text-xs' : 'text-sm'} text-ink/70`}>
                 {item.size} / {item.color}
-                <span className="text-ink/55"> · {formatEur(item.unitPriceCents)} each</span>
+                <span className="text-ink/70"> · {formatEur(item.unitPriceCents)} each</span>
               </p>
             </div>
             <p className={`shrink-0 tabular-nums ${compact ? 'text-sm' : ''}`}>

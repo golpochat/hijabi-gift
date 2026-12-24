@@ -199,35 +199,35 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <>
             <dl className="mt-8 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
               <div>
-                <dt className="text-xs uppercase tracking-wider text-ink/55">Coverage</dt>
+                <dt className="text-xs uppercase tracking-wider text-ink/70">Coverage</dt>
                 <dd className="mt-1">{product.coverage ?? '—'}</dd>
               </div>
               <div>
-                <dt className="text-xs uppercase tracking-wider text-ink/55">Occasion</dt>
+                <dt className="text-xs uppercase tracking-wider text-ink/70">Occasion</dt>
                 <dd className="mt-1">{product.occasion ? (OCCASION_LABEL[product.occasion] ?? product.occasion) : '—'}</dd>
               </div>
               <div>
-                <dt className="text-xs uppercase tracking-wider text-ink/55">Opacity</dt>
+                <dt className="text-xs uppercase tracking-wider text-ink/70">Opacity</dt>
                 <dd className="mt-1">{product.opacity ?? '—'}</dd>
               </div>
               <div>
-                <dt className="text-xs uppercase tracking-wider text-ink/55">Hijab style</dt>
+                <dt className="text-xs uppercase tracking-wider text-ink/70">Hijab style</dt>
                 <dd className="mt-1">{product.hijabStyle ?? '—'}</dd>
               </div>
               <div>
-                <dt className="text-xs uppercase tracking-wider text-ink/55">Prayer-ready</dt>
+                <dt className="text-xs uppercase tracking-wider text-ink/70">Prayer-ready</dt>
                 <dd className="mt-1">{product.prayerReady ? 'Yes' : 'No'}</dd>
               </div>
               <div>
-                <dt className="text-xs uppercase tracking-wider text-ink/55">Origin</dt>
+                <dt className="text-xs uppercase tracking-wider text-ink/70">Origin</dt>
                 <dd className="mt-1">{product.originCountry ?? '—'}</dd>
               </div>
               <div>
-                <dt className="text-xs uppercase tracking-wider text-ink/55">Fabric</dt>
+                <dt className="text-xs uppercase tracking-wider text-ink/70">Fabric</dt>
                 <dd className="mt-1">{product.variants[0]?.fabric ?? '—'}</dd>
               </div>
               <div className="sm:col-span-2">
-                <dt className="text-xs uppercase tracking-wider text-ink/55">Care</dt>
+                <dt className="text-xs uppercase tracking-wider text-ink/70">Care</dt>
                 <dd className="mt-1">{product.care ?? '—'}</dd>
               </div>
             </dl>

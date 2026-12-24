@@ -43,9 +43,9 @@ export function CookieBanner() {
   return (
     <div className="fixed bottom-4 left-4 right-4 z-40 mx-auto max-w-xl rounded-2xl border border-ink/10 bg-surface p-4">
       <p className="text-sm text-ink/70">
-        Essential cookies keep your cart and login working. Optional cookies (analytics) stay off until you accept them.{' '}
+        Essential cookies keep your bag and login working. Optional cookies (analytics) stay off until you accept them.{' '}
         <Link href="/legal/cookies">Cookie details</Link>
-        <span className="mt-1 block text-xs text-ink/45">Policy {COOKIE_POLICY_VERSION}</span>
+        <span className="mt-1 block text-xs text-ink/70">Policy {COOKIE_POLICY_VERSION}</span>
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" className="min-h-11 rounded-full bg-primary px-4 py-2.5 text-sm text-cream" onClick={() => choose('all')}>

@@ -54,7 +54,7 @@ export function BagDeliveryNote({
           <span className="font-medium tabular-nums">{feeLabel}</span>
         </div>
       ) : null}
-      <div className="space-y-1 text-xs leading-relaxed text-ink/55">
+      <div className="space-y-1 text-xs leading-relaxed text-ink/70">
         {headline ? <p>{headline}</p> : null}
         {detail ? <p>{detail}</p> : null}
       </div>

@@ -48,23 +48,18 @@ Until products are published with stock, design and merchandising work will not 
 ### Exists
 
 - Brand: Hijabi Gift, purple/lilac palette, Cormorant Garamond + Source Sans 3.
-- Storefront chrome: sticky header, skip link, footer, cookie banner, mini-cart dock, mobile menu.
-- Pages: home, shop, category shop, PDP, collections, cart, checkout, order tracker, about, contact, size guide, legal set, auth, `/user` account.
+- Storefront chrome: sticky header, skip link, footer, cookie banner, mini-cart dock, mobile menu. Header has search from tablet width, a wishlist link, account, and Contact.
+- Home uses `/brand/hero-home.jpg` as a campaign hero.
+- Pages: home, shop, category shop, PDP, collections, bag, checkout, order tracker, about, contact, size guide, legal set, auth, `/user` account.
+- Customer `/user` stays in shop chrome, with pill account nav, shop-style cards, and the bag dock. Mini-cart is a dialog. Shopper copy says bag. Empty bag matches the mini-bag. Loading uses skeletons. Focus rings and muted lilac contrast were raised.
 - PDP: gallery, zoom, swipe, colour images, optional video, size chart copy, wishlist, share, reviews. Sale price when `compareAt` is higher than the price. Stock copy is “in Dublin”; SKU stays on the till and admin.
 - Cart lines link to the PDP. Wishlist add-to-bag asks size and colour when more than one variant is in stock.
 - Shop “More pieces” appends the next page. Collection pages use the same filters and pagination as shop.
-- Consoles: Super admin, Admin, Staff, Customer. Shared dashboard shell, tables with mobile cards.
+- Consoles: Super admin, Admin, Staff. Shared dashboard shell, tables with mobile cards. Ops buttons stay `rounded-lg`.
 
 ### Partial
 
-- Home is a short banner, not a campaign hero. `/brand/hero-home.jpg` is unused.
-- Desktop header has search, account, cart, and Contact. There is no wishlist link in the header. Search hides below `lg`.
-- `/user` drops shop chrome, so the bag is harder to reach from account.
-- Two visual systems: storefront pills vs console `rounded-lg` buttons.
-- Cart vs bag naming. Empty `/cart` is thinner than the mini-cart empty state.
-- Loading states are “Loading…”, not skeletons.
-- Focus rings are weak (`outline-none`). Mini-cart is not a dialog. Contrast on muted lilac copy needs a pass.
-- Account and wishlist UIs look like ops tables, not a shop.
+- Admin and staff consoles keep the ops visual system. The storefront and customer account use pills.
 
 ### Missing for this brand
 
@@ -82,6 +77,8 @@ Until products are published with stock, design and merchandising work will not 
 - Collection pages use the same filters and pagination as shop
 - Shoppers no longer see SKU on the PDP
 - Sold-out colour chips are disabled, same as sizes
+- Home campaign hero, header wishlist, tablet search, bag naming, empty bag, skeletons, focus rings, muted contrast, mini-bag dialog
+- Customer account stays in shop chrome with shop-style wishlist, orders, profile, addresses, and privacy
 
 ## 2. Storefront commerce features
 
@@ -238,7 +235,7 @@ Search engines do not share one console. Google and Bing have webmaster tools an
 | Legal pages | Exists | Solicitor review still open |
 | VAT display flag | Partial | Checkout still computes 23% split internally |
 | GDPR on web | Exists | App profile can export and delete the account |
-| Accessibility pass | Partial | Skip link done; contrast, alt, keyboard still open |
+| Accessibility pass | Partial | Skip link, focus rings, and muted contrast done. Product alt text and a full keyboard pass still open |
 | VPS / Caddy / systemd runbooks | Exists as docs | See [`../runbooks/seo.md`](../runbooks/seo.md) |
 | Caddyfile in repo | Exists | Production Caddy serves `infra/Caddyfile`. Deploy copies and reloads it |
 | Daily off-box backups | Partial | `scripts/backup-postgres.sh` dumps to `/var/backups`. A daily job and an off-box copy are still ops |
@@ -317,4 +314,5 @@ Do these in order. Tick them in this file when done.
 | 24 Dec 2026 | Deploy now copies `infra/Caddyfile` and reloads Caddy, so www can redirect after the next pull. |
 | 24 Dec 2026 | Live www now 301s to the apex host. Google Search Console verification file is live. Sitemap submit and Bing are still open. Shop stays empty while purchasing continues. |
 | 24 Dec 2026 | PDP similar items by category and audience. Recently viewed on the PDP and home, stored on this device. Complete the look stays later. |
+| 24 Dec 2026 | Storefront design pass: campaign hero, header wishlist, tablet search, shop chrome on `/user`, bag naming, empty bag, skeletons, focus rings, contrast, mini-bag dialog, shop-style account. Lookbook, kids landing, social footer, and mega-nav wait for real content. |
 | 8 Sep 2026 | Older engineering snapshot in `enterprise-readiness.md`. Treat as historical. |

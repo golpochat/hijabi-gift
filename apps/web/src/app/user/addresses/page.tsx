@@ -3,17 +3,8 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { addressLabelName, formatIrelandAddress, normalizeEircode } from '@hijabigift/config';
 import { API, apiErrorMessage } from '@/lib/api';
-import { ConsoleSection, PageHeader } from '@/components/page-header';
-import {
-  DataTable,
-  IconButton,
-  JobCard,
-  Modal,
-  PrimaryButton,
-  RowActions,
-  SecondaryButton,
-  Td,
-} from '@/components/dashboard-ui';
+import { PageHeader } from '@/components/page-header';
+import { Modal } from '@/components/dashboard-ui';
 import { useSession, refreshSession } from '@/components/session-provider';
 import {
   IrelandAddressFields,
@@ -125,8 +116,9 @@ export default function UserAddresses() {
         title="Addresses"
         description="Ireland delivery addresses on this account. Eircode is required so parcels can be routed."
         actions={
-          <PrimaryButton
+          <button
             type="button"
+            className="min-h-11 rounded-full bg-primary px-5 py-2.5 text-sm text-cream"
             onClick={() => {
               setError('');
               setFieldErrors({});
@@ -134,7 +126,7 @@ export default function UserAddresses() {
             }}
           >
             Add address
-          </PrimaryButton>
+          </button>
         }
       />
       {error && !editing ? (
@@ -142,38 +134,27 @@ export default function UserAddresses() {
           {error}
         </p>
       ) : null}
-      <ConsoleSection
-        loading={false}
-        error=""
-        empty={addresses.length === 0}
-        emptyTitle="No addresses yet"
-        emptyBody="Add an Ireland address with Eircode for faster checkout."
-      >
-        <DataTable
-          headers={['Label', 'Address', 'Default', 'Action']}
-          cards={addresses.map((address) => (
-            <JobCard
-              key={address.id}
-              title={addressLabelName(address.label) || 'Address'}
-              meta={address.isDefault ? 'Default' : undefined}
-              actions={<AddressActions address={address} onEdit={setEditing} onDefault={makeDefault} onRemove={setRemoving} />}
-            >
-              <p className="mt-2 text-sm text-ink/80">{formatIrelandAddress(address)}</p>
-            </JobCard>
-          ))}
-        >
+      {addresses.length === 0 ? (
+        <div className="rounded-2xl border border-ink/10 bg-white px-6 py-16 text-center">
+          <p className="font-serif text-2xl">No addresses yet</p>
+          <p className="mt-2 text-sm text-ink/70">Add an Ireland address with Eircode for faster checkout.</p>
+        </div>
+      ) : (
+        <ul className="grid gap-4 md:grid-cols-2">
           {addresses.map((address) => (
-            <tr key={address.id} className="hover:bg-ink/5">
-              <Td>{addressLabelName(address.label) || 'Address'}</Td>
-              <Td>{formatIrelandAddress(address)}</Td>
-              <Td muted>{address.isDefault ? 'Yes' : '—'}</Td>
-              <Td nowrap>
+            <li key={address.id} className="rounded-2xl border border-ink/10 bg-white p-5">
+              <div className="flex items-start justify-between gap-3">
+                <p className="font-medium">{addressLabelName(address.label) || 'Address'}</p>
+                {address.isDefault ? <p className="text-xs uppercase tracking-wider text-accent">Default</p> : null}
+              </div>
+              <p className="mt-2 text-sm text-ink/80">{formatIrelandAddress(address)}</p>
+              <div className="mt-4">
                 <AddressActions address={address} onEdit={setEditing} onDefault={makeDefault} onRemove={setRemoving} />
-              </Td>
-            </tr>
+              </div>
+            </li>
           ))}
-        </DataTable>
-      </ConsoleSection>
+        </ul>
+      )}
 
       {editing ? (
         <Modal title={editing === 'new' ? 'Add address' : 'Edit address'} onClose={clearEditor}>
@@ -198,12 +179,12 @@ export default function UserAddresses() {
               Default address
             </label>
             <div className="flex flex-wrap gap-2">
-              <PrimaryButton type="submit" disabled={busy}>
+              <button type="submit" disabled={busy} className="min-h-11 rounded-full bg-primary px-5 py-2.5 text-sm text-cream disabled:opacity-50">
                 {busy ? 'Saving…' : 'Save address'}
-              </PrimaryButton>
-              <SecondaryButton type="button" onClick={clearEditor}>
+              </button>
+              <button type="button" className="min-h-11 rounded-full border border-ink/15 px-5 py-2.5 text-sm" onClick={clearEditor}>
                 Cancel
-              </SecondaryButton>
+              </button>
             </div>
           </form>
         </Modal>
@@ -215,12 +196,12 @@ export default function UserAddresses() {
             {addressLabelName(removing.label) || 'This address'} will be removed from checkout.
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
-            <PrimaryButton type="button" disabled={busy} onClick={() => void remove()}>
+            <button type="button" disabled={busy} className="min-h-11 rounded-full bg-primary px-5 py-2.5 text-sm text-cream disabled:opacity-50" onClick={() => void remove()}>
               {busy ? 'Removing…' : 'Remove address'}
-            </PrimaryButton>
-            <SecondaryButton type="button" onClick={() => setRemoving(null)}>
+            </button>
+            <button type="button" className="min-h-11 rounded-full border border-ink/15 px-5 py-2.5 text-sm" onClick={() => setRemoving(null)}>
               Keep address
-            </SecondaryButton>
+            </button>
           </div>
         </Modal>
       ) : null}
@@ -240,12 +221,18 @@ function AddressActions({
   onRemove: (address: Address) => void;
 }) {
   return (
-    <RowActions>
-      <IconButton label="Edit address" icon="edit" onClick={() => onEdit(address)} />
+    <div className="flex flex-wrap gap-2">
+      <button type="button" className="min-h-11 rounded-full border border-ink/15 px-4 py-2.5 text-sm" onClick={() => onEdit(address)}>
+        Edit
+      </button>
       {address.isDefault ? null : (
-        <IconButton label="Set as default" icon="check" onClick={() => onDefault(address.id)} />
+        <button type="button" className="min-h-11 rounded-full border border-ink/15 px-4 py-2.5 text-sm" onClick={() => onDefault(address.id)}>
+          Set as default
+        </button>
       )}
-      <IconButton label="Remove address" icon="trash" tone="danger" onClick={() => onRemove(address)} />
-    </RowActions>
+      <button type="button" className="min-h-11 rounded-full border border-ink/15 px-4 py-2.5 text-sm" onClick={() => onRemove(address)}>
+        Remove
+      </button>
+    </div>
   );
 }

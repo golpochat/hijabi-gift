@@ -5,8 +5,16 @@ import type { ProductCard } from '@/lib/api';
 export function StorefrontLoading({ title }: { title?: string }) {
   return (
     <div aria-busy="true" aria-label="Loading">
-      {title ? <h1 className="font-serif text-4xl">{title}</h1> : null}
-      <p className={`${title ? 'mt-4' : ''} text-sm text-ink/70`}>Loading…</p>
+      {title ? <h1 className="font-serif text-4xl">{title}</h1> : <div className="skeleton h-10 w-48" />}
+      <div className={`${title ? 'mt-6' : 'mt-4'} grid gap-6 sm:grid-cols-2 lg:grid-cols-3`}>
+        {Array.from({ length: 6 }, (_, index) => (
+          <div key={index}>
+            <div className="skeleton aspect-[3/4]" />
+            <div className="skeleton mt-3 h-4 w-3/4" />
+            <div className="skeleton mt-2 h-4 w-1/3" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

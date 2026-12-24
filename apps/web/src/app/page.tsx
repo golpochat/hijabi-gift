@@ -65,36 +65,35 @@ export default async function HomePage() {
           },
         ]}
       />
-      <section className="overflow-hidden rounded-3xl">
+      <section className="relative overflow-hidden rounded-3xl bg-ink">
         <Image
-          src="/brand/banner.jpg"
-          alt="Hijabi Gift — modest fashion and thoughtful gifts"
-          width={1024}
-          height={250}
+          src="/brand/hero-home.jpg"
+          alt="Modest wear in a Dublin studio"
+          fill
           priority
           sizes="(min-width: 1152px) 1152px, 100vw"
-          className="h-auto w-full"
+          className="object-cover object-center"
         />
-      </section>
-      <section className="mt-8 max-w-2xl">
-        <p className="text-sm uppercase tracking-[0.2em] text-accent">Dublin · modest wear</p>
-        <h1 className="mt-3 font-serif text-4xl leading-tight md:text-5xl">Quiet luxury, made to wear.</h1>
-        <p className="mt-4 text-ink/75">
-          Hijabs, abayas, jilbabs, and prayer sets. Photographed for drape, priced in euro
-          {isVatRegistered() ? ' with VAT included' : ''}.
-        </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/shop" className="rounded-full bg-primary px-6 py-3 text-cream no-underline">
-            Shop the edit
-          </Link>
-          {seasonal ? (
-            <Link
-              href={`/collections/${seasonal.slug}`}
-              className="rounded-full border border-ink/20 px-6 py-3 no-underline"
-            >
-              {seasonal.name} collection
+        <div className="relative min-h-[22rem] bg-gradient-to-r from-ink/80 via-ink/50 to-ink/10 px-6 py-12 md:min-h-[28rem] md:px-10 md:py-16">
+          <p className="text-sm uppercase tracking-[0.2em] text-cream/90">Dublin · modest wear</p>
+          <h1 className="mt-3 max-w-xl font-serif text-4xl leading-tight text-cream md:text-5xl">Quiet luxury, made to wear.</h1>
+          <p className="mt-4 max-w-xl text-cream/90">
+            Hijabs, abayas, jilbabs, and prayer sets. Photographed for drape, priced in euro
+            {isVatRegistered() ? ' with VAT included' : ''}.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/shop" className="rounded-full bg-cream px-6 py-3 text-ink no-underline">
+              Shop the edit
             </Link>
-          ) : null}
+            {seasonal ? (
+              <Link
+                href={`/collections/${seasonal.slug}`}
+                className="rounded-full border border-cream/50 px-6 py-3 text-cream no-underline"
+              >
+                {seasonal.name} collection
+              </Link>
+            ) : null}
+          </div>
         </div>
       </section>
       {collections.length ? (

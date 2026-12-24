@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { formatEur } from '@hijabigift/utils';
@@ -52,7 +52,7 @@ export function HeaderCartButton() {
     <button
       type="button"
       className="relative flex h-11 w-11 items-center justify-center rounded-lg md:hidden"
-      aria-label={`Cart, ${itemLabel(count)}`}
+      aria-label={`Bag, ${itemLabel(count)}`}
       onClick={open}
     >
       <Icon name="cart" className="h-5 w-5" />
@@ -73,6 +73,7 @@ export function MiniCart() {
   const subtotal = cart?.subtotalCents ?? 0;
   const [mounted, setMounted] = useState(isOpen);
   const [shown, setShown] = useState(false);
+  const panelRef = useRef<HTMLElement>(null);
   const showDock = canShop(me) && !hideCartDock(pathname) && !mounted;
 
   useEffect(() => {
@@ -94,16 +95,37 @@ export function MiniCart() {
 
   useEffect(() => {
     if (!isOpen) return;
+    const panel = panelRef.current;
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusable = () =>
+      [...(panel?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])') ?? [])];
+    focusable()[0]?.focus();
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') close();
+      if (e.key === 'Escape') {
+        close();
+        return;
+      }
+      if (e.key !== 'Tab' || !panel) return;
+      const nodes = focusable();
+      if (!nodes.length) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     }
     document.body.classList.add('overflow-hidden');
     document.addEventListener('keydown', onKey);
     return () => {
       document.body.classList.remove('overflow-hidden');
       document.removeEventListener('keydown', onKey);
+      previouslyFocused?.focus();
     };
-  }, [isOpen, close]);
+  }, [isOpen, mounted, close]);
 
   return (
     <>
@@ -111,7 +133,7 @@ export function MiniCart() {
         <button
           type="button"
           className="fixed right-0 top-1/2 z-50 hidden w-12 -translate-y-1/2 flex-col overflow-hidden rounded-l-2xl bg-primary text-cream shadow-lg md:flex md:w-[5.75rem]"
-          aria-label={`Cart, ${itemLabel(count)}, ${formatEur(subtotal)}`}
+          aria-label={`Bag, ${itemLabel(count)}, ${formatEur(subtotal)}`}
           aria-haspopup="dialog"
           onClick={open}
         >
@@ -133,10 +155,14 @@ export function MiniCart() {
           <button
             type="button"
             className={`absolute inset-0 bg-ink/40 transition-opacity duration-300 ease-out motion-reduce:transition-none ${shown ? 'opacity-100' : 'opacity-0'}`}
-            aria-label="Close cart"
+            aria-label="Close bag"
             onClick={close}
           />
           <aside
+            ref={panelRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bag-title"
             className={`absolute inset-y-0 right-0 flex h-dvh w-full max-w-md flex-col bg-white shadow-xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${shown ? 'translate-x-0' : 'translate-x-full'}`}
           >
             <div className="flex items-start justify-between gap-3 border-b border-ink/10 px-5 py-4 pt-[max(1rem,env(safe-area-inset-top))]">
@@ -145,11 +171,13 @@ export function MiniCart() {
                   <Icon name="cart" className="h-5 w-5" />
                 </span>
                 <div>
-                  <p className="font-serif text-2xl">
-                    <span className="font-sans tabular-nums">{count}</span>
-                    {count === 1 ? ' item' : ' items'}
+                  <p id="bag-title" className="font-serif text-2xl">
+                    Bag{' '}
+                    <span className="ml-2 font-sans text-lg tabular-nums text-ink/70">
+                      {count} {count === 1 ? 'item' : 'items'}
+                    </span>
                   </p>
-                  <p className="mt-1 text-xs text-ink/55">
+                  <p className="mt-1 text-xs text-ink/70">
                     {items.some((item) => item.preorder)
                       ? `Pre-order hold for ${BRAND.reservationMinutes} minutes.`
                       : `Held for ${BRAND.reservationMinutes} minutes.`}
@@ -159,7 +187,7 @@ export function MiniCart() {
               <button
                 type="button"
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink/70 hover:text-ink"
-                aria-label="Close cart"
+                aria-label="Close bag"
                 onClick={close}
               >
                 <Icon name="chevronRight" className="h-5 w-5" />
@@ -167,7 +195,12 @@ export function MiniCart() {
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-              {loading && !cart ? <p className="text-sm text-ink/70">Loading…</p> : null}
+              {loading && !cart ? (
+                <div className="space-y-3" aria-busy="true" aria-label="Loading bag">
+                  <div className="skeleton h-20" />
+                  <div className="skeleton h-20" />
+                </div>
+              ) : null}
               {!loading && items.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center px-6 text-center">
                   <Icon name="cart" className="h-10 w-10 text-ink/25" />

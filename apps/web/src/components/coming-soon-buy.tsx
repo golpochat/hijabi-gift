@@ -137,7 +137,7 @@ export function ComingSoonBuy({
         {range.mixed ? ` – ${formatEur(range.max)}` : ''}
         {priceTaxSuffix()}
       </p>
-      {range.mixed ? <p className="mt-1 text-sm text-ink/55">Price depends on size.</p> : null}
+      {range.mixed ? <p className="mt-1 text-sm text-ink/70">Price depends on size.</p> : null}
       {children}
       <div className="mt-6 space-y-4">
         {sizeOptions.length > 1 ? (
@@ -195,7 +195,7 @@ export function ComingSoonBuy({
               {releaseLabel ? ` from ${releaseLabel.replace(/^Expected /, '')}` : ' on the release date'}. Notify-me only
               joins the queue and does not hold a piece.
             </p>
-            <p className="text-sm text-ink/55">
+            <p className="text-sm text-ink/70">
               {canPreorder
                 ? `${selected?.available ?? 0} pre-order ${selected?.available === 1 ? 'place' : 'places'} left`
                 : 'This size is fully reserved. Join the queue below.'}

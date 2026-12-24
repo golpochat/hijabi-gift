@@ -281,7 +281,7 @@ export function OrderReceipt({
               : `We've confirmed your order for ${order.email}. This page is your receipt and tracker.`
             : busy
               ? 'If the card payment succeeded, this page will update in a few seconds.'
-              : 'Your cart is still reserved. Complete payment to place the order.'}
+              : 'Your bag is still reserved. Complete payment to place the order.'}
       </p>
 
       <span

@@ -457,7 +457,7 @@ export function AuthForm({ page }: { page: AuthPage }) {
           error={fieldError.password}
           accessory={
             mode === 'login' ? (
-              <Link href={forgotHref} className="text-sm text-ink/55 no-underline hover:text-accent">
+              <Link href={forgotHref} className="text-sm text-ink/70 no-underline hover:text-accent">
                 Forgot password?
               </Link>
             ) : null
