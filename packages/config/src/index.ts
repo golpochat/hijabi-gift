@@ -10,7 +10,6 @@ export const BRAND = {
   vatRateBps: 2300,
   vatRate: 0.23,
   supportEmail: 'hello@hijabigift.com',
-  whatsappDisplay: '+353',
   reservationMinutes: 15,
   returnDays: 14,
 } as const;
@@ -74,6 +73,32 @@ export function legalControllerLine() {
 /** Optional street address for the imprint (shop, studio, or home office). */
 export function traderAddressDisplay() {
   return envValue('TRADER_ADDRESS');
+}
+
+/** Digits-only E.164 shop WhatsApp number. Empty until a real number is set. */
+export function whatsappE164() {
+  const published =
+    typeof process !== 'undefined' ? (process.env.NEXT_PUBLIC_WHATSAPP_E164 || '').trim() : '';
+  const digits = (published || envValue('WHATSAPP_E164')).replace(/\D/g, '');
+  if (digits.length < 10 || digits === '353') return '';
+  return digits;
+}
+
+export function whatsappDisplay() {
+  const digits = whatsappE164();
+  if (!digits) return '';
+  if (digits.startsWith('353') && digits.length === 12) {
+    return `+353 ${digits.slice(3, 5)} ${digits.slice(5, 8)} ${digits.slice(8)}`;
+  }
+  if (digits.startsWith('353') && digits.length >= 11) {
+    return `+353 ${digits.slice(3)}`;
+  }
+  return `+${digits}`;
+}
+
+export function whatsappChatUrl() {
+  const digits = whatsappE164();
+  return digits ? `https://wa.me/${digits}` : '';
 }
 
 /** Lines shown on checkout and /legal/business before a distance contract. */
@@ -195,7 +220,7 @@ export const DELIVERY_STEPS = ['CONFIRMED', 'PACKING', 'SHIPPED', 'DELIVERED'] a
 export const COLLECTION_STEPS = ['CONFIRMED', 'PACKING', 'READY_FOR_COLLECTION', 'COLLECTED'] as const;
 
 /** Bump when the cookie policy text changes so the banner returns. */
-export const COOKIE_POLICY_VERSION = '2026-09-14';
+export const COOKIE_POLICY_VERSION = '2026-12-24';
 
 export const SHIP_CARRIERS = [
   {

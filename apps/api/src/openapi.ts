@@ -120,6 +120,12 @@ export const openapiSpec = {
           { name: 'collection', in: 'query', schema: { type: 'string' } },
           { name: 'q', in: 'query', schema: { type: 'string' } },
           { name: 'occasion', in: 'query', schema: { type: 'string' } },
+          { name: 'audience', in: 'query', schema: { type: 'string', enum: ['ADULT', 'KIDS'] } },
+          { name: 'sort', in: 'query', schema: { type: 'string', enum: ['title', 'newest', 'price-asc', 'price-desc'] } },
+          { name: 'size', in: 'query', schema: { type: 'string' } },
+          { name: 'color', in: 'query', schema: { type: 'string' } },
+          { name: 'inStock', in: 'query', schema: { type: 'string' } },
+          { name: 'forSale', in: 'query', schema: { type: 'string' }, description: 'Till listing. available is dublin_shop stock only.' },
           { name: 'sku', in: 'query', schema: { type: 'string' } },
           { name: 'cursor', in: 'query', schema: { type: 'string' } },
           { name: 'limit', in: 'query', schema: { type: 'integer' } },
@@ -406,6 +412,30 @@ export const openapiSpec = {
       },
     },
     '/admin/returns': { get: { tags: ['Admin'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'List returns', responses: { '200': { description: 'OK' } } } },
+    '/staff/returns/lookup': {
+      get: {
+        tags: ['Admin'],
+        security: [{ bearer: [] }, { cookieAuth: [] }],
+        summary: 'Staff lookup of a sale by till ticket or order reference',
+        responses: { '200': { description: 'OK' }, '404': { description: 'No matching sale' } },
+      },
+    },
+    '/staff/returns': {
+      post: {
+        tags: ['Admin'],
+        security: [{ bearer: [] }, { cookieAuth: [] }],
+        summary: 'Staff opens a return after delivery or collection',
+        responses: { '201': { description: 'Created' }, '400': { description: 'Not eligible' } },
+      },
+    },
+    '/staff/orders/{id}/collect': {
+      post: {
+        tags: ['POS'],
+        security: [{ bearer: [] }, { cookieAuth: [] }],
+        summary: 'Mark a till collection sale collected after counter handover',
+        responses: { '201': { description: 'Collected' }, '400': { description: 'Not a till collection sale' } },
+      },
+    },
     '/admin/reviews': { get: { tags: ['Admin'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'Moderate reviews', responses: { '200': { description: 'OK' } } } },
     '/admin/promo-codes': {
       get: {
@@ -565,7 +595,7 @@ export const openapiSpec = {
       post: {
         tags: ['POS'],
         security: [{ bearer: [] }, { cookieAuth: [] }],
-        summary: 'Tablet POS sale (prices from SKU)',
+        summary: 'Tablet POS sale from dublin_shop stock (prices from SKU)',
         responses: { '200': { description: 'OK' } },
       },
     },
@@ -629,6 +659,14 @@ export const openapiSpec = {
     '/admin/products': {
       get: { tags: ['Admin'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'List products', responses: { '200': { description: 'OK' } } },
       post: { tags: ['Admin'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'Create product', responses: { '200': { description: 'OK' } } },
+    },
+    '/admin/categories': {
+      get: { tags: ['Admin'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'List catalog categories', responses: { '200': { description: 'OK' } } },
+      post: { tags: ['Admin'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'Create a category with a unique name', responses: { '200': { description: 'OK' }, '400': { description: 'Invalid' } } },
+    },
+    '/admin/categories/{id}': {
+      patch: { tags: ['Admin'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'Rename a category or change sort order', responses: { '200': { description: 'OK' }, '400': { description: 'Invalid' } } },
+      delete: { tags: ['Admin'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'Delete an unused category', responses: { '200': { description: 'OK' }, '400': { description: 'Category still has styles' } } },
     },
     '/admin/collections': {
       get: { tags: ['Admin'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'List merchandising collections', responses: { '200': { description: 'OK' } } },

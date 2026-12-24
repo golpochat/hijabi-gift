@@ -11,6 +11,7 @@ import { ScanField } from '@/components/scan-field';
 const LAST_ORDER_KEY = 'mf_pos_last_order';
 
 type Category = { slug: string; name: string };
+type TillDevice = { id: string; name: string; active: boolean; locationId: string; location?: { id: string; code: string } };
 type Quote = {
   subtotalCents: number;
   discountCents: number;
@@ -107,6 +108,8 @@ export function PosTill() {
   const [lastOrderId, setLastOrderId] = useState('');
   const [busy, setBusy] = useState(false);
   const [saleOpen, setSaleOpen] = useState(false);
+  const [deviceId, setDeviceId] = useState('');
+  const [locationId, setLocationId] = useState('');
   const skuRef = useRef<HTMLInputElement>(null);
 
   const itemCount = basket.reduce((sum, line) => sum + line.quantity, 0);
@@ -154,6 +157,16 @@ export function PosTill() {
     fetch(`${API}/checkout/options`, { credentials: 'include' })
       .then((r) => r.json())
       .then((opts: { counties?: { code: string; name: string }[] }) => setCounties(opts.counties ?? []));
+    fetch(`${API}/admin/pos/devices`, { credentials: 'include' })
+      .then((r) => r.json())
+      .then((rows: TillDevice[]) => {
+        const list = Array.isArray(rows) ? rows.filter((row) => row.active !== false) : [];
+        const device = list[0];
+        if (!device) return;
+        setDeviceId(device.id);
+        setLocationId(device.locationId || device.location?.id || '');
+      })
+      .catch(() => undefined);
 
     const paid = new URLSearchParams(window.location.search).get('paid');
     if (!paid) return;
@@ -302,6 +315,8 @@ export function PosTill() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           externalId: `pwa-${Date.now()}`,
+          deviceId: deviceId || undefined,
+          locationId: locationId || undefined,
           name: name.trim() || 'Walk-in',
           email: email.trim(),
           fulfillment,
@@ -539,7 +554,7 @@ export function PosTill() {
     <div className="relative flex h-full min-h-0 flex-1 flex-col gap-3">
       <div className="flex shrink-0 items-center justify-between gap-3">
         <p className={`min-w-0 truncate text-sm ${error ? 'text-rose-800' : 'text-ink/60'}`}>
-          {error || notice || 'Scan a SKU or tap a product'}
+          {error || notice || 'Scan a SKU or tap a product. Till stock is the Dublin shop.'}
         </p>
         <SecondaryButton type="button" disabled={!lastOrderId || busy} onClick={() => void reprint()}>
           Reprint

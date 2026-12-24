@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { Footer, Header } from '@/components/shell';
 import { CookieBanner } from '@/components/cookie-banner';
+import { AnalyticsScripts } from '@/components/analytics-scripts';
 import { CartBoot, hideCartDock, MiniCart } from '@/components/mini-cart';
 import { canShop, isAuthPath, isWorkspacePath } from '@/lib/rbac';
 import { SkipLink } from '@/components/skip-link';
@@ -34,6 +35,7 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
       <Footer />
       <MiniCart />
       <CookieBanner />
+      <AnalyticsScripts />
     </div>
   );
 }

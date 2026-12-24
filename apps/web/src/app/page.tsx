@@ -3,11 +3,15 @@ import Link from 'next/link';
 import { CatalogEmpty, CatalogError, ProductGrid } from '@/components/catalog-state';
 import { featuredCollection, featuredProducts, loadCatalog, loadCatalogPage, type Collection } from '@/lib/catalog';
 import { BRAND, isVatRegistered, shopPriceBlurb } from '@hijabigift/config';
+import { JsonLd } from '@/components/json-ld';
+import { absoluteUrl } from '@/lib/share';
 
 export const metadata = {
   title: { absolute: `${BRAND.name} — modest wear, Dublin` },
   description:
     `Premium modest wear from Dublin. Hijabs, abayas, jilbabs, and prayer sets. ${shopPriceBlurb()}`,
+  alternates: { canonical: absoluteUrl('/') },
+  robots: { index: true, follow: true },
 };
 
 const FEATURED_SLUGS = [
@@ -28,8 +32,38 @@ export default async function HomePage() {
   const collections = collectionsResult.ok ? collectionsResult.data : [];
   const seasonal = featuredCollection(collections);
 
+  const site = absoluteUrl('/');
   return (
     <div>
+      <JsonLd
+        data={[
+          {
+            '@context': 'https://schema.org',
+            '@type': 'ClothingStore',
+            name: BRAND.name,
+            url: site,
+            image: absoluteUrl('/brand/og.jpg'),
+            email: BRAND.supportEmail,
+            address: {
+              '@type': 'PostalAddress',
+              addressLocality: BRAND.city,
+              addressCountry: 'IE',
+            },
+            areaServed: 'IE',
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'WebSite',
+            name: BRAND.name,
+            url: site,
+            potentialAction: {
+              '@type': 'SearchAction',
+              target: `${absoluteUrl('/shop')}?q={search_term_string}`,
+              'query-input': 'required name=search_term_string',
+            },
+          },
+        ]}
+      />
       <section className="overflow-hidden rounded-3xl">
         <Image
           src="/brand/banner.jpg"

@@ -5,21 +5,28 @@ import Link from 'next/link';
 import { COOKIE_POLICY_VERSION } from '@hijabigift/config';
 import { API } from '@/lib/api';
 import { cartSessionKey } from '@/lib/api';
+import {
+  COOKIE_CHOICE_KEY,
+  COOKIE_CONSENT_EVENT,
+  COOKIE_VERSION_KEY,
+  type CookieChoice,
+} from '@/lib/cookie-consent';
 
-type Choice = 'all' | 'essential' | 'rejected';
+type Choice = CookieChoice;
 
 export function CookieBanner() {
   const [on, setOn] = useState(false);
   useEffect(() => {
-    const stored = localStorage.getItem('mf_cookies');
-    const version = localStorage.getItem('mf_cookies_version');
+    const stored = localStorage.getItem(COOKIE_CHOICE_KEY);
+    const version = localStorage.getItem(COOKIE_VERSION_KEY);
     if (!stored || version !== COOKIE_POLICY_VERSION) setOn(true);
   }, []);
   if (!on) return null;
 
   function choose(value: Choice) {
-    localStorage.setItem('mf_cookies', value);
-    localStorage.setItem('mf_cookies_version', COOKIE_POLICY_VERSION);
+    localStorage.setItem(COOKIE_CHOICE_KEY, value);
+    localStorage.setItem(COOKIE_VERSION_KEY, COOKIE_POLICY_VERSION);
+    window.dispatchEvent(new Event(COOKIE_CONSENT_EVENT));
     setOn(false);
     void fetch(`${API}/consent`, {
       method: 'POST',

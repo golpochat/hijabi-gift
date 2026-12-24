@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import { BRAND } from '@hijabigift/config';
 import { DashCard, PageHeader } from '@/components/page-header';
-import { pageMeta } from '@/lib/page-meta';
+import { privateMeta } from '@/lib/page-meta';
 import { workspaceById, type WorkspaceId } from '@/lib/workspaces';
 
-export const notFoundMeta = {
-  ...pageMeta('Page not found', `That address is not a page on ${BRAND.name}. Check the link, or continue from the shop.`),
-  robots: { index: false, follow: false },
-};
+export const notFoundMeta = privateMeta(
+  'Page not found',
+  `That address is not a page on ${BRAND.name}. Check the link, or continue from the shop.`,
+);
 
 const storefrontLinks = [
   { href: '/shop', icon: 'products' as const, label: 'Shop', body: 'Hijabs, abayas, jilbabs, and prayer sets in stock now.' },

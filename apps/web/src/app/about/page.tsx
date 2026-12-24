@@ -5,6 +5,8 @@ import { pageMeta } from '@/lib/page-meta';
 export const metadata = pageMeta(
   'About',
   `${BRAND.name} is a Dublin house for premium modest wear — hijabs, abayas, jilbabs, and prayer sets.`,
+  undefined,
+  { path: '/about' },
 );
 
 export default function AboutPage() {

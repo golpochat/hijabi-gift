@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { BrandLockup } from '@/components/brand-logo';
 import { ProfileMenu } from '@/components/profile-menu';
 import { Icon } from '@/components/icons';
-import { BRAND } from '@hijabigift/config';
+import { BRAND, whatsappChatUrl, whatsappDisplay } from '@hijabigift/config';
 import { HeaderCartButton } from '@/components/mini-cart';
 import { ShopSearch } from '@/components/shop-search';
 
@@ -15,6 +15,7 @@ const coreNav = [
   { href: '/collections', label: 'Collections' },
   { href: '/size-guide', label: 'Size guide' },
   { href: '/about', label: 'About' },
+  { href: '/contact', label: 'Contact' },
 ];
 
 const footerShopCore = [
@@ -26,6 +27,7 @@ const footerShopCore = [
 const footerCompany = [
   { href: '/about', label: 'About' },
   { href: '/contact', label: 'Contact' },
+  { href: '/delivery', label: 'Delivery and FAQ' },
   { href: '/order/find', label: 'Find my order' },
   { href: '/legal/returns', label: '14-day returns' },
 ];
@@ -118,9 +120,6 @@ export function Header() {
                 {item.label}
               </Link>
             ))}
-            <Link href="/contact" className={chromeLink(pathActive(pathname, '/contact'))}>
-              Contact
-            </Link>
           </nav>
         </div>
       ) : null}
@@ -133,6 +132,8 @@ function footerLinkClass() {
 }
 
 export function Footer() {
+  const chatUrl = whatsappChatUrl();
+  const waDisplay = whatsappDisplay();
   return (
     <footer className="mt-auto bg-primary text-cream">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
@@ -144,6 +145,13 @@ export function Footer() {
             Premium modest wear from {BRAND.city}. Hijabs, abayas, jilbabs, and prayer sets — collection and Ireland
             delivery.
           </p>
+          {chatUrl ? (
+            <p className="mt-3 text-sm">
+              <a href={chatUrl} className="text-cream/80 no-underline hover:text-cream" rel="noopener noreferrer">
+                WhatsApp {waDisplay}
+              </a>
+            </p>
+          ) : null}
         </div>
         <div>
           <p className="text-sm font-semibold">Shop</p>

@@ -4,7 +4,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { availableStock, normalizeBinCode } from '@hijabigift/utils';
 import { writeAudit } from '../../common/audit';
 
-const DEFAULT_LOCATION = 'warehouse';
+export const WAREHOUSE_LOCATION_CODE = 'warehouse';
+export const SHOP_LOCATION_CODE = 'dublin_shop';
 
 @Injectable()
 export class StockService {
@@ -30,7 +31,7 @@ export class StockService {
   }) {
     if (params.quantity < 1) throw new BadRequestException('Quantity must be positive');
     return this.prisma.$transaction(async (tx) => {
-      const location = await this.resolveLocation(params.locationId, tx);
+      const location = await this.resolveLocation(params.locationId, tx, params.channel);
       const rows = await tx.$queryRaw<Array<{ id: string; onHand: number; reserved: number }>>`
         UPDATE "InventoryLevel"
         SET reserved = reserved + ${params.quantity}
@@ -69,7 +70,7 @@ export class StockService {
     locationId?: string;
   }) {
     return this.prisma.$transaction(async (tx) => {
-      const location = await this.resolveLocation(params.locationId, tx);
+      const location = await this.resolveLocation(params.locationId, tx, params.channel);
       const level = await this.lockLevel(tx, params.variantId, location.id);
       const nextReserved = Math.max(0, level.reserved - params.quantity);
       const updated = await tx.inventoryLevel.update({
@@ -101,7 +102,7 @@ export class StockService {
     tx?: Prisma.TransactionClient,
   ) {
     const run = async (client: Prisma.TransactionClient) => {
-      const location = await this.resolveLocation(params.locationId, client);
+      const location = await this.resolveLocation(params.locationId, client, params.channel);
       const level = await this.lockLevel(client, params.variantId, location.id);
       if (level.onHand < params.quantity) {
         throw new BadRequestException('Cannot commit more than on-hand');
@@ -145,10 +146,11 @@ export class StockService {
     quantity: number;
     refId: string;
     locationId?: string;
+    channel?: SalesChannel;
     note?: string;
   }) {
     return this.prisma.$transaction(async (tx) => {
-      const location = await this.resolveLocation(params.locationId, tx);
+      const location = await this.resolveLocation(params.locationId, tx, params.channel);
       const level = await tx.inventoryLevel.upsert({
         where: { variantId_locationId: { variantId: params.variantId, locationId: location.id } },
         create: {
@@ -344,10 +346,21 @@ export class StockService {
     return row;
   }
 
-  private async resolveLocation(locationId?: string, tx: Prisma.TransactionClient | PrismaService = this.prisma) {
+  private async resolveLocation(
+    locationId?: string,
+    tx: Prisma.TransactionClient | PrismaService = this.prisma,
+    channel?: SalesChannel,
+  ) {
     if (locationId) {
       return tx.location.findUniqueOrThrow({ where: { id: locationId } });
     }
-    return tx.location.findUniqueOrThrow({ where: { code: DEFAULT_LOCATION } });
+    const code = channel === SalesChannel.POS ? SHOP_LOCATION_CODE : WAREHOUSE_LOCATION_CODE;
+    const location = await tx.location.findUnique({ where: { code } });
+    if (!location) {
+      throw new BadRequestException(
+        channel === SalesChannel.POS ? 'Shop location is not set up' : 'Warehouse location is not set up',
+      );
+    }
+    return location;
   }
 }

@@ -1,5 +1,7 @@
 # Enterprise readiness audit — Hijabi Gift
 
+This engineering snapshot is dated **8 Sep 2026**. For the current product, design, PWA, apps, plan, and AI register, use [`product-capability-register.md`](product-capability-register.md) (24 Dec 2026).
+
 Re-reviewed **8 Sep 2026** after the Access console refactor (tabs, tables, modals), hidden platform super-admin, Ireland checkout (Eircode, delivery/collection), branded receipts, and the customer `/user` workspace.
 
 **Verdict:** Code P0s are still closed. Super-admin Access is now operable without exposing the platform principal. Remaining engineering: email verify, one fetch client, migration checksum. Ops: Resend, solicitor, hosted DB + worker. Square is optional hardware.

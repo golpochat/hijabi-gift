@@ -8,6 +8,8 @@ import { pageMeta } from '@/lib/page-meta';
 export const metadata = pageMeta(
   'Collections',
   `Browse Hijabi Gift collections — seasonal edits from Dublin. ${shopPriceBlurb()}`,
+  undefined,
+  { path: '/collections' },
 );
 
 export default async function CollectionsIndexPage() {

@@ -15,7 +15,7 @@ import {
   uniqueColors,
   uniqueSizes,
 } from '@hijabigift/utils';
-import { variantPriceRange } from '@/lib/catalog';
+import { saleCompareAt, variantPriceRange } from '@/lib/catalog';
 import { ChoiceChip } from '@/components/dashboard-ui';
 import { MeasureUnitToggle } from '@/components/measure-unit-toggle';
 import { useMeasureUnit } from '@/lib/measure-unit';
@@ -28,6 +28,7 @@ type Variant = {
   color: string;
   fabric?: string | null;
   priceCents: number;
+  compareAtCents?: number | null;
   available: number;
 };
 
@@ -67,6 +68,7 @@ export function AddToCart({
     initial;
   const range = variantPriceRange(variants);
   const soldOut = !selected || selected.available < 1;
+  const compareAt = selected ? saleCompareAt(selected.priceCents, selected.compareAtCents) : null;
 
   const sizeOptions = useMemo(
     () =>
@@ -101,7 +103,17 @@ export function AddToCart({
 
   return (
     <>
-      <p className="mt-4 text-xl">{formatEur(selected?.priceCents ?? 0)}{priceTaxSuffix()}</p>
+      <p className="mt-4 text-xl">
+        {compareAt ? (
+          <>
+            <span className="mr-2 text-base text-ink/45 line-through">{formatEur(compareAt)}</span>
+            {formatEur(selected?.priceCents ?? 0)}
+          </>
+        ) : (
+          formatEur(selected?.priceCents ?? 0)
+        )}
+        {priceTaxSuffix()}
+      </p>
       {range.mixed ? <p className="mt-1 text-sm text-ink/55">Price depends on size.</p> : null}
       {children}
       <div className="mt-6 space-y-4">
@@ -134,6 +146,7 @@ export function AddToCart({
                   <ChoiceChip
                     key={item}
                     selected={color === item}
+                    disabled={!available}
                     onClick={() => setColor(item)}
                   >
                     {item}
@@ -147,7 +160,7 @@ export function AddToCart({
         <p className="text-sm text-ink/55">
           {soldOut
             ? 'This combination is sold out.'
-            : `${selected?.available ?? 0} in Dublin · SKU ${selected?.sku ?? '—'}`}
+            : `${selected?.available ?? 0} in Dublin`}
         </p>
         {sizeCopy ? (
           <div className="flex flex-wrap items-center gap-3">

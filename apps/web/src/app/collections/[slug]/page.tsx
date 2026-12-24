@@ -1,32 +1,48 @@
 import { notFound } from 'next/navigation';
-import { CatalogEmpty, CatalogError, ProductGrid } from '@/components/catalog-state';
 import { HERO_IMAGE_SIZES, StorefrontImage } from '@/components/storefront-image';
-import { collectionHero, loadCatalog, loadCatalogPage, type Collection } from '@/lib/catalog';
+import { collectionHero, loadCatalog, type Collection } from '@/lib/catalog';
 import { shopPriceBlurb } from '@hijabigift/config';
 import { pageMeta } from '@/lib/page-meta';
 import { ShareButton } from '@/components/share-button';
+import { ShopView } from '@/app/shop/shop-view';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const result = await loadCatalog<Collection[]>('/catalog/collections');
   const collection = result.ok ? result.data.find((row) => row.slug === slug) : undefined;
   if (result.ok && !collection) {
-    return pageMeta('Collection not found', 'That collection is not in the Hijabi Gift house.');
+    return pageMeta('Collection not found', 'That collection is not in the Hijabi Gift house.', undefined, {
+      index: false,
+    });
   }
   const name = collection?.name ?? slug.replace(/-/g, ' ');
   return pageMeta(
     name,
     collection?.description || `The ${name} collection from Hijabi Gift, Dublin. ${shopPriceBlurb()}`,
     collectionHero(collection ?? { slug, name })?.src,
+    { path: `/collections/${slug}` },
   );
 }
 
-export default async function CollectionPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function CollectionPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{
+    category?: string;
+    q?: string;
+    size?: string;
+    color?: string;
+    inStock?: string;
+    occasion?: string;
+    audience?: string;
+    sort?: string;
+  }>;
+}) {
   const { slug } = await params;
-  const [collectionsResult, productsResult] = await Promise.all([
-    loadCatalog<Collection[]>('/catalog/collections'),
-    loadCatalogPage(`/catalog/products?collection=${encodeURIComponent(slug)}`),
-  ]);
+  const q = await searchParams;
+  const collectionsResult = await loadCatalog<Collection[]>('/catalog/collections');
 
   if (collectionsResult.ok && !collectionsResult.data.some((row) => row.slug === slug)) {
     notFound();
@@ -62,18 +78,18 @@ export default async function CollectionPage({ params }: { params: Promise<{ slu
           <ShareButton title={title} path={`/collections/${slug}`} text={blurb} />
         </div>
       )}
-      {!productsResult.ok ? (
-        <CatalogError />
-      ) : productsResult.data.items.length === 0 ? (
-        <CatalogEmpty
-          title={`Nothing in ${title} yet`}
-          body="This collection has no published pieces right now."
-          href="/shop"
-          cta="Shop all"
-        />
-      ) : (
-        <ProductGrid products={productsResult.data.items} />
-      )}
+      <ShopView
+        hideIntro
+        collection={slug}
+        category={q.category}
+        q={q.q}
+        size={q.size}
+        color={q.color}
+        inStock={q.inStock}
+        occasion={q.occasion}
+        audience={q.audience}
+        sort={q.sort}
+      />
     </div>
   );
 }

@@ -9,5 +9,6 @@ export default function robots(): MetadataRoute.Robots {
       disallow: ['/admin', '/staff', '/super-admin', '/user', '/account', '/auth', '/checkout', '/cart', '/order'],
     },
     sitemap: `${site}/sitemap.xml`,
+    host: site.replace(/^https?:\/\//, ''),
   };
 }

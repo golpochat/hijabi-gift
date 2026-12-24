@@ -11,7 +11,7 @@ Machine-readable spec: `GET /api/v1/openapi.json` (OpenAPI 3.1). Source: `apps/a
 | GET | `/openapi.json` | OpenAPI 3.1 |
 | GET | `/catalog/categories` | |
 | GET | `/catalog/collections` | |
-| GET | `/catalog/products` | Query: category, collection, q, occasion, sku |
+| GET | `/catalog/products` | Query: category, collection, q, occasion, audience, sort, size, colour, inStock, forSale, sku, cursor, limit. `forSale=1` reports `dublin_shop` availability for the till |
 | GET | `/catalog/products/:slug` | |
 | GET | `/cart` | Query cartId / sessionKey |
 | POST | `/cart` | Create |
@@ -76,4 +76,6 @@ Promo `PERCENT` values are **basis points** (1000 = 10% off). `FIXED` values are
 
 ## Channels
 
-`POST /channels/pos/sales` (staff/admin till: one or more SKU lines; prices from catalogue)
+`POST /channels/pos/sales` (staff/admin till: one or more SKU lines; prices from catalogue; stock from `dublin_shop`, or the till device location)
+
+Staff returns: `GET /staff/returns/lookup?q=` finds a sale by ticket or order reference. `POST /staff/orders/:id/collect` marks a till collection sale collected after counter handover. `POST /staff/returns` opens the return. Restock follows the original channel.

@@ -1,0 +1,306 @@
+# Hijabi Gift capability register
+
+Reviewed **24 Dec 2026** against current code, docs, and the live shop at `https://hijabigift.com`.
+
+This is the running record of what the business system has, what is partial, and what should come next. It covers design, layout, UI, features, PWA, apps, plans, AI, ops, and later development. It does not replace solicitor, accountant, or Revenue advice.
+
+Companion canvas: product capability register in the Cursor canvases folder.
+
+The older engineering snapshot [`enterprise-readiness.md`](enterprise-readiness.md) is dated **8 Sep 2026** and is stale on email verify, cookie consent storage, catalog cursors, Redis rate limits, and audit UI.
+
+## Verdict
+
+The **buy path works**: catalogue, PDP, reserved bag, Ireland checkout, Stripe, guest or account, receipts, returns request. Web, WhatsApp, and the app reserve warehouse stock. The till sells `dublin_shop` stock after a warehouse transfer. Staff can look up a till or web ticket, mark a counter collection collected, restock, and refund.
+
+The **shop is not yet a finished Irish modest-wear brand site**. Live `/shop` currently shows “Nothing in this edit yet”, so published in-stock pieces are the first production job.
+
+Expo, POS multi-location, CRM, gifting, fit help, search-console ops, and any in-product AI are still behind the commerce core. Local indexing and the customer/till PWA split landed on 24 Dec 2026; production still needs a deploy.
+
+| Status | Meaning |
+| --- | --- |
+| Exists | Usable in the current product |
+| Partial | Present, but incomplete for this business |
+| Missing | No real model, UI, or sending path |
+| Ops | Code can wait; hosting, legal, or live data is the blocker |
+
+## What the business is
+
+Dublin sole-trader modest-wear shop. One inventory ledger: `available = onHand - reserved`. Channels: website, WhatsApp, till, Expo app. Ireland delivery and Dublin collection. Year-1 plan: 2,810 units. See [`../product/blueprint.md`](../product/blueprint.md), [`../business/procurement-calendar.md`](../business/procurement-calendar.md), [`../business/financial-assumptions.md`](../business/financial-assumptions.md).
+
+Non-goals stay: marketplace, GraphQL, Stripe Connect, native social posting APIs.
+
+## Live production snapshot
+
+| Check | Result on 24 Dec 2026 |
+| --- | --- |
+| Storefront HTTPS | Live |
+| Shop listing | Empty: no published in-stock pieces |
+| PWA manifest | Still the till app on production, `start_url` `/staff/pos`. Local code now serves the shop PWA at `/` and a separate till manifest |
+| Manifest / SW / icons | Served |
+
+Until products are published with stock, design and merchandising work will not show on the live shop.
+
+## 1. Design, layout, and UI
+
+### Exists
+
+- Brand: Hijabi Gift, purple/lilac palette, Cormorant Garamond + Source Sans 3.
+- Storefront chrome: sticky header, skip link, footer, cookie banner, mini-cart dock, mobile menu.
+- Pages: home, shop, category shop, PDP, collections, cart, checkout, order tracker, about, contact, size guide, legal set, auth, `/user` account.
+- PDP: gallery, zoom, swipe, colour images, optional video, size chart copy, wishlist, share, reviews. Sale price when `compareAt` is higher than the price. Stock copy is “in Dublin”; SKU stays on the till and admin.
+- Cart lines link to the PDP. Wishlist add-to-bag asks size and colour when more than one variant is in stock.
+- Shop “More pieces” appends the next page. Collection pages use the same filters and pagination as shop.
+- Consoles: Super admin, Admin, Staff, Customer. Shared dashboard shell, tables with mobile cards.
+
+### Partial
+
+- Home is a short banner, not a campaign hero. `/brand/hero-home.jpg` is unused.
+- Desktop header has search, account, cart, and Contact. There is no wishlist link in the header. Search hides below `lg`.
+- `/user` drops shop chrome, so the bag is harder to reach from account.
+- Two visual systems: storefront pills vs console `rounded-lg` buttons.
+- Cart vs bag naming. Empty `/cart` is thinner than the mini-cart empty state.
+- Loading states are “Loading…”, not skeletons.
+- Focus rings are weak (`outline-none`). Mini-cart is not a dialog. Contrast on muted lilac copy needs a pass.
+- Account and wishlist UIs look like ops tables, not a shop.
+
+### Missing for this brand
+
+- Lookbook / journal / “how to wear”
+- Kids landing
+- Social links in the footer
+- Mega-nav by hijab, abaya, jilbab, prayer
+
+### UI fixes done 24 Dec 2026
+
+- Cart lines link to the PDP
+- Wishlist “Add to bag” asks size and colour
+- Tiles and PDP show `compareAt` when it is higher than the price. Admin can set Compare-at EUR.
+- Shop “More pieces” appends
+- Collection pages use the same filters and pagination as shop
+- Shoppers no longer see SKU on the PDP
+- Sold-out colour chips are disabled, same as sizes
+
+## 2. Storefront commerce features
+
+| Capability | Status | Notes |
+| --- | --- | --- |
+| Catalogue, PDP, bag, 15-minute reserve | Exists | |
+| Guest checkout, Eircode, 26 counties | Exists | |
+| Delivery + Dublin collection | Exists | `/delivery` covers rates, 2–5 working days, and collection by appointment. No walk-in timetable or map |
+| Stripe card checkout | Exists | Public web is card-only |
+| Promo codes | Exists | Checkout only |
+| Gift note | Exists | Web checkout |
+| Coming soon / paid pre-order / notify | Exists | WhatsApp still refuses coming-soon |
+| Size guide, cm/in, adult/kids charts | Exists | Garment measures, not a body-size finder |
+| Reviews, purchase-gated, moderated | Partial | No photos, dates, or tile stars |
+| Wishlist | Partial | Login required. Multi-variant pieces ask size and colour before add-to-bag |
+| Shop filters | Partial | Category, size, colour, occasion, audience, in-stock, search, and sort on shop and collections. More pieces appends. No fabric or price-range filter |
+| Related / complete the look / recently viewed | Missing | |
+| Back-in-stock for live sold-out SKUs | Missing | Coming-soon notify only |
+| Gift wrap, hide prices, gift cards | Missing | |
+| Loyalty / referrals | Missing | |
+| Newsletter capture on the shop | Missing | Opt-in lives on profile |
+| Ireland-only shipping | Exists | By design for launch |
+
+## 3. Account, support, retention
+
+| Capability | Status | Notes |
+| --- | --- | --- |
+| Register, verify email, login, reset, optional MFA | Exists | |
+| Orders, addresses, profile, GDPR export/delete | Exists | |
+| Marketing + WhatsApp opt-in | Exists | On profile; compliance checklist still open |
+| Contact form | Exists | |
+| Find order | Exists | Footer `/order/find` opens the find form on the order route when no token is present |
+| FAQ, live chat, phone, WhatsApp click-to-chat | Partial | `/delivery` has the FAQ. Click-to-chat appears only after `NEXT_PUBLIC_WHATSAPP_E164` is set. No public phone or live chat |
+| Returns | Partial | Customer refund request, staff walk-in desk, restock, and refund exist. An exchange is a return plus a new sale. No automated exchange engine |
+
+## 4. Admin, staff, POS, supply
+
+### Exists
+
+- Merchandising: products, **categories**, collections, size charts, photos/video, labels
+- Inventory adjust/transfer/bins, camera or wedge scan. Camera scan works on staff and admin till, inventory, and pack, including iPad Safari and Windows Chrome
+- Orders, pack station, An Post-style ship fields
+- Returns queue, refunds list, review moderation, coupons
+- Staff returns desk: ticket lookup, mark till collection collected, walk-in return, restock, refund. Till returns go back to `dublin_shop`; web, WhatsApp, and app returns go to warehouse
+- Checkout settings, locations
+- Suppliers, POs, partial receive, restock suggestions, procurement calendar
+- Marketing calendar, WhatsApp inbox + opted-in broadcast
+- Analytics overview + CSV
+- Audit log UI
+- Till: cash or Stripe Checkout card, Epson ESC/POS, reprint, scan. Camera scan uses the device camera; a USB or Bluetooth scanner still types into the box
+- Till availability, reserve, commit, refund restock, and return restock use `dublin_shop` after a warehouse transfer. Web, WhatsApp, and the app keep warehouse.
+- RBAC with one console per role; hidden super-admin
+
+### Partial
+
+- Square webhook logs events and does not take sales; card-present terminal is unused
+- Customers: read-only, newest 200, no notes/tags/LTV, walk-in POS tickets not merged
+- Orders/reviews/refunds lists cap at 200 with no pagination
+- PO receive is typed qty, not scan; stock lands on warehouse
+- Restock suggestions filter warehouse only
+- Staff can refund own till sales from the returns desk; exchange is still a return plus a new sale
+- Low-stock threshold in UI is hardcoded free ≤ 5, not `reorderPoint`
+- WhatsApp inbox shows last 40 threads
+
+### Missing for a Dublin shop + online
+
+- Cash-up, float, Z-report, till close, cash-drawer kick (later / optional while the shop opens occasionally)
+- Hold/park sale, split tender
+- Barcode receive against PO, stocktake / cycle count
+- Stock movement history screen
+- Inventory CSV
+- Staff roster / clock-in
+- Supplier portal
+- Gift cards / store credit
+- Per-store reporting if a second shop opens
+
+## 5. PWA
+
+| Item | Status | Notes |
+| --- | --- | --- |
+| Manifest, icons, maskable, standalone, HTTPS | Exists | |
+| Service worker register | Exists | |
+| Customer shopping PWA | Exists | Local manifest is Hijabi Gift, `id` `/`, `start_url` `/`. Production still serves the old till manifest until deploy |
+| Separate till manifest | Exists | Staff and admin pages link `/till.webmanifest`, `id` `/till`, `start_url` `/staff/pos`. Admin is then sent on to `/admin/pos` |
+| Install prompt / screenshots / shortcuts | Missing | |
+| Offline catalog or cart | Missing | Failed GET falls back to a logo |
+| Web push | Missing | |
+| `id` field | Exists | Shop `/`, till `/till` |
+
+Chrome **Open in app** appears only after that origin’s PWA is installed. SellNearby is installed on the development PC; Hijabi Gift is not. After deploy, install the shop from a storefront page, and install the till from `/staff/pos` or `/admin/pos`.
+
+## 6. Apps and channels
+
+| Channel | Status | Notes |
+| --- | --- | --- |
+| Web | Exists | Primary D2C channel |
+| WhatsApp | Partial | Scripted browse/cart/pay; needs Cloud credentials to go live |
+| POS / till PWA | Exists | Local hardware: Epson; Square optional |
+| Expo app | Partial | Prototype. Localhost API. No register/verify/reset/MFA/refresh. Checkout thinner than web. Push tokens stored, never sent. `MOBILE` sales channel is never written |
+| App Store / Play listing | Missing | No EAS production config |
+
+Mobile must tag orders as `MOBILE`, refresh the 15-minute access token, handle MFA, and return from Stripe through the `hijabigift://` scheme.
+
+## 7. Plan vs code
+
+The Dec 2026 business plan describes a built system. Remaining launch work is mostly ops: VPS, live Stripe, Resend, solicitor, VAT/Revenue, WhatsApp Meta, app stores.
+
+Mismatches to keep tracking:
+
+- WhatsApp cannot sell coming-soon pieces
+- Business plan (21 Dec 2026) says paid pre-order is later and not in the live shop. Code already sells coming-soon pieces when `preorderLimit` is set, and terms mention paid pre-order cancellation.
+- Business plan says the PDP shows opacity, hijab style, and prayer-ready. The storefront now renders those fields. Seed pieces leave opacity and hijab style empty, and the product editor does not expose them.
+- Business plan lists the customer app as built. It is a local prototype, not store-ready.
+- Features one-pager still lists Redis rate limit as proposed work. The API already rate-limits with Redis, fail-closed in production.
+- Blueprint is a one-page sketch and omits size guide, RBAC, procurement, POS hardware. It still points POS at `/admin/pos`; the till PWA starts at `/staff/pos`.
+- ERD is a core sketch. The 8 Sep engineering audit is stale.
+- Seed POs hit the 2,810 unit total on fewer SKUs than the calendar mix
+- Stripe fee notes disagree: financial assumptions use ~1.4% + €0.25; the business plan uses 1.5% + €0.25
+
+## 8. AI
+
+**In-product AI: none.** Search is SQL `contains`. WhatsApp uses keyword intents. Restock is a formula. Photos are resized in the browser. Product descriptions can be filled from the title template. The development invoice mentions AI-assisted *building* of the software, not a shop feature.
+
+Safe later uses, always with a person approving:
+
+| Use | Why it fits | Guardrail |
+| --- | --- | --- |
+| Size suggestion | Charts already exist | Suggest only; point to chart and 14-day return |
+| Catalog / campaign copy | Calendar already stores captions | Staff edit before publish; modest/religious wording reviewed |
+| Demand draft | Reorder formula + Ramadan/Eid/winter | Draft PO only; never auto-send to mills |
+| Similar-style search | Useful once catalogue grows | Product photos only; no customer selfies |
+| Support helper | Policies, size guide, order status | Human handoff; no auto-refund or auto-broadcast |
+
+Keep off: auto-pricing, unsupervised generative model photos, body-photo try-on, biometric processing.
+
+If any of this ships, update privacy copy and keep an AI policy. None exists today because nothing is wired.
+
+## 9. SEO, indexing, marketing, compliance, ops
+
+Search engines do not share one console. Google and Bing have webmaster tools and sitemap submit. Brave Search has no Search Console, no sitemap upload, and no IndexNow; it crawls what Googlebot can crawl, and pages can be re-fetched at [search.brave.com/submit-url](https://search.brave.com/submit-url). DuckDuckGo largely follows Bing.
+
+| Item | Status | Notes |
+| --- | --- | --- |
+| Titles, OG, Product + Breadcrumb JSON-LD | Exists | Home also has ClothingStore and WebSite search markup |
+| `robots.txt` | Exists | Allows the shop; blocks admin, staff, account, cart, checkout, order |
+| Sitemap | Exists | Walks every catalog page. Includes `/legal/business`, categories, collections, products. Live production sitemap is still the old first-page list until deploy |
+| Canonical URLs | Exists | Public pages point at `NEXT_PUBLIC_SITE_URL` |
+| Private pages `noindex` | Exists | Cart, checkout, auth, account, consoles, order tracking |
+| Google Search Console | Ops | HTML tag ready via `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`. Property still needs verifying and sitemap submit |
+| Bing Webmaster | Ops | HTML tag ready via `NEXT_PUBLIC_BING_SITE_VERIFICATION`. Same sitemap. DuckDuckGo follows Bing |
+| Brave Search indexing | Ops | No webmaster tools. After Google can crawl, submit key URLs if a page is missing |
+| www vs apex | Ops | Live `www` and apex both return 200. Runbook now redirects www to apex; production Caddy still needs that change |
+| Analytics / ads tags | Partial | GA4, Meta Pixel, TikTok Pixel load only after Accept, and only when env IDs are set. IDs are still empty |
+| Cookie banner + consent table | Exists | Policy version `2026-12-24` |
+| Legal pages | Exists | Solicitor review still open |
+| VAT display flag | Partial | Checkout still computes 23% split internally |
+| GDPR on web | Exists | Mobile GDPR missing |
+| Accessibility pass | Partial | Skip link done; contrast, alt, keyboard still open |
+| VPS / Caddy / systemd runbooks | Exists as docs | See [`../runbooks/seo.md`](../runbooks/seo.md) |
+| Caddyfile in repo | Missing | Documented in the VPS runbook only |
+| Daily off-box backups | Partial | Dump snippet only |
+| S3/R2 | Missing | Photos in `public/` and local uploads |
+| CI | Partial | Lint, typecheck, unit tests, web build. No e2e, no CD, no Expo build |
+| Helmet / APM | Missing | Custom headers, request IDs, optional Slack alerts |
+| Rate limit | Exists | Redis, fail-closed in production |
+
+Admin marketing calendar remains a publishing plan. It does not post to Instagram or TikTok.
+
+## 10. Tracked next work
+
+Do these in order. Tick them in this file when done.
+
+### Now — launch the live shop
+
+1. Publish in-stock products so `/shop` is not empty.
+2. Production secrets: Stripe live, Resend, JWT, HTTPS origin, worker always on.
+3. Solicitor review, sole-trader/Revenue/VAT, Stripe Ireland.
+4. Daily Postgres dump off the VPS.
+
+### Next — customer brand, indexing, and PWA
+
+4a. Point `www` at the apex host, verify Search Console and Bing, submit `/sitemap.xml`. Brave: confirm Googlebot can crawl, then submit key URLs if needed.
+4b. Add GA4 / Meta / TikTok IDs only after those accounts exist. Tags stay behind cookie Accept.
+
+5. ~~Customer PWA: name Hijabi Gift, `start_url` `/`, shop icons. Keep till install separate.~~ Done in code 24 Dec 2026. Deploy, then install the shop from `/` and the till from `/staff/pos` or `/admin/pos`.
+6. ~~Delivery/FAQ page and Contact in the header.~~ Done in code 24 Dec 2026. WhatsApp click-to-chat stays hidden until the real shop number is set in `NEXT_PUBLIC_WHATSAPP_E164`.
+7. ~~Shop sort + audience + occasion filters; show modest PDP attributes.~~ Done in code 24 Dec 2026. Seed products are Adult, so Kids currently returns an empty filter. Opacity and hijab style still need merchandising values.
+8. ~~Sitemap all products; add `/legal/business`.~~ Done in code 24 Dec 2026. Deploy, then submit the sitemap in Google Search Console and Bing Webmaster.
+9. ~~Cart/wishlist/PDP UI fixes listed in section 1.~~ Done in code 24 Dec 2026. Sale price appears after a merchandiser sets Compare-at EUR. Seed pieces have no sale price.
+
+### Then — shop floor and app
+
+10. ~~Till sells from the shop location after transfer.~~ Done in code 24 Dec 2026. Seed stock stays on the warehouse until staff transfer it. One Dublin till location for now.
+11. ~~Staff returns desk and exchange policy that matches legal copy.~~ Done in code 24 Dec 2026. An exchange is a staff return plus a new till sale. Cash-up stays later while the shop opens occasionally.
+12. Expo auth parity, `MOBILE` tagging, push send, store listing.
+13. Scan-to-receive on POs; stock movement history.
+
+### Later — growth and AI
+
+14. Cash-up / close till, float, and Z-report, when a regular shopfront needs a till close.
+15. Gift wrap and gift cards, if the brand wants gifting as a line.
+16. Size suggestion and copy drafts, human-approved.
+17. Loyalty only after repeat-purchase data exists.
+18. Arabic/Gaeilge only if the customer base needs it.
+
+## Record rules
+
+- Update this register when a capability moves Exists / Partial / Missing.
+- Keep [`enterprise-readiness.md`](enterprise-readiness.md) for security/engineering P0s, and refresh its date when those items change.
+- Do not treat seed supplier phones or example mill contacts as live outreach data.
+
+## Change log
+
+| Date | Change |
+| --- | --- |
+| 24 Dec 2026 | First full capability register: design, UI, commerce, admin, PWA, apps, plan, AI, SEO, ops. Live `/shop` empty. Category admin exists after this week’s merchandising work. |
+| 24 Dec 2026 | Indexing pass: full sitemap, canonicals, noindex on private pages, store JSON-LD, consent-gated GA/Meta/TikTok hooks, Search Console/Bing env tags. Production deploy and webmaster accounts still open. |
+| 24 Dec 2026 | Customer PWA split: shop manifest starts at `/`; staff and admin keep a separate till install. Production still serves the old till manifest until deploy. |
+| 24 Dec 2026 | Delivery and FAQ page, Contact in the desktop header. WhatsApp click-to-chat is wired and waits for the real shop number. |
+| 24 Dec 2026 | Shop sort, audience, and occasion filters. PDP shows occasion, opacity, hijab style, and prayer-ready. |
+| 24 Dec 2026 | Cart lines link to the PDP. Wishlist asks size and colour. Sale price shows when compare-at is set. More pieces appends. Collections share shop filters. PDP hides SKU. Sold-out colour chips are disabled. |
+| 24 Dec 2026 | Till sales, refunds, and returns use `dublin_shop` stock. Public catalog still sums every location. |
+| 24 Dec 2026 | Staff returns desk: ticket lookup, mark till collection collected, walk-in return, restock, and refund. Exchange is a return plus a new sale. Cash-up parked as later while the shop opens occasionally. |
+| 24 Dec 2026 | Staff and admin camera scan no longer needs the browser BarcodeDetector. iPad, iPhone, and Windows Chrome can use the camera. HTTPS is still required. |
+| 8 Sep 2026 | Older engineering snapshot in `enterprise-readiness.md`. Treat as historical. |

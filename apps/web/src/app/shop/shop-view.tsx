@@ -2,8 +2,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CATALOG_COLORS, CATALOG_SIZES } from '@hijabigift/utils';
 import { shopPriceBlurb } from '@hijabigift/config';
-import { CatalogEmpty, CatalogError, ProductGrid } from '@/components/catalog-state';
+import { CatalogEmpty, CatalogError } from '@/components/catalog-state';
 import { ShopFiltersBar } from '@/components/shop-filters';
+import { ShopMoreGrid } from '@/components/shop-more-grid';
 import { loadCatalog, loadCatalogPage, type Category } from '@/lib/catalog';
 import { shopHref, type ShopFilters } from '@/lib/shop';
 import type { ProductCard } from '@/lib/api';
@@ -23,12 +24,13 @@ function orderedOptions(values: Iterable<string>, preferred: readonly string[]) 
   return [...ordered, ...[...remaining].sort((a, b) => a.localeCompare(b, 'en-IE'))];
 }
 
-async function loadShopFacets(category?: string, q?: string) {
+async function loadShopFacets(category?: string, q?: string, collection?: string) {
   const sizes = new Set<string>();
   const colors = new Set<string>();
   let cursor: string | undefined;
   for (let page = 0; page < 5; page += 1) {
     const qs = new URLSearchParams();
+    if (collection) qs.set('collection', collection);
     if (category) qs.set('category', category);
     if (q) qs.set('q', q);
     qs.set('limit', '48');
@@ -55,20 +57,23 @@ async function loadShopFacets(category?: string, q?: string) {
   };
 }
 
-export async function ShopView(filters: ShopFilters) {
-  const { category, q, size, color, inStock, after } = filters;
+export async function ShopView(filters: ShopFilters & { hideIntro?: boolean }) {
+  const { collection, category, q, size, color, inStock, occasion, audience, sort, hideIntro } = filters;
   const qs = new URLSearchParams();
+  if (collection) qs.set('collection', collection);
   if (category) qs.set('category', category);
   if (q) qs.set('q', q);
   if (size) qs.set('size', size);
   if (color) qs.set('color', color);
   if (inStock === '1' || inStock === 'true') qs.set('inStock', '1');
-  if (after) qs.set('cursor', after);
+  if (occasion) qs.set('occasion', occasion);
+  if (audience) qs.set('audience', audience);
+  if (sort) qs.set('sort', sort);
   const query = qs.toString();
   const [productsResult, categoriesResult, facets] = await Promise.all([
     loadCatalogPage(`/catalog/products${query ? `?${query}` : ''}`),
     loadCatalog<Category[]>('/catalog/categories'),
-    loadShopFacets(category, q),
+    loadShopFacets(category, q, collection),
   ]);
 
   const categories = categoriesResult.ok ? categoriesResult.data : [];
@@ -85,9 +90,13 @@ export async function ShopView(filters: ShopFilters) {
 
   return (
     <div>
-      <h1 className="font-serif text-4xl">{currentName ?? 'Shop'}</h1>
-      <p className="mt-2 text-sm text-ink/70">{shopPriceBlurb()}</p>
-      <div className="mt-6 flex flex-wrap gap-2">
+      {hideIntro ? null : (
+        <>
+          <h1 className="font-serif text-4xl">{currentName ?? 'Shop'}</h1>
+          <p className="mt-2 text-sm text-ink/70">{shopPriceBlurb()}</p>
+        </>
+      )}
+      <div className={`${hideIntro ? 'mt-8' : 'mt-6'} flex flex-wrap gap-2`}>
         <Link href={shopHref({ ...filters, after: undefined }, { category: undefined })} className={chipClass(!category)}>
           All
         </Link>
@@ -106,29 +115,48 @@ export async function ShopView(filters: ShopFilters) {
         <CatalogError />
       ) : productsResult.data.items.length === 0 ? (
         <CatalogEmpty
-          title={q ? `No results for “${q}”` : currentName ? `No ${currentName.toLowerCase()} in this filter` : 'Nothing in this edit yet'}
-          body={
-            q || size || color || inStock
-              ? 'Try another size, colour, or spelling — or clear the filters.'
-              : 'Pieces will appear here when they are published and in stock.'
+          title={
+            q
+              ? `No results for “${q}”`
+              : currentName
+                ? `No ${currentName.toLowerCase()} in this filter`
+                : size || color || inStock || occasion || audience
+                  ? 'Nothing in this filter'
+                  : collection
+                    ? 'Nothing in this collection yet'
+                    : 'Nothing in this edit yet'
           }
-          href={q || size || color || inStock || category ? shopHref({ category }) : undefined}
-          cta={q || size || color || inStock ? 'Clear filters' : undefined}
+          body={
+            q || size || color || inStock || occasion || audience
+              ? 'Try another size, colour, occasion, audience, or spelling — or clear the filters.'
+              : collection
+                ? 'This collection has no published pieces right now.'
+                : 'Pieces will appear here when they are published and in stock.'
+          }
+          href={
+            q || size || color || inStock || occasion || audience
+              ? shopHref({ collection, category: collection ? undefined : category })
+              : collection
+                ? '/shop'
+                : category
+                  ? shopHref({ category })
+                  : undefined
+          }
+          cta={
+            q || size || color || inStock || occasion || audience
+              ? 'Clear filters'
+              : collection
+                ? 'Shop all'
+                : undefined
+          }
         />
       ) : (
-        <>
-          <ProductGrid products={productsResult.data.items} />
-          {productsResult.data.nextCursor ? (
-            <p className="mt-8">
-              <Link
-                href={shopHref(filters, { after: productsResult.data.nextCursor })}
-                className="inline-flex min-h-11 items-center rounded-full border border-ink/15 px-5 py-2.5 text-sm no-underline hover:border-accent"
-              >
-                More pieces
-              </Link>
-            </p>
-          ) : null}
-        </>
+        <ShopMoreGrid
+          key={query}
+          products={productsResult.data.items}
+          nextCursor={productsResult.data.nextCursor}
+          query={query}
+        />
       )}
     </div>
   );

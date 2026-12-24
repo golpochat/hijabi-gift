@@ -14,6 +14,8 @@ export async function generateMetadata({
   return pageMeta(
     name ?? 'Shop',
     `Shop ${name ?? 'modest wear'} from Hijabi Gift, Dublin. ${shopPriceBlurb()}`,
+    undefined,
+    { path: `/shop/${category}` },
   );
 }
 
@@ -22,9 +24,30 @@ export default async function CategoryPage({
   searchParams,
 }: {
   params: Promise<{ category: string }>;
-  searchParams: Promise<{ q?: string; after?: string; size?: string; color?: string; inStock?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    after?: string;
+    size?: string;
+    color?: string;
+    inStock?: string;
+    occasion?: string;
+    audience?: string;
+    sort?: string;
+  }>;
 }) {
   const { category } = await params;
   const q = await searchParams;
-  return <ShopView category={category} q={q.q} after={q.after} size={q.size} color={q.color} inStock={q.inStock} />;
+  return (
+    <ShopView
+      category={category}
+      q={q.q}
+      after={q.after}
+      size={q.size}
+      color={q.color}
+      inStock={q.inStock}
+      occasion={q.occasion}
+      audience={q.audience}
+      sort={q.sort}
+    />
+  );
 }

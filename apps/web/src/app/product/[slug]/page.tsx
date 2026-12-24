@@ -16,11 +16,21 @@ type ProductDetail = ProductCard & {
   coverage?: string;
   originCountry?: string;
   care?: string;
+  occasion?: string | null;
+  opacity?: string | null;
+  hijabStyle?: string | null;
   prayerReady?: boolean;
   categoryName?: string;
   reviews?: { rating: number; body: string; name: string; createdAt?: string }[];
   ratingAvg?: number | null;
   ratingCount?: number;
+};
+
+const OCCASION_LABEL: Record<string, string> = {
+  daily: 'Daily',
+  eid: 'Eid',
+  prayer: 'Prayer',
+  winter: 'Winter',
 };
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -34,6 +44,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       title: p.title,
       description: p.description,
       alternates: { canonical: url },
+      robots: { index: true, follow: true },
       openGraph: {
         type: 'website',
         locale: 'en_IE',
@@ -74,6 +85,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     '@type': 'Product',
     name: product.title,
     description: product.description,
+    url: absoluteUrl(`/product/${product.slug}`),
     image: product.images.map((image) => absoluteUrl(image.url)),
     brand: { '@type': 'Brand', name: BRAND.name },
     offers: range.mixed
@@ -83,13 +95,29 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           lowPrice: (range.min / 100).toFixed(2),
           highPrice: (range.max / 100).toFixed(2),
           availability,
+          url: absoluteUrl(`/product/${product.slug}`),
         }
       : {
           '@type': 'Offer',
           priceCurrency: 'EUR',
           price: (range.min / 100).toFixed(2),
           availability,
+          url: absoluteUrl(`/product/${product.slug}`),
         },
+  };
+  const breadcrumbLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Shop', item: absoluteUrl('/shop') },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: product.categoryName ?? product.categorySlug.replace(/-/g, ' '),
+        item: absoluteUrl(`/shop/${product.categorySlug}`),
+      },
+      { '@type': 'ListItem', position: 3, name: product.title, item: absoluteUrl(`/product/${product.slug}`) },
+    ],
   };
   const categoryLabel = product.categoryName ?? product.categorySlug.replace(/-/g, ' ');
   const comingSoon = Boolean(product.comingSoon);
@@ -127,6 +155,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         </ol>
       </nav>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
       <ProductPdpColumns
         product={product}
         status={status}
@@ -168,6 +197,22 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               <div>
                 <dt className="text-xs uppercase tracking-wider text-ink/55">Coverage</dt>
                 <dd className="mt-1">{product.coverage ?? '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-xs uppercase tracking-wider text-ink/55">Occasion</dt>
+                <dd className="mt-1">{product.occasion ? (OCCASION_LABEL[product.occasion] ?? product.occasion) : '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-xs uppercase tracking-wider text-ink/55">Opacity</dt>
+                <dd className="mt-1">{product.opacity ?? '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-xs uppercase tracking-wider text-ink/55">Hijab style</dt>
+                <dd className="mt-1">{product.hijabStyle ?? '—'}</dd>
+              </div>
+              <div>
+                <dt className="text-xs uppercase tracking-wider text-ink/55">Prayer-ready</dt>
+                <dd className="mt-1">{product.prayerReady ? 'Yes' : 'No'}</dd>
               </div>
               <div>
                 <dt className="text-xs uppercase tracking-wider text-ink/55">Origin</dt>

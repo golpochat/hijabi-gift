@@ -4,23 +4,40 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { availableStock } from '@hijabigift/utils';
 import { MailService } from '../../common/mail.service';
 import { PreorderService } from '../inventory/preorder.service';
+import { SHOP_LOCATION_CODE } from '../inventory/stock.service';
 
 const DEFAULT_LIMIT = 24;
 const MAX_LIMIT = 48;
 
-function encodeCursor(title: string, id: string) {
-  return Buffer.from(JSON.stringify({ t: title, i: id }), 'utf8').toString('base64url');
+type CatalogSort = 'title' | 'newest' | 'price-asc' | 'price-desc';
+
+function encodeCursor(payload: Record<string, string | number>) {
+  return Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
 }
 
 function decodeCursor(raw?: string) {
   if (!raw) return null;
   try {
-    const value = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) as { t?: string; i?: string };
-    if (typeof value.t === 'string' && typeof value.i === 'string') return { t: value.t, i: value.i };
+    return JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) as Record<string, unknown>;
   } catch {
-    /* ignore */
+    return null;
   }
-  return null;
+}
+
+function normalizeSort(value?: string): CatalogSort {
+  if (value === 'newest' || value === 'price-asc' || value === 'price-desc') return value;
+  return 'title';
+}
+
+function normalizeAudience(value?: string) {
+  const next = value?.trim().toUpperCase();
+  if (next === 'ADULT' || next === 'KIDS') return next;
+  return undefined;
+}
+
+function minPriceCents(variants: { priceCents: number }[]) {
+  const prices = variants.map((row) => row.priceCents).filter((n) => Number.isFinite(n));
+  return prices.length ? Math.min(...prices) : Number.POSITIVE_INFINITY;
 }
 
 @Injectable()
@@ -76,6 +93,8 @@ export class CatalogService {
     collection?: string;
     q?: string;
     occasion?: string;
+    audience?: string;
+    sort?: string;
     sku?: string;
     size?: string;
     color?: string;
@@ -85,12 +104,23 @@ export class CatalogService {
     limit?: number;
   }) {
     const limit = Math.min(MAX_LIMIT, Math.max(1, filters.limit ?? DEFAULT_LIMIT));
+    const sort = normalizeSort(filters.sort);
+    const audience = normalizeAudience(filters.audience);
     const cursor = decodeCursor(filters.cursor);
     const variantSome: Prisma.ProductVariantWhereInput = {
       active: true,
       ...(filters.size ? { size: { equals: filters.size, mode: 'insensitive' as const } } : {}),
       ...(filters.color ? { color: { equals: filters.color, mode: 'insensitive' as const } } : {}),
-      ...(filters.inStock ? { inventory: { some: { onHand: { gt: 0 } } } } : {}),
+      ...(filters.inStock
+        ? {
+            inventory: {
+              some: {
+                onHand: { gt: 0 },
+                ...(filters.forSale ? { location: { code: SHOP_LOCATION_CODE } } : {}),
+              },
+            },
+          }
+        : {}),
     };
     const variantFilter =
       filters.size || filters.color || filters.inStock || filters.sku
@@ -114,7 +144,8 @@ export class CatalogService {
       published: true,
       ...(filters.forSale || filters.inStock ? { comingSoon: false } : {}),
       ...(filters.category ? { category: { slug: filters.category } } : {}),
-      ...(filters.occasion ? { occasion: filters.occasion } : {}),
+      ...(filters.occasion ? { occasion: filters.occasion.trim().toLowerCase() } : {}),
+      ...(audience ? { audience } : {}),
       ...(filters.q
         ? {
             OR: [
@@ -129,27 +160,81 @@ export class CatalogService {
         ? { collections: { some: { collection: { slug: filters.collection, published: true } } } }
         : {}),
       ...variantFilter,
-      ...(cursor
+    };
+    const include = {
+      images: { orderBy: { sortOrder: 'asc' as const }, take: 1 },
+      category: true,
+      variants: {
+        where: { active: true },
+        include: {
+          inventory: filters.forSale ? { where: { location: { code: SHOP_LOCATION_CODE } } } : true,
+        },
+      },
+    };
+
+    if (sort === 'price-asc' || sort === 'price-desc') {
+      const products = await this.prisma.product.findMany({
+        where,
+        include,
+        orderBy: [{ title: 'asc' }, { id: 'asc' }],
+      });
+      const ranked = [...products].sort((a, b) => {
+        const priceDelta = minPriceCents(a.variants) - minPriceCents(b.variants);
+        if (priceDelta !== 0) return sort === 'price-asc' ? priceDelta : -priceDelta;
+        return a.id.localeCompare(b.id);
+      });
+      const cursorId = typeof cursor?.i === 'string' ? cursor.i : '';
+      const start = cursorId ? ranked.findIndex((row) => row.id === cursorId) + 1 : 0;
+      const from = start > 0 ? start : 0;
+      const page = ranked.slice(from, from + limit);
+      const last = page[page.length - 1];
+      return {
+        items: page.map((p) => this.toDto(p)),
+        nextCursor:
+          from + limit < ranked.length && last
+            ? encodeCursor({ s: sort, p: minPriceCents(last.variants), i: last.id })
+            : null,
+      };
+    }
+
+    const titleCursor =
+      sort === 'title' && typeof cursor?.t === 'string' && typeof cursor?.i === 'string'
+        ? { t: cursor.t, i: cursor.i }
+        : null;
+    const newestCursor =
+      sort === 'newest' && typeof cursor?.k === 'string' && typeof cursor?.i === 'string'
+        ? { k: new Date(cursor.k), i: cursor.i }
+        : null;
+    const pagedWhere: Prisma.ProductWhereInput = {
+      ...where,
+      ...(titleCursor
+        ? { OR: [{ title: { gt: titleCursor.t } }, { title: titleCursor.t, id: { gt: titleCursor.i } }] }
+        : {}),
+      ...(newestCursor && !Number.isNaN(newestCursor.k.getTime())
         ? {
-            OR: [{ title: { gt: cursor.t } }, { title: cursor.t, id: { gt: cursor.i } }],
+            OR: [
+              { createdAt: { lt: newestCursor.k } },
+              { createdAt: newestCursor.k, id: { lt: newestCursor.i } },
+            ],
           }
         : {}),
     };
     const products = await this.prisma.product.findMany({
-      where,
-      include: {
-        images: { orderBy: { sortOrder: 'asc' }, take: 1 },
-        category: true,
-        variants: { where: { active: true }, include: { inventory: true } },
-      },
-      orderBy: [{ title: 'asc' }, { id: 'asc' }],
+      where: pagedWhere,
+      include,
+      orderBy: sort === 'newest' ? [{ createdAt: 'desc' }, { id: 'desc' }] : [{ title: 'asc' }, { id: 'asc' }],
       take: limit + 1,
     });
     const page = products.slice(0, limit);
     const last = page[page.length - 1];
     return {
       items: page.map((p) => this.toDto(p)),
-      nextCursor: products.length > limit && last ? encodeCursor(last.title, last.id) : null,
+      nextCursor:
+        products.length > limit && last
+          ? sort === 'newest'
+            ? encodeCursor({ k: last.createdAt.toISOString(), i: last.id })
+            : encodeCursor({ t: last.title, i: last.id })
+          : null,
     };
   }
 

@@ -4,6 +4,8 @@ import { pageMeta } from '@/lib/page-meta';
 export const metadata = pageMeta(
   'Returns',
   `${BRAND.returnDays}-day returns for Hijabi Gift orders. Change of mind after dispatch: you pay return postage.`,
+  undefined,
+  { path: '/legal/returns' },
 );
 
 export default function ReturnsPage() {

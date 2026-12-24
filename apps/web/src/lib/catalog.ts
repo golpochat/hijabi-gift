@@ -29,6 +29,21 @@ export async function loadCatalogPage(path: string): Promise<CatalogResult<Catal
   return { ok: true, data: unwrapCatalogList<ProductCard>(result.data) };
 }
 
+export async function loadAllCatalogProducts(): Promise<CatalogResult<ProductCard[]>> {
+  const items: ProductCard[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < 50; page += 1) {
+    const qs = new URLSearchParams({ limit: '48' });
+    if (cursor) qs.set('cursor', cursor);
+    const result = await loadCatalogPage(`/catalog/products?${qs.toString()}`);
+    if (!result.ok) return page === 0 ? result : { ok: true, data: items };
+    items.push(...result.data.items);
+    if (!result.data.nextCursor) return { ok: true, data: items };
+    cursor = result.data.nextCursor;
+  }
+  return { ok: true, data: items };
+}
+
 export function variantPriceRange(variants: { priceCents: number }[]) {
   const prices = variants.map((variant) => variant.priceCents).filter((n) => Number.isFinite(n));
   if (!prices.length) return { min: 0, max: 0, mixed: false };
@@ -37,9 +52,19 @@ export function variantPriceRange(variants: { priceCents: number }[]) {
   return { min, max, mixed: min !== max };
 }
 
-export function catalogPriceLabel(variants: { priceCents: number }[]) {
+export function saleCompareAt(priceCents: number, compareAtCents?: number | null) {
+  return compareAtCents != null && compareAtCents > priceCents ? compareAtCents : null;
+}
+
+export function catalogPriceLabel(variants: { priceCents: number; compareAtCents?: number | null }[]) {
   const { min, mixed } = variantPriceRange(variants);
   return mixed ? `from ${formatEur(min)}` : formatEur(min);
+}
+
+export function catalogCompareAtLabel(variants: { priceCents: number; compareAtCents?: number | null }[]) {
+  const { min } = variantPriceRange(variants);
+  const sale = variants.find((variant) => variant.priceCents === min && saleCompareAt(variant.priceCents, variant.compareAtCents));
+  return sale ? formatEur(sale.compareAtCents as number) : null;
 }
 
 export function groupVariantsBySize<T extends { size: string }>(variants: T[]) {

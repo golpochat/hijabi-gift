@@ -1,9 +1,9 @@
 import { api } from '@/lib/api';
-import { pageMeta } from '@/lib/page-meta';
+import { privateMeta } from '@/lib/page-meta';
 import { OrderFindForm } from '@/components/order-find';
 import { OrderReceipt, type TrackedOrder } from './order-receipt';
 
-export const metadata = pageMeta('Order', 'Track a Hijabi Gift order with the link from your confirmation email.');
+export const metadata = privateMeta('Order', 'Track a Hijabi Gift order with the link from your confirmation email.');
 
 export default async function OrderPage({
   params,

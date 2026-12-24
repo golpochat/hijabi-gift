@@ -6,6 +6,8 @@ import { starterSizeCharts, type SizeChartDto } from '@hijabigift/utils';
 export const metadata = pageMeta(
   'Size guide',
   'House garment measurements for Hijabi Gift. Charts can be updated by category and audience.',
+  undefined,
+  { path: '/size-guide' },
 );
 
 export default async function SizeGuidePage({

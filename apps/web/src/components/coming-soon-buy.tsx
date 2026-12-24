@@ -15,7 +15,7 @@ import {
   uniqueColors,
   uniqueSizes,
 } from '@hijabigift/utils';
-import { variantPriceRange } from '@/lib/catalog';
+import { saleCompareAt, variantPriceRange } from '@/lib/catalog';
 import { ChoiceChip, fieldClass } from '@/components/dashboard-ui';
 import { MeasureUnitToggle } from '@/components/measure-unit-toggle';
 import { useMeasureUnit } from '@/lib/measure-unit';
@@ -28,6 +28,7 @@ type Variant = {
   size: string;
   color: string;
   priceCents: number;
+  compareAtCents?: number | null;
   available: number;
   preorderLimit?: number;
 };
@@ -73,6 +74,7 @@ export function ComingSoonBuy({
   const range = variantPriceRange(variants);
   const canPreorder = Boolean(selected && selected.available > 0);
   const anyPreorder = variants.some((row) => (row.preorderLimit ?? 0) > 0);
+  const compareAt = selected ? saleCompareAt(selected.priceCents, selected.compareAtCents) : null;
 
   const sizeOptions = useMemo(
     () =>
@@ -130,6 +132,7 @@ export function ComingSoonBuy({
   return (
     <>
       <p className="mt-4 text-xl">
+        {compareAt ? <span className="mr-2 text-base text-ink/45 line-through">{formatEur(compareAt)}</span> : null}
         {formatEur(selected?.priceCents ?? range.min)}
         {range.mixed ? ` – ${formatEur(range.max)}` : ''}
         {priceTaxSuffix()}
@@ -194,7 +197,7 @@ export function ComingSoonBuy({
             </p>
             <p className="text-sm text-ink/55">
               {canPreorder
-                ? `${selected?.available ?? 0} pre-order ${selected?.available === 1 ? 'place' : 'places'} left · SKU ${selected?.sku ?? '—'}`
+                ? `${selected?.available ?? 0} pre-order ${selected?.available === 1 ? 'place' : 'places'} left`
                 : 'This size is fully reserved. Join the queue below.'}
             </p>
             {me && !canShop(me) ? (

@@ -1,6 +1,6 @@
-import { pageMeta } from '@/lib/page-meta';
+import { privateMeta } from '@/lib/page-meta';
 
-export const metadata = pageMeta(
+export const metadata = privateMeta(
   'Checkout',
   'Pay as a guest or sign in. Ireland delivery and Dublin collection. Card payments via Stripe.',
 );

@@ -1,6 +1,6 @@
-import { pageMeta } from '@/lib/page-meta';
+import { privateMeta } from '@/lib/page-meta';
 
-export const metadata = pageMeta(
+export const metadata = privateMeta(
   'Sign in',
   'Sign in to Hijabi Gift to track orders, save addresses, or open a work console.',
 );

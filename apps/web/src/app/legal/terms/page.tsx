@@ -4,6 +4,8 @@ import { pageMeta } from '@/lib/page-meta';
 export const metadata = pageMeta(
   'Terms',
   `Purchase terms for ${BRAND.name}, Dublin. Irish and EU consumer law. Euro prices.`,
+  undefined,
+  { path: '/legal/terms' },
 );
 
 export default function TermsPage() {

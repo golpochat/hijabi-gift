@@ -48,7 +48,18 @@ const nextConfig: NextConfig = {
         source: '/sw.js',
         headers: [{ key: 'Cache-Control', value: 'no-cache' }, { key: 'Service-Worker-Allowed', value: '/' }],
       },
+      {
+        source: '/manifest.webmanifest',
+        headers: [{ key: 'Cache-Control', value: 'no-cache' }],
+      },
+      {
+        source: '/till.webmanifest',
+        headers: [{ key: 'Cache-Control', value: 'no-cache' }],
+      },
     ];
+  },
+  async redirects() {
+    return [{ source: '/faq', destination: '/delivery', permanent: true }];
   },
   async rewrites() {
     return [{ source: '/api/v1/:path*', destination: `${apiOrigin}/api/v1/:path*` }];

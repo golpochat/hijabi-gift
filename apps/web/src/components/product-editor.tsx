@@ -23,6 +23,7 @@ import {
   Toggle,
   fieldClass,
 } from '@/components/dashboard-ui';
+import { API, apiErrorMessage } from '@/lib/api';
 
 export type AdminCategory = { id: string; name: string; slug: string };
 export type AdminVariant = {
@@ -31,6 +32,7 @@ export type AdminVariant = {
   size: string;
   color: string;
   priceCents: number;
+  compareAtCents?: number | null;
   costCents?: number;
   active: boolean;
   preorderLimit?: number;
@@ -59,6 +61,7 @@ export type StyleVariantInput = {
   color: string;
   costCents: number;
   priceCents: number;
+  compareAtCents?: number;
 };
 
 export type StyleCreateInput = {
@@ -79,7 +82,15 @@ export type StyleSaveInput = {
   audience: 'ADULT' | 'KIDS';
   comingSoon: boolean;
   releaseAt: string | null;
-  variants: { id: string; sku: string; costCents: number; priceCents: number; active: boolean; preorderLimit: number }[];
+  variants: {
+    id: string;
+    sku: string;
+    costCents: number;
+    priceCents: number;
+    compareAtCents: number | null;
+    active: boolean;
+    preorderLimit: number;
+  }[];
 };
 
 type DraftRow = {
@@ -88,6 +99,7 @@ type DraftRow = {
   color: string;
   sku: string;
   price: string;
+  compareAt: string;
   cost: string;
 };
 
@@ -104,9 +116,13 @@ function eurosToCents(value: string) {
   return Math.round(n * 100);
 }
 
-function centsToInput(cents: number | undefined) {
+function centsToInput(cents: number | undefined | null) {
   if (cents == null || !Number.isFinite(cents)) return '';
   return (cents / 100).toFixed(2);
+}
+
+function optionalCents(value: string) {
+  return value.trim() ? eurosToCents(value) : null;
 }
 
 function toggleValue(list: string[], value: string) {
@@ -127,22 +143,26 @@ export function ProductEditor({
   mode,
   product,
   categories,
+  canAddCategory = false,
   busy,
   error,
   onClose,
   onCreate,
   onSave,
   onAddSkus,
+  onCategoryCreated,
 }: {
   mode: 'create' | 'edit' | 'add-skus';
   product?: AdminProduct;
   categories: AdminCategory[];
+  canAddCategory?: boolean;
   busy: boolean;
   error: string;
   onClose: () => void;
   onCreate: (payload: StyleCreateInput) => void;
   onSave: (payload: StyleSaveInput) => void;
   onAddSkus: (payload: StyleVariantInput[]) => void;
+  onCategoryCreated?: (category: AdminCategory) => void;
 }) {
   const editing = mode === 'edit' ? product : null;
   const addingTo = mode === 'add-skus' ? product : null;
@@ -151,6 +171,11 @@ export function ProductEditor({
 
   const [title, setTitle] = useState(editing?.title ?? addingTo?.title ?? '');
   const [categoryId, setCategoryId] = useState(editing?.categoryId ?? addingTo?.categoryId ?? '');
+  const [createdCategories, setCreatedCategories] = useState<AdminCategory[]>([]);
+  const [addingCategory, setAddingCategory] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [categoryBusy, setCategoryBusy] = useState(false);
+  const [categoryError, setCategoryError] = useState('');
   const [description, setDescription] = useState(editing?.description ?? '');
   const [descTouched, setDescTouched] = useState(mode !== 'create');
   const [occasion, setOccasion] = useState(
@@ -173,9 +198,11 @@ export function ProductEditor({
     centsToInput((editing ?? addingTo)?.variants[0]?.priceCents),
   );
   const [sharedCost, setSharedCost] = useState(centsToInput((editing ?? addingTo)?.variants[0]?.costCents) || '0.00');
+  const [sharedCompareAt, setSharedCompareAt] = useState('');
   const [skipped, setSkipped] = useState<string[]>([]);
   const [skuOverride, setSkuOverride] = useState<Record<string, string>>({});
   const [priceOverride, setPriceOverride] = useState<Record<string, string>>({});
+  const [compareOverride, setCompareOverride] = useState<Record<string, string>>({});
   const [costOverride, setCostOverride] = useState<Record<string, string>>({});
   const [variantDrafts, setVariantDrafts] = useState(
     () =>
@@ -185,13 +212,19 @@ export function ProductEditor({
         size: row.size,
         color: row.color,
         price: centsToInput(row.priceCents),
+        compareAt: centsToInput(row.compareAtCents),
         cost: centsToInput(row.costCents) || '0.00',
         active: row.active,
         preorderLimit: String(row.preorderLimit ?? 0),
       })),
   );
 
-  const category = categories.find((row) => row.id === categoryId);
+  const categoryOptions = useMemo(() => {
+    const map = new Map(categories.map((row) => [row.id, row]));
+    for (const row of createdCategories) map.set(row.id, row);
+    return [...map.values()];
+  }, [categories, createdCategories]);
+  const category = categoryOptions.find((row) => row.id === categoryId);
   const existingComboKeys = ((editing ?? addingTo)?.variants ?? []).map((row) => styleComboKey(row.size, row.color));
   const existingCombos = new Set(existingComboKeys);
   const slug = slugify(title) || (editing ?? addingTo)?.slug || 'style';
@@ -228,21 +261,49 @@ export function ProductEditor({
           color: row.color,
           sku: skuOverride[key] || variantSku(slug, row.size, row.color),
           price: priceOverride[key] ?? sharedPrice,
+          compareAt: compareOverride[key] ?? sharedCompareAt,
           cost: costOverride[key] ?? sharedCost,
         };
       });
-  }, [mode, sizes, colors, skipped, existingComboKeys, skuOverride, slug, priceOverride, sharedPrice, costOverride, sharedCost]);
+  }, [mode, sizes, colors, skipped, existingComboKeys, skuOverride, slug, priceOverride, sharedPrice, compareOverride, sharedCompareAt, costOverride, sharedCost]);
 
-  function applyCategory(nextId: string) {
+  function applyCategory(nextId: string, known?: AdminCategory) {
     setCategoryId(nextId);
     if (mode !== 'create') return;
-    const next = categories.find((row) => row.id === nextId);
+    const next = known ?? categoryOptions.find((row) => row.id === nextId);
     const defaults = styleDefaultsForCategory(next?.slug);
     setSizes(defaults.sizes);
     setColors(defaults.colors);
     setOccasion(defaults.occasion);
     setSkipped([]);
     setSkuOverride({});
+  }
+
+  async function saveCategory() {
+    const name = newCategoryName.trim();
+    if (name.length < 2) {
+      setCategoryError('Enter a category name.');
+      return;
+    }
+    setCategoryError('');
+    setCategoryBusy(true);
+    const res = await fetch(`${API}/admin/categories`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    });
+    const payload = (await res.json().catch(() => null)) as AdminCategory | { message?: string } | null;
+    setCategoryBusy(false);
+    if (!res.ok || !payload || !('id' in payload)) {
+      setCategoryError(apiErrorMessage(payload, 'Could not add this category.'));
+      return;
+    }
+    setCreatedCategories((current) => [...current, payload]);
+    onCategoryCreated?.(payload);
+    applyCategory(payload.id, payload);
+    setNewCategoryName('');
+    setAddingCategory(false);
   }
 
   function addCustomSize() {
@@ -268,6 +329,7 @@ export function ProductEditor({
       color: row.color,
       costCents: eurosToCents(row.cost),
       priceCents: eurosToCents(row.price),
+      ...(optionalCents(row.compareAt) != null ? { compareAtCents: optionalCents(row.compareAt) as number } : {}),
     }));
   }
 
@@ -303,6 +365,7 @@ export function ProductEditor({
         sku: row.sku.trim(),
         costCents: eurosToCents(row.cost),
         priceCents: eurosToCents(row.price),
+        compareAtCents: optionalCents(row.compareAt),
         active: row.active,
         preorderLimit: Math.max(0, Number.parseInt(row.preorderLimit, 10) || 0),
       })),
@@ -334,16 +397,74 @@ export function ProductEditor({
                   placeholder="French jilbab"
                 />
               </Field>
-              <Field label="Category">
-                <Select
-                  value={categoryId}
-                  onChange={applyCategory}
-                  required
-                  className={fieldClass}
-                  options={categories.map((row) => ({ value: row.id, label: row.name }))}
-                  placeholder="Category"
-                />
-              </Field>
+              <div>
+                <Field label="Category">
+                  <Select
+                    value={categoryId}
+                    onChange={applyCategory}
+                    required
+                    className={fieldClass}
+                    options={categoryOptions.map((row) => ({ value: row.id, label: row.name }))}
+                    placeholder="Category"
+                  />
+                </Field>
+                {canAddCategory ? (
+                  addingCategory ? (
+                    <div className="mt-2 grid gap-2">
+                      <input
+                        value={newCategoryName}
+                        onChange={(e) => {
+                          setNewCategoryName(e.target.value);
+                          if (categoryError) setCategoryError('');
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            void saveCategory();
+                          }
+                        }}
+                        className={fieldClass}
+                        placeholder="New category name"
+                        maxLength={80}
+                        autoFocus
+                      />
+                      {categoryError ? (
+                        <p className="text-sm text-red-700" role="alert">
+                          {categoryError}
+                        </p>
+                      ) : (
+                        <p className="text-xs text-ink/45">Category names must be unique.</p>
+                      )}
+                      <div className="flex flex-wrap gap-2">
+                        <SecondaryButton type="button" onClick={() => void saveCategory()} disabled={categoryBusy || busy}>
+                          Save category
+                        </SecondaryButton>
+                        <SecondaryButton
+                          type="button"
+                          onClick={() => {
+                            setAddingCategory(false);
+                            setNewCategoryName('');
+                            setCategoryError('');
+                          }}
+                        >
+                          Cancel
+                        </SecondaryButton>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      className="mt-2 text-sm text-primary underline-offset-2 hover:underline"
+                      onClick={() => {
+                        setCategoryError('');
+                        setAddingCategory(true);
+                      }}
+                    >
+                      Add category
+                    </button>
+                  )
+                ) : null}
+              </div>
               <Field label="Audience">
                 <Select
                   value={audience}
@@ -498,6 +619,15 @@ export function ProductEditor({
                   className={fieldClass}
                 />
               </Field>
+              <Field label="Compare-at EUR" hint="Optional. Shown struck through when it is higher than the price.">
+                <input
+                  value={sharedCompareAt}
+                  onChange={(e) => setSharedCompareAt(e.target.value)}
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  className={fieldClass}
+                />
+              </Field>
             </div>
             <div>
               <p className="mb-1.5 text-xs uppercase tracking-wider text-ink/55">
@@ -505,13 +635,14 @@ export function ProductEditor({
               </p>
               {draftRows.length ? (
                 <div className="min-w-0 overflow-x-auto rounded-xl border border-ink/10">
-                  <table className="w-full min-w-[36rem] text-left text-sm">
+                  <table className="w-full min-w-[42rem] text-left text-sm">
                     <thead className="bg-accent/10 text-xs uppercase tracking-wider text-ink/55">
                       <tr>
                         <th className="px-3 py-2 font-medium">Size</th>
                         <th className="px-3 py-2 font-medium">Colour</th>
                         <th className="px-3 py-2 font-medium">SKU</th>
                         <th className="px-3 py-2 font-medium">Price</th>
+                        <th className="px-3 py-2 font-medium">Compare-at</th>
                         <th className="px-3 py-2 font-medium">Cost</th>
                         <th className="px-3 py-2 font-medium" />
                       </tr>
@@ -532,6 +663,14 @@ export function ProductEditor({
                             <input
                               value={row.price}
                               onChange={(e) => setPriceOverride((current) => ({ ...current, [row.key]: e.target.value }))}
+                              inputMode="decimal"
+                              className={fieldClass}
+                            />
+                          </td>
+                          <td className="px-3 py-2">
+                            <input
+                              value={row.compareAt}
+                              onChange={(e) => setCompareOverride((current) => ({ ...current, [row.key]: e.target.value }))}
                               inputMode="decimal"
                               className={fieldClass}
                             />
@@ -567,12 +706,13 @@ export function ProductEditor({
           <div>
             <p className="mb-1.5 text-xs uppercase tracking-wider text-ink/55">SKUs</p>
             <div className="min-w-0 overflow-x-auto rounded-xl border border-ink/10">
-              <table className="w-full min-w-[36rem] text-left text-sm">
+              <table className="w-full min-w-[42rem] text-left text-sm">
                 <thead className="bg-accent/10 text-xs uppercase tracking-wider text-ink/55">
                   <tr>
                     <th className="px-3 py-2 font-medium">Size / colour</th>
                     <th className="px-3 py-2 font-medium">SKU</th>
                     <th className="px-3 py-2 font-medium">Price</th>
+                    <th className="px-3 py-2 font-medium">Compare-at</th>
                     <th className="px-3 py-2 font-medium">Cost</th>
                     <th className="px-3 py-2 font-medium">Pre-order cap</th>
                     <th className="px-3 py-2 font-medium">Active</th>
@@ -595,12 +735,24 @@ export function ProductEditor({
                           className={fieldClass}
                         />
                       </td>
-                      <td className="px-3 py-2">
+                          <td className="px-3 py-2">
                         <input
                           value={row.price}
                           onChange={(e) =>
                             setVariantDrafts((current) =>
                               current.map((item) => (item.id === row.id ? { ...item, price: e.target.value } : item)),
+                            )
+                          }
+                          inputMode="decimal"
+                          className={fieldClass}
+                        />
+                      </td>
+                      <td className="px-3 py-2">
+                        <input
+                          value={row.compareAt}
+                          onChange={(e) =>
+                            setVariantDrafts((current) =>
+                              current.map((item) => (item.id === row.id ? { ...item, compareAt: e.target.value } : item)),
                             )
                           }
                           inputMode="decimal"

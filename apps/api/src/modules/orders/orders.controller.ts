@@ -1,8 +1,15 @@
 import { Body, Controller, Get, Inject, Param, Post, Query, UseGuards } from '@nestjs/common';
-import { CurrentUser, OptionalJwtGuard, ShopperGuard } from '../../common/auth';
+import { CurrentUser, JwtAuthGuard, OptionalJwtGuard, PermissionsGuard, RequirePermissions, ShopperGuard } from '../../common/auth';
 import { OrdersService } from './orders.service';
 import { CommerceService } from '../commerce/commerce.service';
-import { checkoutQuoteSchema, checkoutSchema, orderLookupSchema, returnRequestSchema } from '@hijabigift/validation';
+import {
+  checkoutQuoteSchema,
+  checkoutSchema,
+  orderLookupSchema,
+  returnRequestSchema,
+  staffReturnLookupSchema,
+  staffReturnStartSchema,
+} from '@hijabigift/validation';
 import { SalesChannel } from '@prisma/client';
 
 @Controller()
@@ -47,5 +54,28 @@ export class OrdersController {
   returns(@Body() body: unknown, @CurrentUser() user?: { sub: string }) {
     const dto = returnRequestSchema.parse(body);
     return this.orders.requestReturn(user?.sub, dto);
+  }
+
+  @Get('staff/returns/lookup')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermissions('orders.read')
+  staffReturnLookup(@Query('q') q?: string) {
+    const dto = staffReturnLookupSchema.parse({ q: q ?? '' });
+    return this.orders.lookupStaffReturn(dto.q);
+  }
+
+  @Post('staff/returns')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermissions('orders.pack')
+  staffReturnStart(@Body() body: unknown, @CurrentUser() user: { sub: string }) {
+    const dto = staffReturnStartSchema.parse(body);
+    return this.orders.requestReturn(user.sub, dto, { staff: true });
+  }
+
+  @Post('staff/orders/:id/collect')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @RequirePermissions('orders.pack')
+  staffCollectTillSale(@Param('id') id: string, @CurrentUser() user: { sub: string }) {
+    return this.orders.collectPosHandover(id, user.sub);
   }
 }

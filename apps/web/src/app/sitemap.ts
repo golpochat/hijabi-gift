@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { loadCatalog, loadCatalogPage, type Category, type Collection } from '@/lib/catalog';
+import { loadAllCatalogProducts, loadCatalog, type Category, type Collection } from '@/lib/catalog';
 
 const site = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 
@@ -8,7 +8,9 @@ const staticPaths = [
   '/shop',
   '/about',
   '/contact',
+  '/delivery',
   '/size-guide',
+  '/legal/business',
   '/legal/terms',
   '/legal/privacy',
   '/legal/returns',
@@ -18,7 +20,7 @@ const staticPaths = [
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [products, collections, categories] = await Promise.all([
-    loadCatalogPage('/catalog/products'),
+    loadAllCatalogProducts(),
     loadCatalog<Collection[]>('/catalog/collections'),
     loadCatalog<Category[]>('/catalog/categories'),
   ]);
@@ -34,11 +36,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const row of categories.data) extra.push(`/shop/${row.slug}`);
   }
   if (products.ok) {
-    for (const product of products.data.items) extra.push(`/product/${product.slug}`);
+    for (const product of products.data) extra.push(`/product/${product.slug}`);
   }
 
+  const now = new Date();
   return [...staticPaths, ...extra].map((path) => ({
     url: `${site}${path}`,
+    lastModified: now,
     changeFrequency: path.startsWith('/product/') ? 'daily' : 'weekly',
     priority: path === '' ? 1 : path.startsWith('/product/') ? 0.7 : 0.6,
   }));

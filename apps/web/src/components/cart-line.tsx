@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { formatEur } from '@hijabigift/utils';
 import type { CartLine } from '@/lib/cart-store';
 import { StorefrontImage } from '@/components/storefront-image';
@@ -26,21 +27,35 @@ export function CartLineRow({
   const soldOut = item.available != null && item.available < 1;
   const holdGone = item.reserved === false && !item.preorder;
   const overSold = item.available != null && item.available > 0 && item.quantity > item.available;
+  const href = item.slug ? `/product/${item.slug}` : null;
+  const titleClass = compact ? 'truncate text-sm font-medium' : 'font-medium';
 
   return (
     <li className={compact ? 'py-3' : 'py-5'}>
       <div className="flex items-start gap-3">
         {thumb ? (
-          <div
-            className={`relative shrink-0 overflow-hidden rounded-lg bg-ink/5 ${compact ? 'h-16 w-14' : 'h-20 w-[4.5rem]'}`}
-          >
-            <StorefrontImage src={thumb.url} alt={thumb.alt} sizes="72px" />
-          </div>
+          href ? (
+            <Link href={href} className={`relative shrink-0 overflow-hidden rounded-lg bg-ink/5 ${compact ? 'h-16 w-14' : 'h-20 w-[4.5rem]'}`}>
+              <StorefrontImage src={thumb.url} alt={thumb.alt} sizes="72px" />
+            </Link>
+          ) : (
+            <div
+              className={`relative shrink-0 overflow-hidden rounded-lg bg-ink/5 ${compact ? 'h-16 w-14' : 'h-20 w-[4.5rem]'}`}
+            >
+              <StorefrontImage src={thumb.url} alt={thumb.alt} sizes="72px" />
+            </div>
+          )
         ) : null}
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className={compact ? 'truncate text-sm font-medium' : 'font-medium'}>{item.title}</p>
+              {href ? (
+                <Link href={href} className={`${titleClass} no-underline hover:text-accent`}>
+                  {item.title}
+                </Link>
+              ) : (
+                <p className={titleClass}>{item.title}</p>
+              )}
               <p className={`mt-1 ${compact ? 'text-xs' : 'text-sm'} text-ink/70`}>
                 {item.size} / {item.color}
                 <span className="text-ink/55"> · {formatEur(item.unitPriceCents)} each</span>

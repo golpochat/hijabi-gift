@@ -5,6 +5,7 @@ export type CartLine = {
   id: string;
   variantId: string;
   sku: string;
+  slug?: string;
   title: string;
   size: string;
   color: string;

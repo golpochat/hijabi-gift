@@ -292,6 +292,23 @@ export const returnRequestSchema = z.object({
     .min(1),
 });
 
+export const staffReturnLookupSchema = z.object({
+  q: z.string().trim().min(4).max(80),
+});
+
+export const staffReturnStartSchema = z.object({
+  orderId: z.string().uuid(),
+  reason: z.string().min(5).max(500),
+  items: z
+    .array(
+      z.object({
+        orderItemId: z.string().uuid(),
+        quantity: z.number().int().min(1),
+      }),
+    )
+    .min(1),
+});
+
 export const reviewCreateSchema = z.object({
   productId: z.string().uuid(),
   rating: z.number().int().min(1).max(5),
@@ -399,6 +416,15 @@ export const collectionCreateSchema = z.object({
 });
 
 export const collectionPatchSchema = collectionCreateSchema.partial().strict();
+
+export const categoryCreateSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  slug: z.string().trim().max(80).optional(),
+  description: z.string().trim().max(300).optional().nullable(),
+  sortOrder: z.number().int().min(0).max(999).optional(),
+});
+
+export const categoryPatchSchema = categoryCreateSchema.partial().strict();
 
 const supplierCountry = z
   .string()

@@ -2,9 +2,16 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { catalogSizeLabel } from '@hijabigift/utils';
+import { CATALOG_OCCASIONS, catalogSizeLabel } from '@hijabigift/utils';
 import { Select } from '@/components/select';
-import { shopHref, type ShopFilters } from '@/lib/shop';
+import { SHOP_SORTS, shopHref, type ShopFilters } from '@/lib/shop';
+
+const OCCASION_LABEL: Record<(typeof CATALOG_OCCASIONS)[number], string> = {
+  daily: 'Daily',
+  eid: 'Eid',
+  prayer: 'Prayer',
+  winter: 'Winter',
+};
 
 function chipClass(active: boolean) {
   return `inline-flex min-h-11 items-center rounded-full border px-4 py-2.5 text-sm no-underline ${
@@ -26,7 +33,8 @@ export function ShopFiltersBar({
 }) {
   const router = useRouter();
   const inStock = filters.inStock === '1' || filters.inStock === 'true';
-  const active = Boolean(filters.q || filters.size || filters.color || inStock);
+  const sort = filters.sort && filters.sort !== 'title' ? filters.sort : '';
+  const active = Boolean(filters.q || filters.size || filters.color || inStock || filters.occasion || filters.audience || sort);
 
   function go(patch: Partial<ShopFilters>) {
     router.push(shopHref({ ...filters, after: undefined }, patch));
@@ -59,6 +67,34 @@ export function ShopFiltersBar({
             ]}
           />
         ) : null}
+        <Select
+          value={filters.occasion ?? ''}
+          onChange={(value) => go({ occasion: value || undefined })}
+          placeholder="All occasions"
+          className={selectClass}
+          options={[
+            { value: '', label: 'All occasions' },
+            ...CATALOG_OCCASIONS.map((item) => ({ value: item, label: OCCASION_LABEL[item] })),
+          ]}
+        />
+        <Select
+          value={filters.audience ?? ''}
+          onChange={(value) => go({ audience: value || undefined })}
+          placeholder="All audiences"
+          className={selectClass}
+          options={[
+            { value: '', label: 'All audiences' },
+            { value: 'ADULT', label: 'Adult' },
+            { value: 'KIDS', label: 'Kids' },
+          ]}
+        />
+        <Select
+          value={sort}
+          onChange={(value) => go({ sort: value || undefined })}
+          placeholder="Name A–Z"
+          className={selectClass}
+          options={SHOP_SORTS.map((item) => ({ value: item.value === 'title' ? '' : item.value, label: item.label }))}
+        />
         <Link
           href={shopHref({ ...filters, after: undefined }, { inStock: inStock ? undefined : '1' })}
           className={chipClass(inStock)}
@@ -88,7 +124,22 @@ export function ShopFiltersBar({
               In stock ×
             </Link>
           ) : null}
-          <Link href={shopHref({ category: filters.category })} className="text-sm text-ink/70">
+          {filters.occasion ? (
+            <Link href={shopHref({ ...filters, after: undefined }, { occasion: undefined })} className={chipClass(true)}>
+              {OCCASION_LABEL[filters.occasion as keyof typeof OCCASION_LABEL] ?? filters.occasion} ×
+            </Link>
+          ) : null}
+          {filters.audience ? (
+            <Link href={shopHref({ ...filters, after: undefined }, { audience: undefined })} className={chipClass(true)}>
+              {filters.audience === 'KIDS' ? 'Kids' : 'Adult'} ×
+            </Link>
+          ) : null}
+          {sort ? (
+            <Link href={shopHref({ ...filters, after: undefined }, { sort: undefined })} className={chipClass(true)}>
+              {SHOP_SORTS.find((item) => item.value === sort)?.label ?? sort} ×
+            </Link>
+          ) : null}
+          <Link href={shopHref({ collection: filters.collection, category: filters.collection ? undefined : filters.category })} className="text-sm text-ink/70">
             Clear filters
           </Link>
         </div>

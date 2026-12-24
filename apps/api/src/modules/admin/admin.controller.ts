@@ -24,6 +24,8 @@ import {
   locationPatchSchema,
   collectionCreateSchema,
   collectionPatchSchema,
+  categoryCreateSchema,
+  categoryPatchSchema,
   reviewModerateSchema,
   sizeChartUpsertSchema,
 } from '@hijabigift/validation';
@@ -705,6 +707,126 @@ export class AdminController {
       meta: dto,
     });
     return location;
+  }
+
+  @Get('categories')
+  @RequirePermissions('catalog.read')
+  adminCategories() {
+    return this.prisma.category.findMany({
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      include: { _count: { select: { products: true } } },
+    });
+  }
+
+  @Post('categories')
+  @RequirePermissions('catalog.write')
+  async createCategory(@Body() body: unknown, @CurrentUser() user: { sub: string }) {
+    const dto = categoryCreateSchema.parse(body);
+    const name = dto.name.trim();
+    const slug = slugify(dto.slug?.trim() || name);
+    if (!slug) throw new BadRequestException('Enter a category name that can form a URL slug.');
+    await this.assertCategoryUnique(name, slug);
+    const last = await this.prisma.category.aggregate({ _max: { sortOrder: true } });
+    try {
+      const category = await this.prisma.category.create({
+        data: {
+          name,
+          slug,
+          description: dto.description || null,
+          sortOrder: dto.sortOrder ?? (last._max.sortOrder ?? 0) + 1,
+        },
+      });
+      await writeAudit(this.prisma, {
+        actorId: user.sub,
+        action: 'category.create',
+        entity: 'Category',
+        entityId: category.id,
+      });
+      return category;
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        throw new BadRequestException('That category slug is already in use');
+      }
+      throw err;
+    }
+  }
+
+  @Patch('categories/:id')
+  @RequirePermissions('catalog.write')
+  async updateCategory(@Param('id') id: string, @Body() body: unknown, @CurrentUser() user: { sub: string }) {
+    const dto = categoryPatchSchema.parse(body);
+    const existing = await this.prisma.category.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Category not found.');
+    const name = dto.name?.trim() || existing.name;
+    const slug = dto.slug ? slugify(dto.slug) : existing.slug;
+    if (!slug) throw new BadRequestException('Enter a category slug.');
+    await this.assertCategoryUnique(name, slug, id);
+    try {
+      const category = await this.prisma.category.update({
+        where: { id },
+        data: {
+          name,
+          slug,
+          ...(dto.description !== undefined ? { description: dto.description || null } : {}),
+          ...(dto.sortOrder !== undefined ? { sortOrder: dto.sortOrder } : {}),
+        },
+      });
+      if (slug !== existing.slug) {
+        await this.prisma.sizeChart.updateMany({
+          where: { categorySlug: existing.slug },
+          data: { categorySlug: slug },
+        });
+      }
+      await writeAudit(this.prisma, {
+        actorId: user.sub,
+        action: 'category.update',
+        entity: 'Category',
+        entityId: id,
+        meta: dto,
+      });
+      return category;
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        throw new BadRequestException('That category slug is already in use');
+      }
+      throw err;
+    }
+  }
+
+  @Delete('categories/:id')
+  @RequirePermissions('catalog.write')
+  async deleteCategory(@Param('id') id: string, @CurrentUser() user: { sub: string }) {
+    const existing = await this.prisma.category.findUnique({
+      where: { id },
+      include: { _count: { select: { products: true } } },
+    });
+    if (!existing) throw new NotFoundException('Category not found.');
+    if (existing._count.products > 0) {
+      throw new BadRequestException('Move or delete the styles in this category first.');
+    }
+    await this.prisma.sizeChart.deleteMany({ where: { categorySlug: existing.slug } });
+    await this.prisma.category.delete({ where: { id } });
+    await writeAudit(this.prisma, {
+      actorId: user.sub,
+      action: 'category.delete',
+      entity: 'Category',
+      entityId: id,
+    });
+    return { ok: true };
+  }
+
+  private async assertCategoryUnique(name: string, slug: string, exceptId?: string) {
+    const clash = await this.prisma.category.findFirst({
+      where: {
+        ...(exceptId ? { id: { not: exceptId } } : {}),
+        OR: [{ slug }, { name: { equals: name, mode: 'insensitive' } }],
+      },
+    });
+    if (!clash) return;
+    if (clash.name.localeCompare(name, undefined, { sensitivity: 'accent' }) === 0) {
+      throw new BadRequestException('That category name is already in use');
+    }
+    throw new BadRequestException('That category slug is already in use');
   }
 
   @Get('collections')

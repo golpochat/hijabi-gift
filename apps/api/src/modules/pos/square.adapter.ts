@@ -1,5 +1,5 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { OrderStatus, SalesChannel } from '@prisma/client';
+import { LocationType, OrderStatus, SalesChannel } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StockService } from '../inventory/stock.service';
 import { OrdersService } from '../orders/orders.service';
@@ -10,6 +10,7 @@ import { buildEscPosReceipt, tillTicketNo } from './escpos-receipt';
 import { ThermalPrinterService } from './thermal-printer';
 import { MailService } from '../../common/mail.service';
 import { writeAudit } from '../../common/audit';
+import { SHOP_LOCATION_CODE } from '../inventory/stock.service';
 
 const TILL_EMAIL = 'pos@hijabigift.com';
 
@@ -52,79 +53,101 @@ export class SquarePosAdapter implements PosAdapter {
       where: { sku: { in: input.lines.map((l) => l.sku) } },
       include: { product: true },
     });
+    const locationId = await this.resolveTillLocation(input);
+    const fulfillment = input.fulfillment ?? 'COLLECTION';
+    const paymentMethod = input.paymentMethod ?? 'CASH';
+    await this.commerce.assertFulfilment(fulfillment, SalesChannel.POS);
+    await this.commerce.assertPublicPayment(paymentMethod, SalesChannel.POS);
     const cart = await this.prisma.cart.create({
       data: { channel: SalesChannel.POS },
     });
-    for (const line of input.lines) {
-      const variant = variants.find((v) => v.sku === line.sku);
-      if (!variant) throw new BadRequestException(`Unknown SKU ${line.sku}`);
-      if (!variant.active || !variant.product.published || variant.product.comingSoon) {
-        throw new BadRequestException(`${line.sku} is not available to sell.`);
+    const reserved: { variantId: string; quantity: number }[] = [];
+    let orderCreated = false;
+    try {
+      for (const line of input.lines) {
+        const variant = variants.find((v) => v.sku === line.sku);
+        if (!variant) throw new BadRequestException(`Unknown SKU ${line.sku}`);
+        if (!variant.active || !variant.product.published || variant.product.comingSoon) {
+          throw new BadRequestException(`${line.sku} is not available to sell.`);
+        }
+        await this.stock.reserve({
+          variantId: variant.id,
+          quantity: line.quantity,
+          channel: SalesChannel.POS,
+          refId: cart.id,
+          locationId,
+        });
+        reserved.push({ variantId: variant.id, quantity: line.quantity });
+        await this.prisma.cartItem.create({
+          data: { cartId: cart.id, variantId: variant.id, quantity: line.quantity, reserved: true },
+        });
       }
-      await this.stock.reserve({
-        variantId: variant.id,
-        quantity: line.quantity,
-        channel: SalesChannel.POS,
-        refId: cart.id,
-        locationId: input.locationId,
+      const email = input.email?.trim() || TILL_EMAIL;
+      const order = await this.orders.checkout(
+        {
+          cartId: cart.id,
+          fulfillment,
+          email,
+          name: input.name ?? 'Walk-in',
+          phone: input.phone,
+          paymentMethod,
+          promoCode: input.promoCode,
+          county: input.county,
+          address:
+            fulfillment === 'DELIVERY' && input.address
+              ? {
+                  line1: input.address.line1,
+                  line2: input.address.line2,
+                  city: input.address.city,
+                  county: input.address.county,
+                  eircode: input.address.eircode,
+                  country: 'IE',
+                  label: input.address.label ?? 'HOME',
+                }
+              : undefined,
+        },
+        undefined,
+        SalesChannel.POS,
+      );
+      orderCreated = true;
+      if (paymentMethod === 'CASH') {
+        await this.orders.confirmPaid(order.id, input.externalId, `pos:${input.externalId}`);
+      }
+      await this.prisma.posSale.create({
+        data: {
+          orderId: order.id,
+          deviceId: input.deviceId,
+          externalId: input.externalId,
+          raw: { ...input, locationId, cashierId } as object,
+        },
       });
-      await this.prisma.cartItem.create({
-        data: { cartId: cart.id, variantId: variant.id, quantity: line.quantity, reserved: true },
-      });
+      if (cashierId) {
+        await writeAudit(this.prisma, {
+          actorId: cashierId,
+          action: 'pos.sale',
+          entity: 'Order',
+          entityId: order.id,
+        });
+      }
+      if (paymentMethod === 'CARD') {
+        const pay = await this.payments.createCheckoutSession(order.id, { token: order.trackingToken });
+        return { orderId: order.id, trackingToken: order.trackingToken, paymentMethod, payUrl: pay.url, mock: pay.mock };
+      }
+      return { orderId: order.id, trackingToken: order.trackingToken, paymentMethod };
+    } catch (err) {
+      if (!orderCreated) {
+        for (const line of reserved) {
+          await this.stock.release({
+            variantId: line.variantId,
+            quantity: line.quantity,
+            channel: SalesChannel.POS,
+            refId: cart.id,
+            locationId,
+          });
+        }
+      }
+      throw err;
     }
-    const email = input.email?.trim() || TILL_EMAIL;
-    const fulfillment = input.fulfillment ?? 'COLLECTION';
-    const paymentMethod = input.paymentMethod ?? 'CASH';
-    const order = await this.orders.checkout(
-      {
-        cartId: cart.id,
-        fulfillment,
-        email,
-        name: input.name ?? 'Walk-in',
-        phone: input.phone,
-        paymentMethod,
-        promoCode: input.promoCode,
-        county: input.county,
-        address:
-          fulfillment === 'DELIVERY' && input.address
-            ? {
-                line1: input.address.line1,
-                line2: input.address.line2,
-                city: input.address.city,
-                county: input.address.county,
-                eircode: input.address.eircode,
-                country: 'IE',
-                label: input.address.label ?? 'HOME',
-              }
-            : undefined,
-      },
-      undefined,
-      SalesChannel.POS,
-    );
-    if (paymentMethod === 'CASH') {
-      await this.orders.confirmPaid(order.id, input.externalId, `pos:${input.externalId}`);
-    }
-    await this.prisma.posSale.create({
-      data: {
-        orderId: order.id,
-        deviceId: input.deviceId,
-        externalId: input.externalId,
-        raw: { ...input, cashierId } as object,
-      },
-    });
-    if (cashierId) {
-      await writeAudit(this.prisma, {
-        actorId: cashierId,
-        action: 'pos.sale',
-        entity: 'Order',
-        entityId: order.id,
-      });
-    }
-    if (paymentMethod === 'CARD') {
-      const pay = await this.payments.createCheckoutSession(order.id, { token: order.trackingToken });
-      return { orderId: order.id, trackingToken: order.trackingToken, paymentMethod, payUrl: pay.url, mock: pay.mock };
-    }
-    return { orderId: order.id, trackingToken: order.trackingToken, paymentMethod };
   }
 
   async onRefund(externalId: string, amountCents: number) {
@@ -264,6 +287,28 @@ export class SquarePosAdapter implements PosAdapter {
   ) {
     await this.ownedSale(orderId, cashierId, allCashiers);
     return this.orders.refund(orderId, amountCents, reason, cashierId);
+  }
+
+  private async resolveTillLocation(input: PosSaleInput) {
+    if (input.deviceId) {
+      const device = await this.prisma.posDevice.findFirst({
+        where: { id: input.deviceId, active: true },
+        include: { location: true },
+      });
+      if (!device) throw new BadRequestException('That till device is not active');
+      return device.locationId;
+    }
+    if (input.locationId) {
+      const location = await this.prisma.location.findUnique({ where: { id: input.locationId } });
+      if (!location) throw new BadRequestException('Unknown till location');
+      if (location.type !== LocationType.SHOP) {
+        throw new BadRequestException('Till sales use a shop location');
+      }
+      return location.id;
+    }
+    const shop = await this.prisma.location.findUnique({ where: { code: SHOP_LOCATION_CODE } });
+    if (!shop) throw new BadRequestException('Shop location is not set up');
+    return shop.id;
   }
 
   private realEmail(email: string) {

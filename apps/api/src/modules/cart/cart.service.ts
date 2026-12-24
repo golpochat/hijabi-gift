@@ -253,7 +253,7 @@ export class CartService {
         color: string;
         priceCents: number;
         inventory: { onHand: number; reserved: number }[];
-        product: { title: string; comingSoon: boolean; images: { url: string; alt: string }[] };
+        product: { slug: string; title: string; comingSoon: boolean; images: { url: string; alt: string }[] };
       };
     }[];
   }) {
@@ -268,6 +268,7 @@ export class CartService {
           id: i.id,
           variantId: i.variantId,
           sku: i.variant.sku,
+          slug: i.variant.product.slug,
           title: i.variant.product.title,
           size: i.variant.size,
           color: i.variant.color,

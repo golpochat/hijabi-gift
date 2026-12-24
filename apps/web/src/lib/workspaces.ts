@@ -54,6 +54,7 @@ export const WORKSPACES: Workspace[] = [
     nav: [
       { href: '/admin', label: 'Overview', icon: 'overview', exact: true, perm: 'analytics.read', section: 'Commerce' },
       { href: '/admin/products', label: 'Products', icon: 'products', perm: 'catalog.read', section: 'Commerce' },
+      { href: '/admin/categories', label: 'Categories', icon: 'products', perm: 'catalog.read', section: 'Commerce' },
       { href: '/admin/collections', label: 'Collections', icon: 'products', perm: 'catalog.read', section: 'Commerce' },
       { href: '/admin/size-charts', label: 'Size charts', icon: 'products', perm: 'catalog.read', section: 'Commerce' },
       { href: '/admin/labels', label: 'Labels', icon: 'barcode', perm: 'inventory.read', section: 'Commerce' },
@@ -91,6 +92,7 @@ export const WORKSPACES: Workspace[] = [
       { href: '/staff/pos', label: 'POS', icon: 'pos', perm: 'pos.sale', section: 'Shop floor' },
       { href: '/staff/orders', label: 'Orders', icon: 'orders', perm: 'pos.sale', section: 'Shop floor' },
       { href: '/staff/pack', label: 'Pack', icon: 'pack', perm: 'orders.pack', section: 'Shop floor' },
+      { href: '/staff/returns', label: 'Returns', icon: 'orders', perm: 'orders.pack', section: 'Shop floor' },
       { href: '/staff/inventory', label: 'Inventory', icon: 'inventory', perm: 'inventory.read', section: 'Shop floor' },
       { href: '/staff/labels', label: 'Labels', icon: 'barcode', perm: 'inventory.read', section: 'Shop floor' },
       { href: '/staff/locations', label: 'Locations', icon: 'locations', perm: 'locations.read', section: 'Shop floor' },

@@ -2,20 +2,7 @@
 
 import { FormEvent, RefObject, useEffect, useRef, useState } from 'react';
 import { SecondaryButton, fieldClass } from '@/components/dashboard-ui';
-
-type Detected = { rawValue?: string };
-type Detector = { detect: (source: CanvasImageSource) => Promise<Detected[]> };
-type DetectorCtor = new (options?: { formats?: string[] }) => Detector;
-
-function barcodeDetector() {
-  const ctor = (window as Window & { BarcodeDetector?: DetectorCtor }).BarcodeDetector;
-  if (!ctor) return null;
-  try {
-    return new ctor({ formats: ['code_128', 'qr_code', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_39'] });
-  } catch {
-    return new ctor();
-  }
-}
+import { createBarcodeDetector } from '@/lib/barcode-scan';
 
 export function ScanField({
   value,
@@ -55,14 +42,13 @@ export function ScanField({
   useEffect(() => {
     if (!open) return;
     const video = videoRef.current;
-    const detector = barcodeDetector();
-    if (!video || !detector) return;
+    if (!video) return;
     let cancelled = false;
     let timer = 0;
 
-    const tick = async () => {
+    const tick = async (detector: Awaited<ReturnType<typeof createBarcodeDetector>>) => {
       if (cancelled || video.readyState < 2) {
-        timer = window.setTimeout(() => void tick(), 250);
+        timer = window.setTimeout(() => void tick(detector), 250);
         return;
       }
       try {
@@ -76,26 +62,35 @@ export function ScanField({
       } catch {
         // Keep scanning until a readable code appears or the operator stops.
       }
-      timer = window.setTimeout(() => void tick(), 250);
+      timer = window.setTimeout(() => void tick(detector), 250);
     };
 
-    void navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
-      .then((stream) => {
-        if (cancelled) {
-          stream.getTracks().forEach((track) => track.stop());
-          return;
+    void createBarcodeDetector()
+      .then(async (detector) => {
+        if (cancelled) return;
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' } },
+            audio: false,
+          });
+          if (cancelled) {
+            stream.getTracks().forEach((track) => track.stop());
+            return;
+          }
+          streamRef.current = stream;
+          video.srcObject = stream;
+          await video.play();
+          if (!cancelled) void tick(detector);
+        } catch {
+          if (!cancelled) {
+            setError('Camera permission is needed to scan. The barcode scanner still works in the box.');
+            stopCamera();
+          }
         }
-        streamRef.current = stream;
-        video.srcObject = stream;
-        return video.play();
-      })
-      .then(() => {
-        if (!cancelled) void tick();
       })
       .catch(() => {
         if (!cancelled) {
-          setError('Camera permission is needed to scan. The barcode scanner still works in the box.');
+          setError('Camera scan could not start. Use the barcode scanner in the box.');
           stopCamera();
         }
       });
@@ -113,10 +108,6 @@ export function ScanField({
     setError('');
     if (!navigator.mediaDevices?.getUserMedia) {
       setError('This device cannot open the camera. Use the barcode scanner in the box.');
-      return;
-    }
-    if (!barcodeDetector()) {
-      setError('This browser cannot read a barcode or QR with the camera. Use the barcode scanner, or Chrome on the phone.');
       return;
     }
     setOpen(true);

@@ -10,6 +10,8 @@ import { pageMeta } from '@/lib/page-meta';
 export const metadata = pageMeta(
   'Business details',
   `Trader identity for ${BRAND.name}, Dublin. Sole trader imprint for distance contracts.`,
+  undefined,
+  { path: '/legal/business' },
 );
 
 export default function BusinessPage() {

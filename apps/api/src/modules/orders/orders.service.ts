@@ -540,14 +540,23 @@ export class OrdersService {
   async requestReturn(
     userId: string | undefined,
     dto: { orderId: string; reason: string; items: { orderItemId: string; quantity: number }[]; trackingToken?: string },
+    opts?: { staff?: boolean },
   ) {
     const order = await this.prisma.order.findUnique({ where: { id: dto.orderId }, include: { items: true } });
     if (!order) throw new NotFoundException();
-    const owner = Boolean(userId && order.userId === userId);
-    const tokenOk = Boolean(dto.trackingToken && dto.trackingToken === order.trackingToken);
-    if (!owner && !tokenOk) throw new ForbiddenException('Not allowed to return this order');
+    if (!opts?.staff) {
+      const owner = Boolean(userId && order.userId === userId);
+      const tokenOk = Boolean(dto.trackingToken && dto.trackingToken === order.trackingToken);
+      if (!owner && !tokenOk) throw new ForbiddenException('Not allowed to return this order');
+    }
     const eligible: OrderStatus[] = [OrderStatus.DELIVERED, OrderStatus.COLLECTED];
-    if (!eligible.includes(order.status)) throw new BadRequestException('Order not eligible for return');
+    if (!eligible.includes(order.status)) {
+      throw new BadRequestException(
+        order.channel === SalesChannel.POS && order.fulfillment === FulfillmentMethod.COLLECTION
+          ? 'Mark this till sale collected before taking the return'
+          : 'Order not eligible for return',
+      );
+    }
     const open = await this.prisma.return.findFirst({
       where: { orderId: order.id, status: { in: [ReturnStatus.REQUESTED, ReturnStatus.APPROVED, ReturnStatus.RECEIVED] } },
     });
@@ -561,12 +570,103 @@ export class OrdersService {
     return this.prisma.return.create({
       data: {
         orderId: order.id,
-        userId,
+        userId: opts?.staff ? order.userId : userId,
         reason: dto.reason,
         items: { create: dto.items },
       },
       include: { items: true },
     });
+  }
+
+  async lookupStaffReturn(query: string) {
+    const needle = query.trim();
+    const compact = needle.replace(/-/g, '').toLowerCase();
+    const orders = await this.prisma.order.findMany({
+      where: {
+        status: { not: OrderStatus.PENDING_PAYMENT },
+        OR: [{ id: needle }, { id: { startsWith: compact.slice(0, 8) } }, { id: { startsWith: needle.toLowerCase() } }],
+      },
+      include: {
+        items: true,
+        returns: { include: { items: true }, orderBy: { createdAt: 'desc' } },
+        refunds: true,
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 8,
+    });
+    const order = orders.find((row) => {
+      const id = row.id.toLowerCase();
+      const ref = row.id.replace(/-/g, '').slice(0, 8).toUpperCase();
+      const compactUpper = compact.toUpperCase();
+      return (
+        row.id === needle ||
+        id === needle.toLowerCase() ||
+        id.startsWith(needle.toLowerCase()) ||
+        ref === compactUpper ||
+        ref.startsWith(compactUpper)
+      );
+    });
+    if (!order) throw new NotFoundException('No sale matched that ticket or order reference.');
+    const openReturn = order.returns.find((row) =>
+      row.status === ReturnStatus.REQUESTED || row.status === ReturnStatus.APPROVED || row.status === ReturnStatus.RECEIVED,
+    );
+    return {
+      id: order.id,
+      ticket: order.id.replace(/-/g, '').slice(0, 8).toUpperCase(),
+      channel: order.channel,
+      status: order.status,
+      fulfillment: order.fulfillment,
+      paymentMethod: order.paymentMethod,
+      name: order.name,
+      email: order.email,
+      createdAt: order.createdAt,
+      totalCents: order.totalCents,
+      refundedCents: order.refunds.reduce((sum, row) => sum + row.amountCents, 0),
+      eligible: order.status === OrderStatus.DELIVERED || order.status === OrderStatus.COLLECTED,
+      canMarkCollected:
+        order.channel === SalesChannel.POS &&
+        order.fulfillment === FulfillmentMethod.COLLECTION &&
+        order.status !== OrderStatus.COLLECTED &&
+        order.status !== OrderStatus.REFUNDED &&
+        order.status !== OrderStatus.CANCELLED,
+      openReturnId: openReturn?.id ?? null,
+      items: order.items.map((item) => ({
+        id: item.id,
+        title: item.title,
+        sku: item.sku,
+        size: item.size,
+        color: item.color,
+        quantity: item.quantity,
+        unitPriceCents: item.unitPriceCents,
+      })),
+    };
+  }
+
+  async collectPosHandover(orderId: string, actorId?: string) {
+    const order = await this.prisma.order.findUnique({ where: { id: orderId } });
+    if (!order) throw new NotFoundException('Order not found');
+    if (order.channel !== SalesChannel.POS || order.fulfillment !== FulfillmentMethod.COLLECTION) {
+      throw new BadRequestException('Only a till collection sale can be marked collected here');
+    }
+    if (order.status === OrderStatus.COLLECTED) return this.lookupStaffReturn(order.id);
+    if (order.status === OrderStatus.REFUNDED || order.status === OrderStatus.CANCELLED || order.status === OrderStatus.PENDING_PAYMENT) {
+      throw new BadRequestException('That till sale cannot be marked collected');
+    }
+    let current: OrderStatus = order.status;
+    while (current !== OrderStatus.COLLECTED) {
+      const next: OrderStatus | null =
+        current === OrderStatus.CONFIRMED
+          ? OrderStatus.PACKING
+          : current === OrderStatus.PACKING
+            ? OrderStatus.READY_FOR_COLLECTION
+            : current === OrderStatus.READY_FOR_COLLECTION
+              ? OrderStatus.COLLECTED
+              : null;
+      if (!next) throw new BadRequestException('That till sale cannot be marked collected');
+      await this.transition(orderId, next, actorId);
+      current = next;
+    }
+    return this.lookupStaffReturn(order.id);
   }
 
   async resolveReturn(returnId: string, status: ReturnStatus, actorId?: string) {
@@ -588,6 +688,7 @@ export class OrdersService {
           variantId: item.orderItem.variantId,
           quantity: item.quantity,
           refId: ret.id,
+          channel: ret.order.channel,
           note: `Return ${ret.id}`,
         });
       }
@@ -696,6 +797,7 @@ export class OrdersService {
           variantId: item.variantId,
           quantity: item.quantity,
           refId: orderId,
+          channel: order.channel,
           note: `Refund ${orderId}`,
         });
         await this.preorder.allocateWaiting(item.variantId);

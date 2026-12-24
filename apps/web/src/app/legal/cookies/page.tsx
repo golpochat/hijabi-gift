@@ -4,6 +4,8 @@ import { pageMeta } from '@/lib/page-meta';
 export const metadata = pageMeta(
   'Cookies',
   'How Hijabi Gift uses essential cookies for cart and login, and optional analytics cookies if you accept them.',
+  undefined,
+  { path: '/legal/cookies' },
 );
 
 export default function CookiesPage() {
@@ -16,8 +18,9 @@ export default function CookiesPage() {
       </p>
       <p className="text-ink/70">
         On the banner you can Accept optional cookies, keep Essential only, or Reject optional cookies. Analytics and
-        marketing cookies stay off unless you accept them. Rejecting non-essential cookies does not stop checkout. When
-        this policy version changes, the banner is shown again.
+        marketing tags stay off unless you accept them. If those tags are switched on, they may include Google Analytics,
+        Meta Pixel, or TikTok Pixel. Rejecting non-essential cookies does not stop checkout. When this policy version
+        changes, the banner is shown again.
       </p>
       <p className="text-ink/70">
         See <a href="/legal/privacy">Privacy</a> for what we store on the server.

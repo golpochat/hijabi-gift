@@ -111,6 +111,12 @@ NEXT_PUBLIC_API_URL="/api/v1"
 API_ORIGIN="http://127.0.0.1:4000"
 NEXT_PUBLIC_SITE_URL="https://hijabigift.com"
 NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="pk_test_..."
+# NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=""
+# NEXT_PUBLIC_BING_SITE_VERIFICATION=""
+# NEXT_PUBLIC_GA_MEASUREMENT_ID=""
+# NEXT_PUBLIC_META_PIXEL_ID=""
+# NEXT_PUBLIC_TIKTOK_PIXEL_ID=""
+# NEXT_PUBLIC_WHATSAPP_E164=""
 ```
 
 Also set `API_ORIGIN` in the web process environment so `/api/v1` rewrites reach the API.
@@ -192,7 +198,11 @@ Point `hijabigift.com` and `www.hijabigift.com` A records at the VPS IPv4.
 `/etc/caddy/Caddyfile`:
 
 ```caddy
-hijabigift.com, www.hijabigift.com {
+www.hijabigift.com {
+  redir https://hijabigift.com{uri} permanent
+}
+
+hijabigift.com {
   encode gzip
   reverse_proxy 127.0.0.1:3000
 }

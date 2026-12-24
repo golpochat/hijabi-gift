@@ -122,6 +122,7 @@ export default function AdminProducts() {
         original &&
         original.sku === row.sku &&
         original.priceCents === row.priceCents &&
+        (original.compareAtCents ?? null) === row.compareAtCents &&
         (original.costCents ?? 0) === row.costCents &&
         original.active === row.active &&
         (original.preorderLimit ?? 0) === row.preorderLimit
@@ -135,6 +136,7 @@ export default function AdminProducts() {
         body: JSON.stringify({
           sku: row.sku,
           priceCents: row.priceCents,
+          compareAtCents: row.compareAtCents,
           costCents: row.costCents,
           active: row.active,
           preorderLimit: row.preorderLimit,
@@ -477,12 +479,14 @@ export default function AdminProducts() {
         <ProductEditor
           mode="create"
           categories={categories}
+          canAddCategory={canWrite}
           busy={busy}
           error={formError}
           onClose={() => setCreating(false)}
           onCreate={(payload) => void createProduct(payload)}
           onSave={() => undefined}
           onAddSkus={() => undefined}
+          onCategoryCreated={() => cats.reload()}
         />
       ) : null}
 
@@ -491,12 +495,14 @@ export default function AdminProducts() {
           mode="edit"
           product={editing}
           categories={categories}
+          canAddCategory={canWrite}
           busy={busy}
           error={formError}
           onClose={() => setEditing(null)}
           onCreate={() => undefined}
           onSave={(payload) => void saveProduct(payload)}
           onAddSkus={() => undefined}
+          onCategoryCreated={() => cats.reload()}
         />
       ) : null}
 
