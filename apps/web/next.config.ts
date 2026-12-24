@@ -59,7 +59,13 @@ const nextConfig: NextConfig = {
     ];
   },
   async redirects() {
-    return [{ source: '/faq', destination: '/delivery', permanent: true }];
+    const apex = 'https://hijabigift.com';
+    const wwwHost = [{ type: 'host' as const, value: 'www.hijabigift.com' }];
+    return [
+      { source: '/', has: wwwHost, destination: `${apex}/`, permanent: true },
+      { source: '/:path*', has: wwwHost, destination: `${apex}/:path*`, permanent: true },
+      { source: '/faq', destination: '/delivery', permanent: true },
+    ];
   },
   async rewrites() {
     return [{ source: '/api/v1/:path*', destination: `${apiOrigin}/api/v1/:path*` }];

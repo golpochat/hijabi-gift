@@ -5,7 +5,7 @@ Use this when the shop runs on one Ubuntu VPS. Deploy from GitHub, not by copyin
 Target box: OVH VPS-2, 4 vCPU / 8 GB / 75 GB, **Europe** location (London, France, Germany, or Warsaw). Do not use Mumbai.
 
 Repo: `https://github.com/golpochat/hijabi-gift.git`  
-Current release to ship: `main` at `a1df535` or newer.
+Current release to ship: `main`.
 
 ## What runs on the box
 
@@ -195,22 +195,14 @@ sudo systemctl enable --now hijabi-api hijabi-worker hijabi-web
 
 Point `hijabigift.com` and `www.hijabigift.com` A records at the VPS IPv4.
 
-`/etc/caddy/Caddyfile`:
-
-```caddy
-www.hijabigift.com {
-  redir https://hijabigift.com{uri} permanent
-}
-
-hijabigift.com {
-  encode gzip
-  reverse_proxy 127.0.0.1:3000
-}
-```
+The same file lives in the repo at `infra/Caddyfile`. Copy it onto the box:
 
 ```bash
+sudo cp /opt/hijabi-gift/infra/Caddyfile /etc/caddy/Caddyfile
 sudo systemctl reload caddy
 ```
+
+`www.hijabigift.com` must 308 or 301 to `https://hijabigift.com`. The Next app also redirects that host after the matching web build is deployed.
 
 Caddy will request Let’s Encrypt certificates once DNS resolves.
 
@@ -233,10 +225,10 @@ bash /opt/hijabi-gift/scripts/deploy.sh
 
 ## Backups
 
-OVH weekly VPS backup is not enough on its own. Dump Postgres daily and keep the file off the app disk if you can:
+OVH weekly VPS backup is not enough on its own. Dump Postgres daily and copy the file off the VPS:
 
 ```bash
-docker exec hijabi-gift-postgres pg_dump -U hijabi hijabi_gift > "/var/backups/hijabi-gift-$(date +%F).sql"
+bash /opt/hijabi-gift/scripts/backup-postgres.sh
 ```
 
-Also keep `apps/api/uploads` if staff upload product photos there.
+The script writes `/var/backups/hijabi-gift-YYYY-MM-DD.sql`. A file that stays on the same disk is not an off-box backup. Also keep `apps/api/uploads` if staff upload product photos there.

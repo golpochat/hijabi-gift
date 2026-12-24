@@ -12,9 +12,9 @@ The older engineering snapshot [`enterprise-readiness.md`](enterprise-readiness.
 
 The **buy path works**: catalogue, PDP, reserved bag, Ireland checkout, Stripe, guest or account, receipts, returns request. Web, WhatsApp, and the app reserve warehouse stock. The till sells `dublin_shop` stock after a warehouse transfer. Staff can look up a till or web ticket, mark a counter collection collected, restock, and refund.
 
-The **shop is not yet a finished Irish modest-wear brand site**. Live `/shop` currently shows “Nothing in this edit yet”, so published in-stock pieces are the first production job.
+The **shop is not yet a finished Irish modest-wear brand site**. Live `/shop` currently shows “Nothing in this edit yet”. The real range is still being purchased, so the live catalogue stays empty until those pieces arrive, then they can be imported unpublished, photographed, received, and published.
 
-POS multi-location, CRM, gifting, fit help, search-console ops, and any in-product AI are still behind the commerce core. Local indexing, the customer/till PWA split, Expo auth plus `MOBILE` tagging, scan-to-receive, stock movement history, stocktake, and product CSV landed on 24 Dec 2026; production still needs a deploy. Scan screens use the phone or tablet camera as well as a USB scanner. App Store and Play listing still need Apple and Google accounts.
+POS multi-location, CRM, gifting, fit help, search-console ops, and any in-product AI are still behind the commerce core. Production was deployed on 24 Dec 2026 with the customer/till PWA split, Delivery and FAQ, full sitemap, camera scan, stocktake, and product CSV. Scan screens use the phone or tablet camera as well as a USB scanner. App Store and Play listing still need Apple and Google accounts.
 
 | Status | Meaning |
 | --- | --- |
@@ -31,11 +31,13 @@ Non-goals stay: marketplace, GraphQL, Stripe Connect, native social posting APIs
 
 ## Live production snapshot
 
-| Check | Result on 24 Dec 2026 |
+| Check | Result on 24 Dec 2026 after deploy |
 | --- | --- |
-| Storefront HTTPS | Live |
-| Shop listing | Empty: no published in-stock pieces |
-| PWA manifest | Still the till app on production, `start_url` `/staff/pos`. Local code now serves the shop PWA at `/` and a separate till manifest |
+| Storefront HTTPS | Live. Health ready, database and redis up |
+| Shop listing | Empty on purpose: no published in-stock pieces while purchasing continues |
+| PWA manifest | Shop PWA at `/manifest.webmanifest`, `start_url` `/`. Till is `/till.webmanifest`, `start_url` `/staff/pos` |
+| Sitemap / robots / Delivery | Live. Sitemap lists public pages including `/delivery` and `/legal/business`. No product URLs until pieces are published |
+| www vs apex | Both hosts still return 200. Canonicals already point at `https://hijabigift.com` |
 | Manifest / SW / icons | Served |
 
 Until products are published with stock, design and merchandising work will not show on the live shop.
@@ -162,14 +164,14 @@ Until products are published with stock, design and merchandising work will not 
 | --- | --- | --- |
 | Manifest, icons, maskable, standalone, HTTPS | Exists | |
 | Service worker register | Exists | |
-| Customer shopping PWA | Exists | Local manifest is Hijabi Gift, `id` `/`, `start_url` `/`. Production still serves the old till manifest until deploy |
+| Customer shopping PWA | Exists | Live manifest is Hijabi Gift, `id` `/`, `start_url` `/`. Till stays separate |
 | Separate till manifest | Exists | Staff and admin pages link `/till.webmanifest`, `id` `/till`, `start_url` `/staff/pos`. Admin is then sent on to `/admin/pos` |
 | Install prompt / screenshots / shortcuts | Missing | |
 | Offline catalog or cart | Missing | Failed GET falls back to a logo |
 | Web push | Missing | |
 | `id` field | Exists | Shop `/`, till `/till` |
 
-Chrome **Open in app** appears only after that origin’s PWA is installed. SellNearby is installed on the development PC; Hijabi Gift is not. After deploy, install the shop from a storefront page, and install the till from `/staff/pos` or `/admin/pos`.
+Chrome **Open in app** appears only after that origin’s PWA is installed. SellNearby is installed on the development PC; Hijabi Gift is not. Install the shop from a storefront page, and install the till from `/staff/pos` or `/admin/pos`.
 
 ## 6. Apps and channels
 
@@ -223,13 +225,13 @@ Search engines do not share one console. Google and Bing have webmaster tools an
 | --- | --- | --- |
 | Titles, OG, Product + Breadcrumb JSON-LD | Exists | Home also has ClothingStore and WebSite search markup |
 | `robots.txt` | Exists | Allows the shop; blocks admin, staff, account, cart, checkout, order |
-| Sitemap | Exists | Walks every catalog page. Includes `/legal/business`, categories, collections, products. Live production sitemap is still the old first-page list until deploy |
+| Sitemap | Exists | Walks every catalog page. Includes `/legal/business`, categories, collections, products. Live sitemap is deployed; product URLs appear after publish |
 | Canonical URLs | Exists | Public pages point at `NEXT_PUBLIC_SITE_URL` |
 | Private pages `noindex` | Exists | Cart, checkout, auth, account, consoles, order tracking |
 | Google Search Console | Ops | HTML tag ready via `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`. Property still needs verifying and sitemap submit |
 | Bing Webmaster | Ops | HTML tag ready via `NEXT_PUBLIC_BING_SITE_VERIFICATION`. Same sitemap. DuckDuckGo follows Bing |
 | Brave Search indexing | Ops | No webmaster tools. After Google can crawl, submit key URLs if a page is missing |
-| www vs apex | Ops | Live `www` and apex both return 200. Runbook now redirects www to apex; production Caddy still needs that change |
+| www vs apex | Ops | Live `www` and apex both return 200. Next and `infra/Caddyfile` now redirect www to apex; live Caddy and the next web deploy still need that change |
 | Analytics / ads tags | Partial | GA4, Meta Pixel, TikTok Pixel load only after Accept, and only when env IDs are set. IDs are still empty |
 | Cookie banner + consent table | Exists | Policy version `2026-12-24` |
 | Legal pages | Exists | Solicitor review still open |
@@ -237,8 +239,8 @@ Search engines do not share one console. Google and Bing have webmaster tools an
 | GDPR on web | Exists | App profile can export and delete the account |
 | Accessibility pass | Partial | Skip link done; contrast, alt, keyboard still open |
 | VPS / Caddy / systemd runbooks | Exists as docs | See [`../runbooks/seo.md`](../runbooks/seo.md) |
-| Caddyfile in repo | Missing | Documented in the VPS runbook only |
-| Daily off-box backups | Partial | Dump snippet only |
+| Caddyfile in repo | Exists | `infra/Caddyfile` redirects www to apex. Production Caddy still needs that file applied |
+| Daily off-box backups | Partial | `scripts/backup-postgres.sh` dumps to `/var/backups`. A daily job and an off-box copy are still ops |
 | S3/R2 | Missing | Photos in `public/` and local uploads |
 | CI | Partial | Lint, typecheck, unit tests, web build. No e2e, no CD, no Expo build |
 | Helmet / APM | Missing | Custom headers, request IDs, optional Slack alerts |
@@ -252,20 +254,20 @@ Do these in order. Tick them in this file when done.
 
 ### Now — launch the live shop
 
-1. Publish in-stock products so `/shop` is not empty.
-2. Production secrets: Stripe live, Resend, JWT, HTTPS origin, worker always on.
+1. Publish in-stock products so `/shop` is not empty. Waiting while the real range is purchased. Keep the live shop empty. Do not seed production. When pieces arrive: categories, CSV import unpublished, photos, receive stock, then publish.
+2. Production secrets: Stripe live, Resend, JWT, HTTPS origin, worker always on. Live health is ready. Switch Stripe to live keys only after a successful test order.
 3. Solicitor review, sole-trader/Revenue/VAT, Stripe Ireland.
-4. Daily Postgres dump off the VPS.
+4. Daily Postgres dump off the VPS. Backup script is in the repo. The daily job and off-box copy still need to be set on the server.
 
 ### Next — customer brand, indexing, and PWA
 
-4a. Point `www` at the apex host, verify Search Console and Bing, submit `/sitemap.xml`. Brave: confirm Googlebot can crawl, then submit key URLs if needed.
+4a. Point `www` at the apex host, verify Search Console and Bing, submit `/sitemap.xml`. Brave: confirm Googlebot can crawl, then submit key URLs if needed. www redirect is in Next and `infra/Caddyfile`; live `www` still returns 200 until Caddy is reloaded or the next web deploy. Search Console and Bing still need the owner's accounts.
 4b. Add GA4 / Meta / TikTok IDs only after those accounts exist. Tags stay behind cookie Accept.
 
-5. ~~Customer PWA: name Hijabi Gift, `start_url` `/`, shop icons. Keep till install separate.~~ Done in code 24 Dec 2026. Deploy, then install the shop from `/` and the till from `/staff/pos` or `/admin/pos`.
-6. ~~Delivery/FAQ page and Contact in the header.~~ Done in code 24 Dec 2026. WhatsApp click-to-chat stays hidden until the real shop number is set in `NEXT_PUBLIC_WHATSAPP_E164`.
+5. ~~Customer PWA: name Hijabi Gift, `start_url` `/`, shop icons. Keep till install separate.~~ Done 24 Dec 2026 and live after deploy. Install the shop from `/` and the till from `/staff/pos` or `/admin/pos`.
+6. ~~Delivery/FAQ page and Contact in the header.~~ Done 24 Dec 2026 and live after deploy. WhatsApp click-to-chat stays hidden until the real shop number is set in `NEXT_PUBLIC_WHATSAPP_E164`.
 7. ~~Shop sort + audience + occasion filters; show modest PDP attributes.~~ Done in code 24 Dec 2026. Seed products are Adult, so Kids currently returns an empty filter. Opacity and hijab style still need merchandising values.
-8. ~~Sitemap all products; add `/legal/business`.~~ Done in code 24 Dec 2026. Deploy, then submit the sitemap in Google Search Console and Bing Webmaster.
+8. ~~Sitemap all products; add `/legal/business`.~~ Done 24 Dec 2026 and live after deploy. Submit the sitemap in Google Search Console and Bing Webmaster.
 9. ~~Cart/wishlist/PDP UI fixes listed in section 1.~~ Done in code 24 Dec 2026. Sale price appears after a merchandiser sets Compare-at EUR. Seed pieces have no sale price.
 
 ### Then — shop floor and app
@@ -308,4 +310,6 @@ Do these in order. Tick them in this file when done.
 | 24 Dec 2026 | Scan-to-receive on purchase orders, staff receive desk, and stock movement history. Stocktake stays later. |
 | 24 Dec 2026 | Stocktake / cycle count on staff and admin. Scan uses the phone or tablet camera as well as a USB scanner. Cash-up stays later. |
 | 24 Dec 2026 | Product CSV import and export for styles and SKUs. Optional photo URLs on the style file; photos can also be added later. |
+| 24 Dec 2026 | Production deploy: shop PWA, Delivery/FAQ, full sitemap, and empty catalogue are live. Real products wait until purchasing finishes. www still returns 200 beside apex. |
+| 24 Dec 2026 | www-to-apex redirect added in Next and `infra/Caddyfile`. Backup script added. Live Caddy reload, webmaster accounts, and the daily off-box dump are still ops. |
 | 8 Sep 2026 | Older engineering snapshot in `enterprise-readiness.md`. Treat as historical. |
