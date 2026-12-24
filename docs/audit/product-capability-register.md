@@ -261,7 +261,7 @@ Do these in order. Tick them in this file when done.
 
 ### Next — customer brand, indexing, and PWA
 
-4a. Point `www` at the apex host, verify Search Console and Bing, submit `/sitemap.xml`. Brave: confirm Googlebot can crawl, then submit key URLs if needed. www redirect is in Next and `infra/Caddyfile`; live `www` still returns 200 until Caddy is reloaded or the next web deploy. Search Console and Bing still need the owner's accounts.
+4a. Point `www` at the apex host, verify Search Console and Bing, submit `/sitemap.xml`. Brave: confirm Googlebot can crawl, then submit key URLs if needed. www redirect is in Next and `infra/Caddyfile`. Deploy now copies that Caddyfile and reloads Caddy. Live `www` still returns 200 until that deploy lands. Search Console and Bing still need the owner's accounts.
 4b. Add GA4 / Meta / TikTok IDs only after those accounts exist. Tags stay behind cookie Accept.
 
 5. ~~Customer PWA: name Hijabi Gift, `start_url` `/`, shop icons. Keep till install separate.~~ Done 24 Dec 2026 and live after deploy. Install the shop from `/` and the till from `/staff/pos` or `/admin/pos`.
@@ -312,4 +312,5 @@ Do these in order. Tick them in this file when done.
 | 24 Dec 2026 | Product CSV import and export for styles and SKUs. Optional photo URLs on the style file; photos can also be added later. |
 | 24 Dec 2026 | Production deploy: shop PWA, Delivery/FAQ, full sitemap, and empty catalogue are live. Real products wait until purchasing finishes. www still returns 200 beside apex. |
 | 24 Dec 2026 | www-to-apex redirect added in Next and `infra/Caddyfile`. Backup script added. Live Caddy reload, webmaster accounts, and the daily off-box dump are still ops. |
+| 24 Dec 2026 | Deploy now copies `infra/Caddyfile` and reloads Caddy, so www can redirect after the next pull. |
 | 8 Sep 2026 | Older engineering snapshot in `enterprise-readiness.md`. Treat as historical. |

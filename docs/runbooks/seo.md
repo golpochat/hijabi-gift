@@ -14,7 +14,7 @@ Brave Search has no Search Console and no sitemap upload. Keep Googlebot able to
 ## After each production deploy
 
 1. Confirm `NEXT_PUBLIC_SITE_URL=https://hijabigift.com`.
-2. Redirect `www.hijabigift.com` to the apex host. Serving both as 200 splits ranking signals. Apply `infra/Caddyfile` on the VPS, and deploy the Next www redirect.
+2. Redirect `www.hijabigift.com` to the apex host. Serving both as 200 splits ranking signals. Pull, then run `scripts/deploy.sh` so the Next redirect and `infra/Caddyfile` both go live.
 3. Open `/robots.txt` and `/sitemap.xml`. Product URLs should appear once pieces are published.
 4. Google Search Console: add the apex property, paste the HTML tag into `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`, rebuild web, then submit the sitemap.
 5. Bing Webmaster Tools: verify with `NEXT_PUBLIC_BING_SITE_VERIFICATION`, then submit the same sitemap. Bing can import from Search Console.
