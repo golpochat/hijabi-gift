@@ -25,8 +25,9 @@ export default function PrivacyPage() {
         Marketing email and WhatsApp require opt-in (Art. 6(1)(a)). You can withdraw consent at any time. If you start
         checkout and do not pay, we may send one reminder to finish that order. If you are signed in and opted in to
         email updates, we may send one reminder when pieces sit in your cart. Essential cookies (cart session, login)
-        are required for the shop to work. Analytics and marketing tags stay off unless you accept optional cookies. If
-        they are enabled, they may include Google Analytics, Meta Pixel, or TikTok Pixel.
+        are required for the shop to work. Recently viewed pieces stay on this device in the browser and are not used
+        for ads. Analytics and marketing tags stay off unless you accept optional cookies. If they are enabled, they
+        may include Google Analytics, Meta Pixel, or TikTok Pixel.
       </p>
       <p className="text-ink/70">
         You can export or delete your account from <a href="/user/privacy">Account</a>. Deletion keeps order rows needed for

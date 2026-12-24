@@ -14,7 +14,7 @@ The **buy path works**: catalogue, PDP, reserved bag, Ireland checkout, Stripe, 
 
 The **shop is not yet a finished Irish modest-wear brand site**. Live `/shop` currently shows “Nothing in this edit yet”. The real range is still being purchased, so the live catalogue stays empty until those pieces arrive, then they can be imported unpublished, photographed, received, and published.
 
-POS multi-location, CRM, gifting, fit help, search-console ops, and any in-product AI are still behind the commerce core. Production was deployed on 24 Dec 2026 with the customer/till PWA split, Delivery and FAQ, full sitemap, camera scan, stocktake, and product CSV. Scan screens use the phone or tablet camera as well as a USB scanner. App Store and Play listing still need Apple and Google accounts.
+POS multi-location, CRM, gifting, fit help, remaining webmaster submit, and any in-product AI are still behind the commerce core. Production at `620a809` and later has the customer/till PWA split, Delivery and FAQ, full sitemap, camera scan, stocktake, product CSV, and the www-to-apex redirect. The Google Search Console verification file is live. Sitemap submit, Bing, backups, and the real catalogue are still open. Scan screens use the phone or tablet camera as well as a USB scanner. App Store and Play listing still need Apple and Google accounts.
 
 | Status | Meaning |
 | --- | --- |
@@ -31,13 +31,14 @@ Non-goals stay: marketplace, GraphQL, Stripe Connect, native social posting APIs
 
 ## Live production snapshot
 
-| Check | Result on 24 Dec 2026 after deploy |
+| Check | Result on 24 Dec 2026 after `620a809` |
 | --- | --- |
 | Storefront HTTPS | Live. Health ready, database and redis up |
 | Shop listing | Empty on purpose: no published in-stock pieces while purchasing continues |
 | PWA manifest | Shop PWA at `/manifest.webmanifest`, `start_url` `/`. Till is `/till.webmanifest`, `start_url` `/staff/pos` |
 | Sitemap / robots / Delivery | Live. Sitemap lists public pages including `/delivery` and `/legal/business`. No product URLs until pieces are published |
-| www vs apex | Both hosts still return 200. Canonicals already point at `https://hijabigift.com` |
+| www vs apex | `https://www.hijabigift.com/shop` 301s to `https://hijabigift.com/shop` |
+| Google verification file | Live at `/google56e54ec8ef79e936.html` |
 | Manifest / SW / icons | Served |
 
 Until products are published with stock, design and merchandising work will not show on the live shop.
@@ -97,7 +98,7 @@ Until products are published with stock, design and merchandising work will not 
 | Reviews, purchase-gated, moderated | Partial | No photos, dates, or tile stars |
 | Wishlist | Partial | Login required. Multi-variant pieces ask size and colour before add-to-bag |
 | Shop filters | Partial | Category, size, colour, occasion, audience, in-stock, search, and sort on shop and collections. More pieces appends. No fabric or price-range filter |
-| Related / complete the look / recently viewed | Missing | |
+| Related / complete the look / recently viewed | Partial | PDP shows more pieces in the same category and audience. Recently viewed stays on this device and appears on the PDP and home. Complete the look is still later |
 | Back-in-stock for live sold-out SKUs | Missing | Coming-soon notify only |
 | Gift wrap, hide prices, gift cards | Missing | |
 | Loyalty / referrals | Missing | |
@@ -228,10 +229,10 @@ Search engines do not share one console. Google and Bing have webmaster tools an
 | Sitemap | Exists | Walks every catalog page. Includes `/legal/business`, categories, collections, products. Live sitemap is deployed; product URLs appear after publish |
 | Canonical URLs | Exists | Public pages point at `NEXT_PUBLIC_SITE_URL` |
 | Private pages `noindex` | Exists | Cart, checkout, auth, account, consoles, order tracking |
-| Google Search Console | Ops | HTML tag ready via `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`. Property still needs verifying and sitemap submit |
+| Google Search Console | Ops | HTML file `/google56e54ec8ef79e936.html` is live. Confirm Verify in Search Console, then submit `/sitemap.xml` |
 | Bing Webmaster | Ops | HTML tag ready via `NEXT_PUBLIC_BING_SITE_VERIFICATION`. Same sitemap. DuckDuckGo follows Bing |
 | Brave Search indexing | Ops | No webmaster tools. After Google can crawl, submit key URLs if a page is missing |
-| www vs apex | Ops | Live `www` and apex both return 200. Next and `infra/Caddyfile` now redirect www to apex; live Caddy and the next web deploy still need that change |
+| www vs apex | Exists | Live `www` 301s to `https://hijabigift.com`. Canonicals already point at the apex host |
 | Analytics / ads tags | Partial | GA4, Meta Pixel, TikTok Pixel load only after Accept, and only when env IDs are set. IDs are still empty |
 | Cookie banner + consent table | Exists | Policy version `2026-12-24` |
 | Legal pages | Exists | Solicitor review still open |
@@ -239,7 +240,7 @@ Search engines do not share one console. Google and Bing have webmaster tools an
 | GDPR on web | Exists | App profile can export and delete the account |
 | Accessibility pass | Partial | Skip link done; contrast, alt, keyboard still open |
 | VPS / Caddy / systemd runbooks | Exists as docs | See [`../runbooks/seo.md`](../runbooks/seo.md) |
-| Caddyfile in repo | Exists | `infra/Caddyfile` redirects www to apex. Production Caddy still needs that file applied |
+| Caddyfile in repo | Exists | Production Caddy serves `infra/Caddyfile`. Deploy copies and reloads it |
 | Daily off-box backups | Partial | `scripts/backup-postgres.sh` dumps to `/var/backups`. A daily job and an off-box copy are still ops |
 | S3/R2 | Missing | Photos in `public/` and local uploads |
 | CI | Partial | Lint, typecheck, unit tests, web build. No e2e, no CD, no Expo build |
@@ -261,7 +262,7 @@ Do these in order. Tick them in this file when done.
 
 ### Next — customer brand, indexing, and PWA
 
-4a. Point `www` at the apex host, verify Search Console and Bing, submit `/sitemap.xml`. Brave: confirm Googlebot can crawl, then submit key URLs if needed. www redirect is in Next and `infra/Caddyfile`. Deploy now copies that Caddyfile and reloads Caddy. Live `www` still returns 200 until that deploy lands. Search Console and Bing still need the owner's accounts.
+4a. ~~Point `www` at the apex host.~~ Done 24 Dec 2026 and live: `www` 301s to `https://hijabigift.com`. Still open: confirm Google Search Console Verify, submit `/sitemap.xml`, then do the same in Bing Webmaster. Brave: confirm Googlebot can crawl, then submit key URLs if needed.
 4b. Add GA4 / Meta / TikTok IDs only after those accounts exist. Tags stay behind cookie Accept.
 
 5. ~~Customer PWA: name Hijabi Gift, `start_url` `/`, shop icons. Keep till install separate.~~ Done 24 Dec 2026 and live after deploy. Install the shop from `/` and the till from `/staff/pos` or `/admin/pos`.
@@ -278,6 +279,7 @@ Do these in order. Tick them in this file when done.
 13. ~~Scan-to-receive on POs; stock movement history.~~ Done in code 24 Dec 2026. Scan a SKU on Receive, or type the quantity. Staff can receive after inbound tracking.
 13a. ~~Stocktake / cycle count.~~ Done in code 24 Dec 2026. Count one location, scan with phone, tablet, or scanner, leave uncounted SKUs blank, then post. Cash-up stays later while the shop opens occasionally. Scan screens follow the phone and tablet camera rule.
 13b. ~~Product CSV import and export.~~ Done in code 24 Dec 2026. Export or import styles, then SKUs. Optional photo URLs, one or several, up to five. Photos can also be added after import. New styles stay unpublished unless the file says otherwise.
+13c. ~~Similar items and recently viewed.~~ Done in code 24 Dec 2026. PDP shows more pieces in the same category and audience. Recently viewed stays on this device and appears on the PDP and home. Complete the look stays later.
 
 ### Later — growth and AI
 
@@ -313,4 +315,6 @@ Do these in order. Tick them in this file when done.
 | 24 Dec 2026 | Production deploy: shop PWA, Delivery/FAQ, full sitemap, and empty catalogue are live. Real products wait until purchasing finishes. www still returns 200 beside apex. |
 | 24 Dec 2026 | www-to-apex redirect added in Next and `infra/Caddyfile`. Backup script added. Live Caddy reload, webmaster accounts, and the daily off-box dump are still ops. |
 | 24 Dec 2026 | Deploy now copies `infra/Caddyfile` and reloads Caddy, so www can redirect after the next pull. |
+| 24 Dec 2026 | Live www now 301s to the apex host. Google Search Console verification file is live. Sitemap submit and Bing are still open. Shop stays empty while purchasing continues. |
+| 24 Dec 2026 | PDP similar items by category and audience. Recently viewed on the PDP and home, stored on this device. Complete the look stays later. |
 | 8 Sep 2026 | Older engineering snapshot in `enterprise-readiness.md`. Treat as historical. |

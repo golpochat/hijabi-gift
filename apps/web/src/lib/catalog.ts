@@ -90,3 +90,37 @@ export function featuredProducts(products: ProductCard[], slugs: string[], take 
   if (picked.length) return picked.slice(0, take);
   return products.slice(0, take);
 }
+
+function productIsAvailable(product: ProductCard) {
+  return Boolean(product.comingSoon) || product.variants.some((variant) => variant.available > 0);
+}
+
+export async function loadSimilarProducts(
+  product: {
+    slug: string;
+    categorySlug: string;
+    audience?: 'ADULT' | 'KIDS';
+    occasion?: string | null;
+  },
+  take = 8,
+): Promise<ProductCard[]> {
+  const qs = new URLSearchParams({
+    category: product.categorySlug,
+    audience: product.audience ?? 'ADULT',
+    limit: '24',
+  });
+  const result = await loadCatalogPage(`/catalog/products?${qs.toString()}`);
+  if (!result.ok) return [];
+  const occasion = product.occasion?.trim().toLowerCase() ?? '';
+  return result.data.items
+    .filter((row) => row.slug !== product.slug)
+    .sort((a, b) => {
+      const occasionDelta =
+        Number(Boolean(occasion) && b.occasion === occasion) - Number(Boolean(occasion) && a.occasion === occasion);
+      if (occasionDelta) return occasionDelta;
+      const stockDelta = Number(productIsAvailable(b)) - Number(productIsAvailable(a));
+      if (stockDelta) return stockDelta;
+      return a.title.localeCompare(b.title, 'en-IE');
+    })
+    .slice(0, take);
+}

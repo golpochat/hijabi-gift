@@ -2,9 +2,11 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { api, type ProductCard } from '@/lib/api';
 import { BRAND } from '@hijabigift/config';
-import { variantPriceRange } from '@/lib/catalog';
+import { loadSimilarProducts, variantPriceRange } from '@/lib/catalog';
+import { ProductGrid } from '@/components/catalog-state';
 import { ProductStatusChip } from '@/components/product-status-badge';
 import { ProductPdpColumns } from '@/components/product-pdp-columns';
+import { RecentlyViewedRail, RecentlyViewedRecorder } from '@/components/recently-viewed';
 import { WishlistButton } from '@/components/wishlist-button';
 import { ShareButton } from '@/components/share-button';
 import { ProductReviews } from '@/components/product-reviews';
@@ -74,6 +76,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   } catch {
     notFound();
   }
+  const similar = await loadSimilarProducts(product);
   const range = variantPriceRange(product.variants);
   const availability = product.comingSoon
     ? 'https://schema.org/PreOrder'
@@ -141,6 +144,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   }
   return (
     <>
+      <RecentlyViewedRecorder slug={product.slug} />
       <nav aria-label="Breadcrumb" className="mb-6 text-sm text-ink/70">
         <ol className="flex flex-wrap items-center gap-2">
           <li>
@@ -231,6 +235,13 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           </>
         }
       />
+      {similar.length ? (
+        <section className="mt-12">
+          <h2 className="font-serif text-3xl">More {categoryLabel}</h2>
+          <ProductGrid products={similar} />
+        </section>
+      ) : null}
+      <RecentlyViewedRail excludeSlug={product.slug} />
     </>
   );
 }

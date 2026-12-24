@@ -14,7 +14,8 @@ export default function CookiesPage() {
       <h1 className="font-serif text-4xl">Cookies</h1>
       <p className="text-ink/70">
         Essential cookies keep your cart (`mf_session`, `mf_cart`) and signed-in session (`mf_access`, `mf_refresh`).
-        They are required to shop. We set them as HttpOnly where they hold tokens.
+        They are required to shop. We set them as HttpOnly where they hold tokens. Recently viewed pieces are stored
+        on this device as `mf_recent` so the shop can show them again. That list is not used for ads.
       </p>
       <p className="text-ink/70">
         On the banner you can Accept optional cookies, keep Essential only, or Reject optional cookies. Analytics and

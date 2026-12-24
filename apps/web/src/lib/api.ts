@@ -44,6 +44,7 @@ export type ProductCard = {
   description: string;
   categorySlug: string;
   categoryName?: string;
+  occasion?: string | null;
   audience?: 'ADULT' | 'KIDS';
   comingSoon?: boolean;
   releaseAt?: string | null;

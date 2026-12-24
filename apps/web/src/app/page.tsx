@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { CatalogEmpty, CatalogError, ProductGrid } from '@/components/catalog-state';
+import { RecentlyViewedRail } from '@/components/recently-viewed';
 import { featuredCollection, featuredProducts, loadCatalog, loadCatalogPage, type Collection } from '@/lib/catalog';
 import { BRAND, isVatRegistered, shopPriceBlurb } from '@hijabigift/config';
 import { JsonLd } from '@/components/json-ld';
@@ -131,6 +132,7 @@ export default async function HomePage() {
       ) : (
         <ProductGrid products={featured} />
       )}
+      <RecentlyViewedRail />
     </div>
   );
 }
