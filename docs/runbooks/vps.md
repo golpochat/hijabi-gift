@@ -219,13 +219,12 @@ That path is rewritten to the API. Use the live endpoint secret in `STRIPE_WEBHO
 
 ## Later deploys
 
-Pull first so this release’s deploy script is the one that runs:
-
 ```bash
 cd /opt/hijabi-gift
-git pull --ff-only
 bash scripts/deploy.sh
 ```
+
+The script pulls `main`, then restarts itself once so the ready check from that release is the one that waits for the API.
 
 The deploy script copies `infra/Caddyfile` onto the box and reloads Caddy. A deploy that started from an older script still needs:
 

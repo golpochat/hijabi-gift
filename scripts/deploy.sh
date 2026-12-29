@@ -8,6 +8,12 @@ git fetch origin
 git checkout main
 git pull --ff-only
 
+# Bash keeps running the script that started the deploy. After the pull,
+# restart once so the ready-check from this release is the one that runs.
+if [[ "${HIJABI_DEPLOY_REEXEC:-}" != "1" ]]; then
+  exec env HIJABI_DEPLOY_REEXEC=1 bash "$ROOT/scripts/deploy.sh"
+fi
+
 pnpm install --frozen-lockfile
 pnpm --filter "./packages/*" build
 pnpm --filter @hijabigift/api exec prisma generate
@@ -23,12 +29,14 @@ if [[ -f "$ROOT/infra/Caddyfile" ]]; then
   sudo systemctl reload caddy
 fi
 
-for _ in 1 2 3 4 5 6 7 8 9 10; do
-  if curl -fsS http://127.0.0.1:4000/api/v1/health/ready >/dev/null; then
+echo "Waiting for the API to become ready..."
+for _ in $(seq 1 30); do
+  if systemctl is-active --quiet hijabi-api \
+    && curl -fsS --connect-timeout 1 --max-time 3 http://127.0.0.1:4000/api/v1/health/ready >/dev/null 2>&1; then
     echo "Deployed $(git rev-parse --short HEAD). API is ready."
     exit 0
   fi
-  sleep 2
+  sleep 1
 done
 
 echo "Deploy finished, but the API ready check did not pass." >&2
