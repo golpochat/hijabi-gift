@@ -38,7 +38,9 @@ type Shipment = {
 };
 
 function centsFromEuro(raw: string) {
-  const value = Number(raw || 0);
+  const trimmed = raw.trim();
+  if (!trimmed) return NaN;
+  const value = Number(trimmed);
   if (!Number.isFinite(value) || value < 0) return NaN;
   return Math.round(value * 100);
 }
@@ -68,15 +70,15 @@ export default function AdminShipments() {
     setFormError('');
     const form = new FormData(e.currentTarget);
     const body = {
-      freightCents: centsFromEuro(String(form.get('freight') ?? '0')),
-      dutyCents: centsFromEuro(String(form.get('duty') ?? '0')),
-      clearanceCents: centsFromEuro(String(form.get('clearance') ?? '0')),
-      importVatCents: centsFromEuro(String(form.get('importVat') ?? '0')),
+      freightCents: centsFromEuro(String(form.get('freight') ?? '')),
+      dutyCents: centsFromEuro(String(form.get('duty') ?? '')),
+      clearanceCents: centsFromEuro(String(form.get('clearance') ?? '')),
+      importVatCents: centsFromEuro(String(form.get('importVat') ?? '')),
       importVatTreatment: vatTreatment,
       allocationBasis: basis,
     };
     if ([body.freightCents, body.dutyCents, body.clearanceCents, body.importVatCents].some((value) => Number.isNaN(value))) {
-      setFormError('Enter the shipment costs in euro.');
+      setFormError('Enter each shipment cost in euro. Type 0 if that charge does not apply.');
       return;
     }
     const res = await fetch(`${API}/admin/finance/shipments/${draft.id}`, {
@@ -98,7 +100,7 @@ export default function AdminShipments() {
     <div>
       <PageHeader
         title="Shipment costs"
-        description="Enter freight, duty, and clearance once on the inbound shipment. The shares are spread across received units. Do not type those shares again on the product."
+        description="Enter freight, duty, and clearance once on the inbound shipment. The shares are spread across received units. Do not type those shares again on the product. A blank charge stays missing. Type 0 only when that charge does not apply."
       />
       <Tabs
         current="/admin/finance/shipments"
@@ -163,16 +165,16 @@ export default function AdminShipments() {
           ) : null}
           <form key={draft.id} onSubmit={(e) => void saveCosts(e)} className="space-y-3">
             <Field label="Freight (EUR)">
-              <input name="freight" inputMode="decimal" min={0} step="0.01" defaultValue={euroInput(draft.freightCents)} className={fieldClass} />
+              <input name="freight" required inputMode="decimal" min={0} step="0.01" defaultValue={euroInput(draft.freightCents)} className={fieldClass} />
             </Field>
             <Field label="Customs duty (EUR)">
-              <input name="duty" inputMode="decimal" min={0} step="0.01" defaultValue={euroInput(draft.dutyCents)} className={fieldClass} />
+              <input name="duty" required inputMode="decimal" min={0} step="0.01" defaultValue={euroInput(draft.dutyCents)} className={fieldClass} />
             </Field>
             <Field label="Customs handling (EUR)">
-              <input name="clearance" inputMode="decimal" min={0} step="0.01" defaultValue={euroInput(draft.clearanceCents)} className={fieldClass} />
+              <input name="clearance" required inputMode="decimal" min={0} step="0.01" defaultValue={euroInput(draft.clearanceCents)} className={fieldClass} />
             </Field>
             <Field label="Import VAT (EUR)">
-              <input name="importVat" inputMode="decimal" min={0} step="0.01" defaultValue={euroInput(draft.importVatCents)} className={fieldClass} />
+              <input name="importVat" required inputMode="decimal" min={0} step="0.01" defaultValue={euroInput(draft.importVatCents)} className={fieldClass} />
             </Field>
             <Field label="Import VAT treatment">
               <Select
