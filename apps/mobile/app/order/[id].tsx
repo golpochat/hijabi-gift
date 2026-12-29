@@ -36,7 +36,7 @@ export default function OrderDetail() {
         setOrder(next);
         if (next.status === 'PENDING_PAYMENT') {
           for (let i = 0; i < 5; i += 1) {
-            await new Promise((resolve) => setTimeout(resolve, 2000));
+            await new Promise((resolve) => setTimeout(() => resolve(undefined), 2000));
             if (cancelled) return;
             next = await pull();
             if (cancelled) return;
