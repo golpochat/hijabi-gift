@@ -9,6 +9,8 @@ export const PERMISSION_CATALOG = [
   { key: 'rbac.roles.write', name: 'Create and edit roles', group: 'Access' },
   { key: 'rbac.users.assign', name: 'Assign roles to users', group: 'Access' },
   { key: 'analytics.read', name: 'View analytics', group: 'Commerce' },
+  { key: 'finance.read', name: 'View profit and expenses', group: 'Commerce' },
+  { key: 'finance.write', name: 'Record and correct expenses', group: 'Commerce' },
   { key: 'catalog.read', name: 'View products', group: 'Commerce' },
   { key: 'catalog.write', name: 'Create and edit products', group: 'Commerce' },
   { key: 'inventory.read', name: 'View inventory', group: 'Shop floor' },
@@ -75,6 +77,8 @@ export const ROLE_PERMISSIONS: Record<(typeof SYSTEM_ROLE_SLUGS)[number], Permis
   admin: [
     'dashboard.admin',
     'analytics.read',
+    'finance.read',
+    'finance.write',
     'catalog.read',
     'catalog.write',
     'inventory.read',

@@ -6,6 +6,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { OrdersService } from '../orders/orders.service';
 import { CommerceService } from '../commerce/commerce.service';
 import { CatalogService } from '../catalog/catalog.service';
+import { FinanceService } from '../finance/finance.service';
 import {
   productCreateSchema,
   productPatchSchema,
@@ -54,6 +55,7 @@ export class AdminController {
     @Inject(OrdersService) private readonly orders: OrdersService,
     @Inject(CommerceService) private readonly commerce: CommerceService,
     @Inject(CatalogService) private readonly catalog: CatalogService,
+    @Inject(FinanceService) private readonly finance: FinanceService,
   ) {}
 
   @Get('analytics/export')
@@ -325,6 +327,7 @@ export class AdminController {
                     barcode: variant.barcode?.trim() || variant.sku,
                     fabric: variant.fabric ?? defaults.fabric,
                     weightGrams: defaults.weightGrams,
+                    supplierCostCents: variant.costCents > 0 ? variant.costCents : null,
                   })),
                 }
               : undefined,
@@ -406,6 +409,7 @@ export class AdminController {
               barcode: dto.barcode?.trim() || dto.sku,
               fabric: dto.fabric ?? defaults.fabric,
               weightGrams: defaults.weightGrams,
+              supplierCostCents: dto.costCents > 0 ? dto.costCents : null,
             },
           });
           await writeAudit(tx, {
@@ -419,6 +423,7 @@ export class AdminController {
         }
         return rows;
       });
+      for (const row of created) await this.finance.refreshVariantCost(row.id);
       return bulk.length === 1 ? created[0] : created;
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
@@ -451,7 +456,16 @@ export class AdminController {
     });
     if (clash) throw new BadRequestException(`${nextSize} / ${nextColor} is already on this product.`);
     try {
-      const updated = await this.prisma.productVariant.update({ where: { id: variantId }, data: dto });
+      const updated = await this.prisma.productVariant.update({
+        where: { id: variantId },
+        data: {
+          ...dto,
+          ...(dto.costCents === undefined
+            ? {}
+            : { supplierCostCents: dto.costCents > 0 ? dto.costCents : null, costReviewedAt: null }),
+        },
+      });
+      if (dto.costCents !== undefined) await this.finance.refreshVariantCost(variantId);
       await writeAudit(this.prisma, {
         actorId: user.sub,
         action: 'product.variant.update',

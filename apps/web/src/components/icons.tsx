@@ -41,7 +41,8 @@ export type IconName =
   | 'truck'
   | 'print'
   | 'refund'
-  | 'open';
+  | 'open'
+  | 'finance';
 
 const stroke = {
   fill: 'none',
@@ -326,6 +327,14 @@ const paths = {
     <>
       <path d="M10 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19h11a1.5 1.5 0 0 0 1.5-1.5V14" />
       <path d="M12 12 19 5M14 5h5v5" />
+    </>
+  ),
+  finance: (
+    <>
+      <path d="M5 19V9" />
+      <path d="M10 19V5" />
+      <path d="M15 19v-7" />
+      <path d="M20 19V8" />
     </>
   ),
 } satisfies Record<IconName, unknown>;

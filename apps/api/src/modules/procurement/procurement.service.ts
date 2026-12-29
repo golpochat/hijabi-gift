@@ -3,6 +3,7 @@ import { InboundShipmentStatus, OrderStatus, PurchaseOrderStatus } from '@prisma
 import { PrismaService } from '../../prisma/prisma.service';
 import { StockService } from '../inventory/stock.service';
 import { PreorderService } from '../inventory/preorder.service';
+import { FinanceService } from '../finance/finance.service';
 import { purchaseOrderCreateSchema, purchaseOrderPatchSchema, receiveShipmentSchema, supplierCreateSchema, supplierPatchSchema, supplierProductLinkSchema, supplierProductPatchSchema } from '@hijabigift/validation';
 import { addPoLineUnits, mergePoLines, monthBucketNow, sellPace, suggestedBuyQty } from './procurement-board';
 
@@ -12,6 +13,7 @@ export class ProcurementService {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(StockService) private readonly stock: StockService,
     @Inject(PreorderService) private readonly preorder: PreorderService,
+    @Inject(FinanceService) private readonly finance: FinanceService,
   ) {}
 
   async suppliers() {
@@ -635,6 +637,7 @@ export class ProcurementService {
     await this.prisma.auditLog.create({
       data: { actorId, action: 'po.receive', entity: 'InboundShipment', entityId: id },
     });
+    await this.finance.allocateShipment(id);
     return { ok: true, complete };
   }
 }

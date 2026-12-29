@@ -611,7 +611,7 @@ export function ProductEditor({
                   className={fieldClass}
                 />
               </Field>
-              <Field label="Cost EUR" hint="Optional. Defaults to 0.00.">
+              <Field label="Supplier cost EUR" hint="Purchase price only. Freight and duty are added on Finance, Shipments.">
                 <input
                   value={sharedCost}
                   onChange={(e) => setSharedCost(e.target.value)}
@@ -643,7 +643,7 @@ export function ProductEditor({
                         <th className="px-3 py-2 font-medium">SKU</th>
                         <th className="px-3 py-2 font-medium">Price</th>
                         <th className="px-3 py-2 font-medium">Compare-at</th>
-                        <th className="px-3 py-2 font-medium">Cost</th>
+                        <th className="px-3 py-2 font-medium">Supplier cost</th>
                         <th className="px-3 py-2 font-medium" />
                       </tr>
                     </thead>
@@ -713,7 +713,7 @@ export function ProductEditor({
                     <th className="px-3 py-2 font-medium">SKU</th>
                     <th className="px-3 py-2 font-medium">Price</th>
                     <th className="px-3 py-2 font-medium">Compare-at</th>
-                    <th className="px-3 py-2 font-medium">Cost</th>
+                    <th className="px-3 py-2 font-medium">Supplier cost</th>
                     <th className="px-3 py-2 font-medium">Pre-order cap</th>
                     <th className="px-3 py-2 font-medium">Active</th>
                   </tr>

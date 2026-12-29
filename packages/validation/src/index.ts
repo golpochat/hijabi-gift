@@ -721,6 +721,49 @@ export const sizeChartUpsertSchema = z.object({
   rows: z.array(sizeChartRowSchema).max(24),
 });
 
+const isoDay = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-12-01.');
+
+export const expenseCreateSchema = z
+  .object({
+    incurredOn: isoDay,
+    categoryId: z.string().uuid(),
+    payee: z.string().trim().min(1).max(120),
+    amountCents: z.number().int().min(1).max(100_000_000),
+    vatCents: z.number().int().min(0).max(100_000_000).optional(),
+    vatTreatment: z.enum(['IN_COST', 'RECLAIMABLE', 'REVIEW']).optional(),
+    spreadMonths: z.number().int().min(1).max(120).nullable().optional(),
+    note: z.string().trim().max(500).nullable().optional(),
+  })
+  .strict()
+  .refine((d) => (d.vatCents ?? 0) <= d.amountCents, {
+    message: 'VAT cannot be more than the amount.',
+    path: ['vatCents'],
+  });
+
+export const expensePatchSchema = expenseCreateSchema.innerType().partial().strict();
+
+export const variantCostSchema = z
+  .object({
+    supplierCostCents: z.number().int().min(0).max(100_000_000),
+    packagingCents: z.number().int().min(0).max(100_000_000),
+    labelCents: z.number().int().min(0).max(100_000_000),
+    reviewed: z.boolean(),
+  })
+  .strict();
+
+export const shipmentCostSchema = z
+  .object({
+    freightCents: z.number().int().min(0).max(100_000_000),
+    dutyCents: z.number().int().min(0).max(100_000_000),
+    clearanceCents: z.number().int().min(0).max(100_000_000),
+    importVatCents: z.number().int().min(0).max(100_000_000),
+    importVatTreatment: z.enum(['IN_COST', 'RECLAIMABLE', 'REVIEW']),
+    allocationBasis: z.enum(['QUANTITY', 'VALUE']),
+  })
+  .strict();
+
 export const contactSchema = z.object({
   name: z.string().trim().min(2, 'Enter your name.').max(80),
   email: z.string().email('Enter a valid email.'),
@@ -754,3 +797,7 @@ export type StockMovementQueryInput = z.infer<typeof stockMovementQuerySchema>;
 export type StocktakeInput = z.infer<typeof stocktakeSchema>;
 export type CatalogCsvKind = z.infer<typeof catalogCsvKindSchema>;
 export type CatalogImportInput = z.infer<typeof catalogImportSchema>;
+export type ExpenseCreateInput = z.infer<typeof expenseCreateSchema>;
+export type ExpensePatchInput = z.infer<typeof expensePatchSchema>;
+export type VariantCostInput = z.infer<typeof variantCostSchema>;
+export type ShipmentCostInput = z.infer<typeof shipmentCostSchema>;

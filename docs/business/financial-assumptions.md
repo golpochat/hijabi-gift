@@ -8,6 +8,10 @@
 - Gross: €62,050
 - After €28,364 investment: €33,686 net / 41.3% — **only if that investment already includes opex**
 
+## Books in the admin
+
+Admin Finance records expenses, shipment freight, duty, and clearance, and the landed cost of each live SKU. The profit report shows gross profit, contribution, and net profit for a date range. A missing product cost is flagged. It is not treated as zero. Coupon screens warn when a reviewed SKU would sell below landed cost. Checkout prices are unchanged, and a sale is not blocked while any live SKU still lacks a reviewed cost.
+
 ## Missing costs to model before treating net profit as real
 
 | Item | Notes |

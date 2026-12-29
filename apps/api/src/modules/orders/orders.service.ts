@@ -149,6 +149,7 @@ export class OrdersService {
               color: i.variant.color,
               quantity: i.quantity,
               unitPriceCents: i.variant.priceCents,
+              unitCostCents: i.variant.costReviewedAt && i.variant.costCents > 0 ? i.variant.costCents : null,
               taxCents: splitVatInclusive(line).taxCents,
             };
           }),

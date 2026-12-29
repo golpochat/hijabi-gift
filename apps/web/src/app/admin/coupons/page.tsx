@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { API, apiErrorMessage } from '@/lib/api';
 import { useConsoleQuery } from '@/lib/console-query';
 import { ConsoleSection, PageHeader } from '@/components/page-header';
@@ -82,6 +82,8 @@ export default function AdminCoupons() {
   const [live, setLive] = useState(true);
   const rows = promos.data ?? [];
   const editing = draft && draft !== 'new' ? draft : null;
+  const [offerValue, setOfferValue] = useState('');
+  const [risk, setRisk] = useState<{ hits: { sku: string }[]; incomplete: number } | null>(null);
 
   const visible = useMemo(() => {
     return rows.filter((row) => {
@@ -95,6 +97,8 @@ export default function AdminCoupons() {
   function openCreate() {
     setFormError('');
     setOfferType('PERCENT');
+    setOfferValue('');
+    setRisk(null);
     setLive(true);
     setDraft('new');
   }
@@ -102,9 +106,30 @@ export default function AdminCoupons() {
   function openEdit(row: Promo) {
     setFormError('');
     setOfferType(row.type);
+    setOfferValue(String(humanValue(row.value)));
+    setRisk(null);
     setLive(row.active);
     setDraft(row);
   }
+
+  useEffect(() => {
+    if (!draft) return;
+    const raw = Number(offerValue);
+    if (!Number.isFinite(raw) || raw <= 0) {
+      setRisk(null);
+      return;
+    }
+    const value = storedValue(raw);
+    const handle = window.setTimeout(() => {
+      fetch(`${API}/admin/finance/coupon-risk?type=${offerType}&value=${value}`, { credentials: 'include' })
+        .then(async (res) => {
+          if (!res.ok) return;
+          setRisk((await res.json()) as { hits: { sku: string }[]; incomplete: number });
+        })
+        .catch(() => undefined);
+    }, 250);
+    return () => window.clearTimeout(handle);
+  }, [draft, offerType, offerValue]);
 
   async function savePromo(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -288,11 +313,23 @@ export default function AdminCoupons() {
                 min={0.01}
                 max={offerType === 'PERCENT' ? 100 : undefined}
                 step="0.01"
-                defaultValue={editing ? humanValue(editing.value) : undefined}
+                value={offerValue}
+                onChange={(e) => setOfferValue(e.target.value)}
                 className={fieldClass}
                 placeholder={offerType === 'PERCENT' ? '10 for 10%' : '10 for €10'}
               />
             </Field>
+            {risk?.hits.length ? (
+              <p className="text-sm text-amber-900" role="status">
+                This offer would sell {risk.hits.length} reviewed SKU{risk.hits.length === 1 ? '' : 's'} below landed cost
+                {risk.hits.length <= 4 ? ` (${risk.hits.map((row) => row.sku).join(', ')})` : ''}. Checkout will still accept the code.
+              </p>
+            ) : null}
+            {risk && !risk.hits.length && risk.incomplete ? (
+              <p className="text-sm text-ink/60">
+                {risk.incomplete} live SKU{risk.incomplete === 1 ? '' : 's'} {risk.incomplete === 1 ? 'does' : 'do'} not have a reviewed landed cost, so this check is incomplete.
+              </p>
+            ) : null}
             <Field label="Max uses">
               <input
                 name="maxUses"

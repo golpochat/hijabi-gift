@@ -53,6 +53,7 @@ export const WORKSPACES: Workspace[] = [
     icon: 'building',
     nav: [
       { href: '/admin', label: 'Overview', icon: 'overview', exact: true, perm: 'analytics.read', section: 'Commerce' },
+      { href: '/admin/finance', label: 'Finance', icon: 'finance', perm: 'finance.read', section: 'Commerce' },
       { href: '/admin/products', label: 'Products', icon: 'products', perm: 'catalog.read', section: 'Commerce' },
       { href: '/admin/categories', label: 'Categories', icon: 'products', perm: 'catalog.read', section: 'Commerce' },
       { href: '/admin/collections', label: 'Collections', icon: 'products', perm: 'catalog.read', section: 'Commerce' },

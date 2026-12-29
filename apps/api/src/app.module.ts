@@ -17,6 +17,7 @@ import { MailModule } from './common/mail.module';
 import { JobsModule } from './jobs/jobs.module';
 import { RbacModule } from './modules/rbac/rbac.module';
 import { CommerceModule } from './modules/commerce/commerce.module';
+import { FinanceModule } from './modules/finance/finance.module';
 import { HealthController } from './health.controller';
 import { OpenApiController } from './openapi.controller';
 import { ContactController } from './contact.controller';
@@ -37,6 +38,7 @@ import { ConsentController } from './consent.controller';
     PaymentsModule,
     CustomersModule,
     AdminModule,
+    FinanceModule,
     ProcurementModule,
     WhatsappModule,
     PosModule,
