@@ -1,6 +1,6 @@
 # Enterprise readiness audit — Hijabi Gift
 
-This engineering snapshot is dated **8 Sep 2026**. For the current product, design, PWA, apps, plan, and AI register, use [`product-capability-register.md`](product-capability-register.md) (24 Dec 2026).
+This engineering snapshot is dated **8 Sep 2026**. For the current product, design, PWA, apps, plan, finance books, and AI register, use [`product-capability-register.md`](product-capability-register.md) (30 Dec 2026).
 
 Re-reviewed **8 Sep 2026** after the Access console refactor (tabs, tables, modals), hidden platform super-admin, Ireland checkout (Eircode, delivery/collection), branded receipts, and the customer `/user` workspace.
 

@@ -28,4 +28,4 @@ Modular monolith. REST `/api/v1`. Admin is part of the same Next.js app at `/adm
 
 Redis is the BullMQ backing store for background jobs (stale cart expiry, low-stock scan), not an application cache. Run the worker with `pnpm dev:worker` (or `pnpm --filter @hijabigift/api start:worker` in production). The HTTP API process does not run those jobs.
 
-Postgres is the source of truth for catalog, carts, orders, and inventory. Every sales channel goes through `StockService`.
+Postgres is the source of truth for catalog, carts, orders, inventory, and the admin finance books. Every sales channel goes through `StockService`. Landed cost and expenses do not change checkout prices.

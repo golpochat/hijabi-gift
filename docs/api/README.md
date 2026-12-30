@@ -66,7 +66,21 @@ Requires `rbac.roles.write`. Listing or assigning users also needs `rbac.users.a
 
 ## Admin (permission keys)
 
-Products, inventory, orders, customers, locations, promo codes, analytics, procurement, checkout methods / county rates (`commerce.settings`), POS print, WhatsApp broadcast, marketing calendar. Each route uses `RequirePermissions` (for example `analytics.read`, `pos.sale`). Super-admin `*` passes all. `GET /admin/orders/:id` returns one order from any channel. `POST /admin/pos/print/:orderId` sends an ESC/POS receipt for any paid order to `POS_PRINTER_NAME` (Windows USB queue), `POS_PRINTER_PORT` (USB COM), or `POS_PRINTER_HOST:9100` and still returns `preview`.
+Products, inventory, orders, customers, locations, promo codes, analytics, finance, procurement, checkout methods / county rates (`commerce.settings`), POS print, WhatsApp broadcast, marketing calendar. Each route uses `RequirePermissions` (for example `analytics.read`, `pos.sale`). Super-admin `*` passes all. `GET /admin/orders/:id` returns one order from any channel. `POST /admin/pos/print/:orderId` sends an ESC/POS receipt for any paid order to `POS_PRINTER_NAME` (Windows USB queue), `POS_PRINTER_PORT` (USB COM), or `POS_PRINTER_HOST:9100` and still returns `preview`.
+
+## Finance
+
+Admin only. `finance.read` to view, `finance.write` to record.
+
+`GET /admin/finance/categories` expense categories by profit layer  
+`GET|POST /admin/finance/expenses` `PATCH|DELETE /admin/finance/expenses/:id`  
+`GET /admin/finance/costs` `PATCH /admin/finance/costs/:variantId` landed cost for published SKUs  
+`GET /admin/finance/shipments` `PATCH /admin/finance/shipments/:id` freight, duty, clearance, import VAT  
+`GET /admin/finance/coupon-risk` warns when a coupon would sell a reviewed SKU below landed cost  
+`GET /admin/finance/readiness` live SKUs still missing a reviewed landed cost  
+`GET /admin/finance/profit` `GET /admin/finance/profit/export`
+
+A missing cost stays blank. Checkout prices are unchanged. See [`../runbooks/finance.md`](../runbooks/finance.md).
 
 `GET /admin/products/export?kind=styles|variants` downloads a product CSV. Add `template=1` for headers only. `POST /admin/products/import` `{ kind, csv }` upserts styles or SKUs. Style rows may include up to five optional photo URLs. Stock quantities are not imported.
 

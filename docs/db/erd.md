@@ -12,6 +12,9 @@ erDiagram
   Supplier ||--o{ PurchaseOrder : supplies
   PurchaseOrder ||--|{ PurchaseOrderLine : lines
   PurchaseOrder ||--o{ InboundShipment : ships
+  InboundShipment ||--o{ ShipmentAllocation : allocates
+  ProductVariant ||--o{ ShipmentAllocation : costed
+  ExpenseCategory ||--o{ Expense : groups
 ```
 
 Money is integer cents (EUR). VAT stored per order and line.

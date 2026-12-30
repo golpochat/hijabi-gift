@@ -1,20 +1,20 @@
 # Hijabi Gift capability register
 
-Reviewed **24 Dec 2026** against current code, docs, and the live shop at `https://hijabigift.com`.
+Reviewed **30 Dec 2026** against current code, docs, and the live shop at `https://hijabigift.com`.
 
 This is the running record of what the business system has, what is partial, and what should come next. It covers design, layout, UI, features, PWA, apps, plans, AI, ops, and later development. It does not replace solicitor, accountant, or Revenue advice.
 
 Companion canvas: product capability register in the Cursor canvases folder.
 
-The older engineering snapshot [`enterprise-readiness.md`](enterprise-readiness.md) is dated **8 Sep 2026** and is stale on email verify, cookie consent storage, catalog cursors, Redis rate limits, and audit UI.
+The older engineering snapshot [`enterprise-readiness.md`](enterprise-readiness.md) is dated **8 Sep 2026** and is stale on email verify, cookie consent storage, catalog cursors, Redis rate limits, audit UI, and the finance books.
 
 ## Verdict
 
 The **buy path works**: catalogue, PDP, reserved bag, Ireland checkout, Stripe, guest or account, receipts, returns request. Web, WhatsApp, and the app reserve warehouse stock. The till sells `dublin_shop` stock after a warehouse transfer. Staff can look up a till or web ticket, mark a counter collection collected, restock, and refund.
 
-The **shop is not yet a finished Irish modest-wear brand site**. Live `/shop` currently shows “Nothing in this edit yet”. The real range is still being purchased, so the live catalogue stays empty until those pieces arrive, then they can be imported unpublished, photographed, received, and published.
+The **shop is not yet a finished Irish modest-wear brand site**. Live `/shop` currently shows “Nothing in this edit yet”. The live API returns no categories and no published products. The real range is still being purchased, so the live catalogue stays empty until those pieces arrive. Then create categories, import unpublished, photograph, receive, enter landed cost, and publish.
 
-POS multi-location, CRM, gifting, fit help, remaining webmaster submit, and any in-product AI are still behind the commerce core. Production at `620a809` and later has the customer/till PWA split, Delivery and FAQ, full sitemap, camera scan, stocktake, product CSV, and the www-to-apex redirect. The Google Search Console verification file is live. Sitemap submit, Bing, backups, and the real catalogue are still open. Scan screens use the phone or tablet camera as well as a USB scanner. App Store and Play listing still need Apple and Google accounts.
+POS multi-location, CRM, gifting, fit help, remaining webmaster submit, and any in-product AI are still behind the commerce core. Production at `9c34309` has the customer/till PWA split, Delivery and FAQ, full sitemap, camera scan, stocktake, product CSV, the www-to-apex redirect, admin finance books, and a deploy ready check that waits for the API without printing restart errors. The Google Search Console verification file is live. Sitemap submit, Bing, backups, and the real catalogue are still open. Scan screens use the phone or tablet camera as well as a USB scanner. App Store and Play listing still need Apple and Google accounts.
 
 | Status | Meaning |
 | --- | --- |
@@ -31,17 +31,20 @@ Non-goals stay: marketplace, GraphQL, Stripe Connect, native social posting APIs
 
 ## Live production snapshot
 
-| Check | Result on 24 Dec 2026 after `620a809` |
+| Check | Result on 30 Dec 2026 after `9c34309` |
 | --- | --- |
 | Storefront HTTPS | Live. Health ready, database and redis up |
 | Shop listing | Empty on purpose: no published in-stock pieces while purchasing continues |
+| Catalogue API | `/api/v1/catalog/products` returns no items. `/api/v1/catalog/categories` returns `[]` |
+| Finance screens | Live in admin. Costs and Shipments stay empty until SKUs and inbound shipments exist. Expenses can be recorded now |
 | PWA manifest | Shop PWA at `/manifest.webmanifest`, `start_url` `/`. Till is `/till.webmanifest`, `start_url` `/staff/pos` |
 | Sitemap / robots / Delivery | Live. Sitemap lists public pages including `/delivery` and `/legal/business`. No product URLs until pieces are published |
 | www vs apex | `https://www.hijabigift.com/shop` 301s to `https://hijabigift.com/shop` |
 | Google verification file | Live at `/google56e54ec8ef79e936.html` |
 | Manifest / SW / icons | Served |
+| Deploy ready check | `scripts/deploy.sh` waits for the API and does not print restart connection errors |
 
-Until products are published with stock, design and merchandising work will not show on the live shop.
+Until products are published with stock, design and merchandising work will not show on the live shop. Do not seed production. Do not copy the local demo catalogue or local cost reviews onto the VPS.
 
 ## 1. Design, layout, and UI
 
@@ -130,6 +133,7 @@ Until products are published with stock, design and merchandising work will not 
 - Suppliers, POs, partial receive, scan-to-receive, restock suggestions, procurement calendar. Staff receive from `/staff/receive` after admin adds inbound tracking
 - Marketing calendar, WhatsApp inbox + opted-in broadcast
 - Analytics overview + CSV
+- Finance books on `/admin/finance`: profit report and CSV, expenses, landed cost, shipment freight/duty/clearance, coupon margin warning. See [`../runbooks/finance.md`](../runbooks/finance.md)
 - Audit log UI
 - Till: cash or Stripe Checkout card, Epson ESC/POS, reprint, scan. Camera scan uses the device camera; a USB or Bluetooth scanner still types into the box
 - Till availability, reserve, commit, refund restock, and return restock use `dublin_shop` after a warehouse transfer. Web, WhatsApp, and the app keep warehouse.
@@ -145,6 +149,7 @@ Until products are published with stock, design and merchandising work will not 
 - Staff can refund own till sales from the returns desk; exchange is still a return plus a new sale
 - Low-stock threshold in UI is hardcoded free ≤ 5, not `reorderPoint`
 - WhatsApp inbox shows last 40 threads
+- Finance: Costs lists only published active SKUs. Local cost reviews from 29 Dec 2026 were not copied to the VPS. Live Costs and Shipments stay empty until the real range is imported. Checkout still takes payment while a live SKU lacks a reviewed landed cost
 
 ### Missing for a Dublin shop + online
 
@@ -183,7 +188,7 @@ Chrome **Open in app** appears only after that origin’s PWA is installed. Sell
 
 ## 7. Plan vs code
 
-The Dec 2026 business plan describes a built system. Remaining launch work is mostly ops: VPS, live Stripe, Resend, solicitor, VAT/Revenue, WhatsApp Meta, app stores.
+The Dec 2026 business plan describes a built system. Remaining launch work is mostly ops: real catalogue, live Stripe, solicitor, VAT/Revenue, WhatsApp Meta, app stores, sitemap submit, and off-box backups. The VPS itself is live.
 
 Mismatches to keep tracking:
 
@@ -192,8 +197,8 @@ Mismatches to keep tracking:
 - Business plan says the PDP shows opacity, hijab style, and prayer-ready. The storefront now renders those fields. Seed pieces leave opacity and hijab style empty, and the product editor does not expose them.
 - Business plan lists the customer app as built. Local code now has auth, `MOBILE` orders, and push send. Store listing still needs Apple and Google accounts.
 - Features one-pager still lists Redis rate limit as proposed work. The API already rate-limits with Redis, fail-closed in production.
-- Blueprint is a one-page sketch and omits size guide, RBAC, procurement, POS hardware. It still points POS at `/admin/pos`; the till PWA starts at `/staff/pos`.
-- ERD is a core sketch. The 8 Sep engineering audit is stale.
+- Blueprint is a one-page sketch and omits size guide, RBAC, procurement, and POS hardware. Till PWA starts at `/staff/pos`.
+- ERD is a core sketch and now names shipment allocation and expenses. The 8 Sep engineering audit is stale.
 - Seed POs hit the 2,810 unit total on fewer SKUs than the calendar mix
 - Stripe fee notes disagree: financial assumptions use ~1.4% + €0.25; the business plan uses 1.5% + €0.25
 
@@ -252,8 +257,9 @@ Do these in order. Tick them in this file when done.
 
 ### Now — launch the live shop
 
-1. Publish in-stock products so `/shop` is not empty. Waiting while the real range is purchased. Keep the live shop empty. Do not seed production. When pieces arrive: categories, CSV import unpublished, photos, receive stock, then publish.
-2. Production secrets: Stripe live, Resend, JWT, HTTPS origin, worker always on. Live health is ready. Switch Stripe to live keys only after a successful test order.
+1. Publish in-stock products so `/shop` is not empty. Waiting while the real range is purchased. Keep the live shop empty. Do not seed production. Live categories are also empty. When pieces arrive: create categories, CSV import unpublished, photos, receive stock, enter landed cost and shipment charges, then publish.
+1a. Record live running costs on Finance → Expenses. This does not need a catalogue. Hosting, domain, postage, packaging, wages, and equipment belong there once the invoices exist.
+2. Production secrets: Stripe live, Resend, JWT, HTTPS origin, worker always on. Live health is ready at `9c34309`. Switch Stripe to live keys only after a successful test order.
 3. Solicitor review, sole-trader/Revenue/VAT, Stripe Ireland.
 4. Daily Postgres dump off the VPS. Backup script is in the repo. The daily job and off-box copy still need to be set on the server.
 
@@ -277,6 +283,9 @@ Do these in order. Tick them in this file when done.
 13a. ~~Stocktake / cycle count.~~ Done in code 24 Dec 2026. Count one location, scan with phone, tablet, or scanner, leave uncounted SKUs blank, then post. Cash-up stays later while the shop opens occasionally. Scan screens follow the phone and tablet camera rule.
 13b. ~~Product CSV import and export.~~ Done in code 24 Dec 2026. Export or import styles, then SKUs. Optional photo URLs, one or several, up to five. Photos can also be added after import. New styles stay unpublished unless the file says otherwise.
 13c. ~~Similar items and recently viewed.~~ Done in code 24 Dec 2026. PDP shows more pieces in the same category and audience. Recently viewed stays on this device and appears on the PDP and home. Complete the look stays later.
+13d. ~~Storefront design pass.~~ Done 24 Dec 2026 and later tightened so shopping, the bag, and the account share one shop look.
+13e. ~~Admin finance books: expenses, landed cost, shipment allocation, profit report, coupon warning.~~ Done in code 29 Dec 2026 and live after deploy. Checkout prices stay unchanged. A price floor stays off until every live SKU has a reviewed cost. Live Costs and Shipments stay empty until the real range is on the VPS.
+13f. ~~Deploy ready check waits for the API without printing restart connection errors.~~ Done 29 Dec 2026 and live at `9c34309`. Later deploys: `bash scripts/deploy.sh`.
 
 ### Later — growth and AI
 
@@ -315,4 +324,7 @@ Do these in order. Tick them in this file when done.
 | 24 Dec 2026 | Live www now 301s to the apex host. Google Search Console verification file is live. Sitemap submit and Bing are still open. Shop stays empty while purchasing continues. |
 | 24 Dec 2026 | PDP similar items by category and audience. Recently viewed on the PDP and home, stored on this device. Complete the look stays later. |
 | 24 Dec 2026 | Storefront design pass: campaign hero, header wishlist, tablet search, shop chrome on `/user`, bag naming, empty bag, skeletons, focus rings, contrast, mini-bag dialog, shop-style account. Lookbook, kids landing, social footer, and mega-nav wait for real content. |
+| 29 Dec 2026 | Admin finance books: expenses, landed cost, shipment freight/duty/clearance, profit report, coupon warning. Missing costs stay blank. Checkout is not blocked. |
+| 29 Dec 2026 | Deploy ready check waits for the API without printing restart connection errors. Live release `9c34309`. |
+| 30 Dec 2026 | Rechecked the live shop. Health ready. No categories, no published products, `/shop` still empty on purpose. Local cost reviews were not copied to the VPS. Expenses can be recorded before the catalogue exists. |
 | 8 Sep 2026 | Older engineering snapshot in `enterprise-readiness.md`. Treat as historical. |

@@ -731,8 +731,27 @@ export const openapiSpec = {
     },
     '/admin/finance/categories': { get: { tags: ['Admin'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'Expense categories by profit layer', responses: { '200': { description: 'OK' } } } },
     '/admin/finance/costs': { get: { tags: ['Admin'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'Landed cost and margin advice for live SKUs', responses: { '200': { description: 'OK' } } } },
+    '/admin/finance/costs/{variantId}': {
+      patch: {
+        tags: ['Admin'],
+        security: [{ bearer: [] }, { cookieAuth: [] }],
+        parameters: [{ name: 'variantId', in: 'path', required: true, schema: { type: 'string' } }],
+        summary: 'Save supplier cost, packaging, labels, and review flag',
+        responses: { '200': { description: 'OK' } },
+      },
+    },
     '/admin/finance/shipments': { get: { tags: ['Admin'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'Inbound shipments and allocated freight, duty, and clearance', responses: { '200': { description: 'OK' } } } },
+    '/admin/finance/shipments/{id}': {
+      patch: {
+        tags: ['Admin'],
+        security: [{ bearer: [] }, { cookieAuth: [] }],
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+        summary: 'Save shipment freight, duty, clearance, and import VAT, then allocate',
+        responses: { '200': { description: 'OK' } },
+      },
+    },
     '/admin/finance/coupon-risk': { get: { tags: ['Admin'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'Warn when a coupon would sell a reviewed SKU below landed cost', responses: { '200': { description: 'OK' } } } },
+    '/admin/finance/readiness': { get: { tags: ['Admin'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'Count of live SKUs still missing a reviewed landed cost', responses: { '200': { description: 'OK' } } } },
     '/admin/analytics/export': { get: { tags: ['Admin'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'Analytics CSV for the selected date range', responses: { '200': { description: 'CSV' } } } },
     '/admin/marketing/calendar/export': { get: { tags: ['Admin'], security: [{ bearer: [] }, { cookieAuth: [] }], summary: 'Marketing calendar CSV', responses: { '200': { description: 'CSV' } } } },
     '/admin/products': {

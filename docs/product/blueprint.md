@@ -6,7 +6,7 @@ Dublin premium modest-wear retailer. Channels share one inventory ledger.
 
 1. Website (`apps/web`)
 2. WhatsApp Cloud API
-3. POS (Square adapter + tablet PWA at `/admin/pos`)
+3. POS (Square adapter + tablet PWA at `/staff/pos`; admin till is `/admin/pos`)
 4. Expo customer app (`apps/mobile`)
 
 ## Non-goals (v1)
@@ -26,3 +26,4 @@ Dublin premium modest-wear retailer. Channels share one inventory ledger.
 - Dublin collection + Ireland delivery
 - VAT-inclusive EUR
 - Admin CRUD for products, inventory, orders
+- Admin finance books: expenses, landed cost, shipment charges, profit

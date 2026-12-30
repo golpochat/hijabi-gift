@@ -12,17 +12,25 @@
 
 Admin Finance records expenses, shipment freight, duty, and clearance, and the landed cost of each live SKU. The profit report shows gross profit, contribution, and net profit for a date range. A missing product cost is flagged. It is not treated as zero. Coupon screens warn when a reviewed SKU would sell below landed cost. Checkout prices are unchanged, and a sale is not blocked while any live SKU still lacks a reviewed cost.
 
-## Missing costs to model before treating net profit as real
+See [`../runbooks/finance.md`](../runbooks/finance.md).
+
+On **30 Dec 2026** the live VPS had no categories and no published products. Local cost reviews from the development database were not copied to production. Do not seed production. Expenses can be recorded before the catalogue exists. Landed cost and shipment charges wait until real SKUs and inbound shipments are on the live admin.
+
+## Costs the books can now record
+
+Hosting, domain, packaging, labels, postage, wages, equipment, ads, WhatsApp fees, Stripe fees, and shipment freight, duty, and clearance belong in Admin Finance once the real invoices exist. Until those rows are entered, treat net profit as incomplete.
+
+## Planning notes that still need a live figure
 
 | Item | Notes |
 | --- | --- |
-| Stripe | ~1.4% + €0.25 EEA cards (confirm current Ireland pricing) |
-| Shipping | An Post / courier; free over €120 in code |
-| Returns reserve | Fashion 15–30%; 14-day law |
-| Packaging / photography | |
-| Ads | Meta/TikTok |
-| WhatsApp | Conversation-based fees |
-| Labour / accountant / hosting | |
+| Stripe | ~1.4% + €0.25 EEA cards (confirm current Ireland pricing). Record actual card fees as fulfilment expenses. |
+| Shipping | An Post / courier; free over €120 in code. Record actual postage as a fulfilment expense. |
+| Returns reserve | Fashion 15–30%; 14-day law. The profit report counts a refund in the month it was issued. |
+| Packaging / photography | Record as expenses, and as SKU packaging or labels when the cost sits on the piece. |
+| Ads | Meta/TikTok, once those accounts exist |
+| WhatsApp | Conversation-based fees, once that channel is on |
+| Labour / accountant / hosting | Record as operating expenses when invoices exist |
 
 ## Growth (scenarios, not commitments)
 
